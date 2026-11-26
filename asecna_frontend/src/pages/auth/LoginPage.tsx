@@ -128,6 +128,9 @@ export default function LoginPage() {
                         <button
                             type="submit"
                             disabled={loading || !matricule || !password}
+                            title={!matricule || !password
+                                ? 'Saisir le matricule et le mot de passe.'
+                                : 'Se connecter'}
                             className="w-full bg-asecna-600 hover:bg-asecna-700 active:bg-asecna-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-3.5 px-4 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 mt-1 shadow-lg shadow-asecna-900/50"
                         >
                             {loading ? (

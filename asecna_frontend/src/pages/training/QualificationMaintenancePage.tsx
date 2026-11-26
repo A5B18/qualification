@@ -77,7 +77,7 @@ export default function QualificationMaintenancePage() {
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                <h1 className="content-title">
                     <ShieldCheck size={24} className="text-success-600" /> Maintien de qualification
                 </h1>
                 <p className="text-gray-500 text-sm mt-1">
@@ -188,6 +188,9 @@ export default function QualificationMaintenancePage() {
                                 notes,
                             })}
                             disabled={!score || finalizeMut.isPending}
+                            title={score
+                                ? 'Enregistrer le résultat du contrôle'
+                                : 'Saisir le score obtenu (0 à 100) avant d’enregistrer.'}
                             className="px-4 py-2 text-sm text-white bg-success-600 hover:bg-success-700 rounded-lg disabled:opacity-40"
                         >
                             Enregistrer
@@ -266,6 +269,9 @@ export default function QualificationMaintenancePage() {
                                                     <button
                                                         onClick={() => waiveMut.mutate(m.id)}
                                                         disabled={waiveMut.isPending}
+                                                        title={waiveMut.isPending
+                                                            ? 'Dispense en cours…'
+                                                            : 'Dispenser l’agent de ce contrôle'}
                                                         className="text-xs px-2 py-1 bg-gray-100 text-gray-600 hover:bg-gray-200 rounded-lg"
                                                     >
                                                         Dispenser

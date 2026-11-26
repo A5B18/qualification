@@ -228,9 +228,12 @@ export default function Layout() {
     return (
         <div className="flex h-screen bg-gray-50 overflow-hidden">
             {/* ── Sidebar ──────────────────────────────────────────────── */}
-            <aside className={`${sidebarOpen ? 'w-60' : 'w-16'} bg-gray-900 text-white flex flex-col transition-all duration-300 flex-shrink-0`}>
+            {/* Barre latérale : les classes viennent du thème (`sidebar`,
+                `sidebar-brand`, `nav-link`), pas d'utilitaires recopiés ici —
+                une retouche du thème s'applique alors partout. */}
+            <aside className={`${sidebarOpen ? 'w-60' : 'w-16'} sidebar flex flex-col transition-all duration-300 flex-shrink-0`}>
                 {/* Logo */}
-                <div className="h-16 flex items-center px-4 border-b border-gray-800">
+                <div className="sidebar-brand h-16 flex items-center px-4">
                     {sidebarOpen ? (
                         <div className="flex items-center gap-3 min-w-0">
                             <div className="w-8 h-8 rounded-lg overflow-hidden bg-asecna-700 flex-shrink-0 flex items-center justify-center">
@@ -239,8 +242,10 @@ export default function Layout() {
                                 <span className="text-white font-bold text-sm">A</span>
                             </div>
                             <div className="min-w-0">
-                                <div className="font-bold text-sm text-white">ASECNA</div>
-                                <div className="text-xs text-gray-500 truncate">Career Management</div>
+                                <div className="font-bold text-sm text-white tracking-wide">ASECNA</div>
+                                <div className="text-[11px] text-white/45 truncate">
+                                    Gestion du parcours des agents
+                                </div>
                             </div>
                         </div>
                     ) : (
@@ -262,30 +267,29 @@ export default function Layout() {
                 )}
 
                 {/* Navigation */}
-                <nav className="flex-1 py-2 overflow-y-auto overflow-x-hidden">
+                <nav className="flex-1 py-2 px-2 overflow-y-auto overflow-x-hidden space-y-0.5"
+                    aria-label="Navigation principale">
+                    {sidebarOpen && (
+                        <p className="sidebar-heading px-2 pt-1 pb-2">Navigation</p>
+                    )}
                     {navItems.map(({ to, label, icon: Icon }) => (
                         <NavLink
                             key={to}
                             to={to}
                             end
-                            className={({ isActive }) =>
-                                `flex items-center gap-3 px-3 py-2.5 mx-2 rounded-lg mb-0.5 text-sm transition-all duration-150 ${isActive
-                                    ? 'bg-asecna-600 text-white shadow-sm'
-                                    : 'text-gray-400 hover:bg-gray-800 hover:text-gray-100'
-                                }`
-                            }
+                            className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
                             title={!sidebarOpen ? label : undefined}
                         >
-                            <Icon size={17} className="flex-shrink-0" />
+                            <Icon size={17} className="flex-shrink-0" aria-hidden="true" />
                             {sidebarOpen && <span className="truncate">{label}</span>}
                         </NavLink>
                     ))}
                 </nav>
 
                 {/* Profil + déconnexion */}
-                <div className="border-t border-gray-800 p-3">
+                <div className="sidebar-user border-t border-white/5 p-3">
                     {sidebarOpen && user && (
-                        <div className="flex items-center gap-3 px-2 py-2 mb-1 rounded-lg bg-gray-800/50">
+                        <div className="flex items-center gap-3 px-2 py-2 mb-1 rounded-lg bg-white/5">
                             <button
                                 onClick={() => fileInputRef.current?.click()}
                                 disabled={isUploading}

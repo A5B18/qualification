@@ -127,7 +127,7 @@ export default function TakeExamPage() {
             <div className="card text-center py-12">
                 <CheckCircle2 size={36} className="mx-auto text-success-500 mb-3" />
                 <p className="text-gray-700 font-medium">Votre copie a déjà été rendue.</p>
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="content-subtitle">
                     Elle suit son cours : correction par un évaluateur, puis validation du
                     chef d'unité.
                 </p>
@@ -175,6 +175,9 @@ export default function TakeExamPage() {
                 <button
                     onClick={() => setConfirmFinalize(true)}
                     disabled={finalizeMut.isPending || sessionId === null}
+                    title={sessionId === null
+                        ? "L'épreuve n'est pas encore démarrée."
+                        : 'Rendre définitivement votre copie'}
                     className="px-4 py-2 rounded-lg text-sm font-medium bg-asecna-600 text-white hover:bg-asecna-700 disabled:opacity-40 flex items-center gap-1.5"
                 >
                     <Send size={15} /> Rendre ma copie
@@ -198,6 +201,7 @@ export default function TakeExamPage() {
                         <button
                             onClick={() => finalizeMut.mutate()}
                             disabled={finalizeMut.isPending}
+                            title={finalizeMut.isPending ? 'Remise en cours…' : 'Confirmer la remise'}
                             className="px-4 py-2 rounded-lg text-sm font-medium bg-asecna-600 text-white hover:bg-asecna-700 disabled:opacity-40"
                         >
                             Confirmer
@@ -271,6 +275,12 @@ export default function TakeExamPage() {
                             <button
                                 onClick={() => answerMut.mutate({ question: q.id, response: current })}
                                 disabled={!current.trim() || isSaved || answerMut.isPending || sessionId === null}
+                                title={
+                                    sessionId === null ? "L'épreuve n'est pas encore démarrée."
+                                        : !current.trim() ? 'Choisir une option avant d’enregistrer.'
+                                            : isSaved ? 'Cette réponse est déjà enregistrée.'
+                                                : 'Enregistrer cette réponse'
+                                }
                                 className="mt-3 px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
                             >
                                 <Save size={13} /> {isSaved ? 'Réponse enregistrée' : 'Enregistrer cette réponse'}

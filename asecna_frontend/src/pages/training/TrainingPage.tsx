@@ -171,10 +171,10 @@ export default function TrainingPage() {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                    <h1 className="content-title">
                         <GraduationCap size={24} className="text-accent-600" /> Formations & Stages
                     </h1>
-                    <p className="text-gray-400 text-sm mt-0.5">
+                    <p className="content-subtitle">
                         {trainingsData?.count ?? 0} formations · {internshipsData?.count ?? 0} stages
                     </p>
                 </div>

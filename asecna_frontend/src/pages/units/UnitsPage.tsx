@@ -43,10 +43,10 @@ export default function UnitsPage() {
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                <h1 className="content-title">
                     <Building2 size={24} className="text-asecna-600" /> Unités MIRE-Informatique
                 </h1>
-                <p className="text-gray-400 text-sm mt-0.5">{data?.count ?? 0} unités · {totalAgents} agents</p>
+                <p className="content-subtitle">{data?.count ?? 0} unités · {totalAgents} agents</p>
             </div>
 
             {/* Stats */}
@@ -59,7 +59,7 @@ export default function UnitsPage() {
                 ].map(({ label, value, color }) => (
                     <div key={label} className="card text-center py-4">
                         <div className={`text-3xl font-bold ${color}`}>{value}</div>
-                        <div className="text-sm text-gray-500 mt-1">{label}</div>
+                        <div className="content-subtitle">{label}</div>
                     </div>
                 ))}
             </div>
@@ -103,7 +103,15 @@ function UnitRow({ unit, agents }: { unit: Unit; agents: AgentUser[] }) {
 
     return (
         <div className="card p-0 overflow-hidden hover:shadow-md transition-shadow">
-            <div className="flex items-center justify-between p-5 cursor-pointer" onClick={() => setExpanded(e => !e)}>
+            {/* Dépliage de l'unité : un vrai bouton, donc atteignable au
+                clavier, et qui annonce son état. */}
+            <button
+                type="button"
+                onClick={() => setExpanded(e => !e)}
+                aria-expanded={expanded}
+                aria-label={`${expanded ? 'Replier' : 'Déplier'} l'unité ${unit.code} — ${unit.name}`}
+                className="w-full text-left flex items-center justify-between p-5 hover:bg-gray-50 transition-colors"
+            >
                 <div className="flex items-center gap-4">
                     <div className="w-11 h-11 rounded-xl bg-asecna-100 flex items-center justify-center">
                         <Building2 size={20} className="text-asecna-700" />
@@ -133,9 +141,11 @@ function UnitRow({ unit, agents }: { unit: Unit; agents: AgentUser[] }) {
                             <MapPin size={12} /> {unit.location}
                         </div>
                     )}
-                    {expanded ? <ChevronUp size={16} className="text-gray-400" /> : <ChevronDown size={16} className="text-gray-400" />}
+                    {expanded
+                        ? <ChevronUp size={16} className="text-gray-400" aria-hidden="true" />
+                        : <ChevronDown size={16} className="text-gray-400" aria-hidden="true" />}
                 </div>
-            </div>
+            </button>
 
             {expanded && (
                 <div className="border-t border-gray-100 p-4">

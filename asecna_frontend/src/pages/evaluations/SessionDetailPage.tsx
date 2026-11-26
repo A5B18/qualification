@@ -229,6 +229,10 @@ function AnswerCard({
                         <button
                             type="submit"
                             disabled={!scoreIsValid || isSaving}
+                            title={scoreError
+                                ?? (score.trim() === ''
+                                    ? `Saisir une note comprise entre 0 et ${maxPoints}.`
+                                    : 'Enregistrer la note')}
                             className="px-4 py-2 rounded-lg text-sm font-medium bg-asecna-600 text-white hover:bg-asecna-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                         >
                             {alreadyGraded ? 'Modifier la note' : 'Enregistrer la note'}
@@ -389,7 +393,7 @@ export default function SessionDetailPage() {
                     >
                         <ArrowLeft size={15} /> Évaluations
                     </button>
-                    <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                    <h1 className="content-title">
                         <FileText size={22} className="text-asecna-600" />
                         {session.exam_detail?.title ?? `Examen #${session.exam}`}
                     </h1>
@@ -467,6 +471,9 @@ export default function SessionDetailPage() {
                                 <button
                                     onClick={() => approveMut.mutate()}
                                     disabled={approveMut.isPending}
+                                    title={approveMut.isPending
+                                        ? 'Approbation en cours…'
+                                        : 'Rendre le score officiel'}
                                     className="px-4 py-2 rounded-lg text-sm font-medium bg-success-600 text-white hover:bg-success-700 disabled:opacity-40 transition-colors flex items-center gap-1.5"
                                 >
                                     <ShieldCheck size={15} /> Approuver
@@ -510,6 +517,9 @@ export default function SessionDetailPage() {
                         <button
                             onClick={() => rejectMut.mutate(rejectReason)}
                             disabled={!rejectReason.trim() || rejectMut.isPending}
+                            title={rejectReason.trim()
+                                ? 'Confirmer le rejet'
+                                : "Le motif est obligatoire : il est transmis à l'évaluateur."}
                             className="px-4 py-2 rounded-lg text-sm font-medium bg-danger-600 text-white hover:bg-danger-700 disabled:opacity-40"
                         >
                             Confirmer le rejet

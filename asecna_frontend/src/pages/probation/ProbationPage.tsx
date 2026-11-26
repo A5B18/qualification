@@ -96,10 +96,10 @@ export default function ProbationPage() {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                    <h1 className="content-title">
                         <ClipboardList size={24} className="text-warning-600" /> Périodes d'essai
                     </h1>
-                    <p className="text-gray-400 text-sm mt-0.5">{data?.count ?? 0} périodes enregistrées</p>
+                    <p className="content-subtitle">{data?.count ?? 0} périodes enregistrées</p>
                 </div>
                 {canCreate(user) && (
                     <button onClick={() => setShowCreate(true)}
@@ -242,6 +242,7 @@ export default function ProbationPage() {
                         <div className="flex gap-3 justify-end pt-2">
                             <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
                             <button type="submit" disabled={createMut.isPending}
+                                title="Créer la période d'essai"
                                 className="px-4 py-2 text-sm font-medium text-white bg-warning-600 hover:bg-warning-700 rounded-xl disabled:opacity-50">
                                 {createMut.isPending ? 'Création...' : 'Créer'}
                             </button>
@@ -289,6 +290,7 @@ export default function ProbationPage() {
                         <button onClick={() => setFinalizeId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
                         <button
                             disabled={finalizeMut.isPending}
+                            title="Enregistrer le score et clôturer la période"
                             onClick={() => finalizeMut.mutate({ id: finalizeId!, score, comment })}
                             className="px-4 py-2 text-sm font-medium text-white bg-warning-600 hover:bg-warning-700 rounded-xl disabled:opacity-50">
                             {finalizeMut.isPending ? 'Enregistrement...' : 'Valider l\'évaluation'}

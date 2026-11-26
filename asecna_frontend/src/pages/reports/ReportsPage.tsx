@@ -97,10 +97,10 @@ export default function ReportsPage() {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                    <h1 className="content-title">
                         <FileText size={24} className="text-info-600" /> Rapports
                     </h1>
-                    <p className="text-gray-400 text-sm mt-0.5">{reportsData?.count ?? 0} rapports · {pending} en attente</p>
+                    <p className="content-subtitle">{reportsData?.count ?? 0} rapports · {pending} en attente</p>
                 </div>
                 {canCreate(user) && (
                     <button onClick={() => setShowCreate(true)}
@@ -273,6 +273,7 @@ export default function ReportsPage() {
                         <div className="flex gap-3 justify-end pt-2">
                             <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
                             <button type="submit" disabled={createMut.isPending}
+                                title="Créer le rapport"
                                 className="px-4 py-2 text-sm font-medium text-white bg-info-600 hover:bg-info-700 rounded-xl disabled:opacity-50">
                                 {createMut.isPending ? 'Création...' : 'Créer le rapport'}
                             </button>
@@ -293,6 +294,9 @@ export default function ReportsPage() {
                     <div className="flex gap-3 mt-4 justify-end">
                         <button onClick={() => setRejectId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
                         <button disabled={!rejectReason.trim() || rejectMut.isPending}
+                            title={rejectReason.trim()
+                                ? 'Confirmer le rejet'
+                                : 'Le motif du rejet est obligatoire : il est transmis au rédacteur.'}
                             onClick={() => rejectMut.mutate({ id: rejectId!, reason: rejectReason })}
                             className="px-4 py-2 text-sm text-white bg-danger-600 hover:bg-danger-700 rounded-xl disabled:opacity-40">Confirmer</button>
                     </div>

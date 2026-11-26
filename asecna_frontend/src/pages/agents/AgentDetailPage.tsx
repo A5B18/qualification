@@ -31,6 +31,7 @@ import type {
     PerformanceIndicator, ARCEPBook, ARCEPEntry,
     ProbationPeriod, MentoringRecord, Report,
 } from '../../types'
+import Button from '../../components/ui/Button'
 
 type Tab =
     | 'profil' | 'probation' | 'mentorat' | 'arcep' | 'rapports'
@@ -373,13 +374,16 @@ function CompetencesTab({ skills, agentId, editable }: {
                         >
                             Annuler
                         </button>
-                        <button
+                        <Button
                             type="submit"
-                            disabled={ajouter.isPending || form.name.trim() === ''}
-                            className="px-4 py-2 text-sm font-medium text-white bg-info-600 hover:bg-info-700 rounded-xl disabled:opacity-40"
+                            variant="info"
+                            loading={ajouter.isPending}
+                            loadingLabel="Ajout…"
+                            disabled={form.name.trim() === ''}
+                            disabledReason="Saisir l'intitulé de la compétence."
                         >
-                            {ajouter.isPending ? 'Ajout…' : 'Ajouter'}
-                        </button>
+                            Ajouter
+                        </Button>
                     </ModalActions>
                 </form>
             </Modal>
@@ -605,13 +609,16 @@ function CertificationsTab({ certifications, agentId, editable }: {
                         >
                             Annuler
                         </button>
-                        <button
+                        <Button
                             type="submit"
-                            disabled={ajouter.isPending || form.name.trim() === '' || !form.issue_date}
-                            className="px-4 py-2 text-sm font-medium text-white bg-info-600 hover:bg-info-700 rounded-xl disabled:opacity-40"
+                            variant="info"
+                            loading={ajouter.isPending}
+                            loadingLabel="Enregistrement…"
+                            disabled={form.name.trim() === '' || !form.issue_date}
+                            disabledReason="Saisir l'intitulé et la date d'obtention."
                         >
-                            {ajouter.isPending ? 'Enregistrement…' : 'Déclarer'}
-                        </button>
+                            Déclarer
+                        </Button>
                     </ModalActions>
                 </form>
             </Modal>
@@ -747,13 +754,16 @@ function PerformancesTab({ performances, agentId, editable }: {
                         >
                             Annuler
                         </button>
-                        <button
+                        <Button
                             type="submit"
-                            disabled={noter.isPending || !noteValide}
-                            className="px-4 py-2 text-sm font-medium text-white bg-info-600 hover:bg-info-700 rounded-xl disabled:opacity-40"
+                            variant="info"
+                            loading={noter.isPending}
+                            loadingLabel="Enregistrement…"
+                            disabled={!noteValide}
+                            disabledReason="Saisir un score compris entre 0 et 100."
                         >
-                            {noter.isPending ? 'Enregistrement…' : 'Enregistrer'}
-                        </button>
+                            Enregistrer
+                        </Button>
                     </ModalActions>
                 </form>
             </Modal>

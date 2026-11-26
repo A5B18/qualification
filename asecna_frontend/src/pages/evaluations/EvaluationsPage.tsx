@@ -11,6 +11,9 @@ import { apiErrorMessage } from '../../api/client'
 import type { User, ExamSession, Exam, Training } from '../../types'
 import { hasAnyRole } from '../../utils/roles'
 import Modal from '../../components/ui/Modal'
+import { clickableCard } from '../../utils/clickableRow'
+import Button from '../../components/ui/Button'
+import PageHeader from '../../components/ui/PageHeader'
 
 const SESSION_STATUS_LABELS: Record<string, string> = {
     IN_PROGRESS: 'En cours',
@@ -131,24 +134,19 @@ export default function EvaluationsPage() {
     return (
         <div className="space-y-6">
             {/* En-tête */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-                        <Award size={24} className="text-asecna-600" /> Évaluations
-                    </h1>
-                    <p className="text-gray-400 text-sm mt-0.5">
-                        {examsData?.count ?? 0} examens · {sessionsData?.count ?? 0} sessions
-                    </p>
-                </div>
-                {canCreateExam(user) && (
-                    <button
-                        onClick={() => setShowCreateExam(true)}
-                        className="flex items-center gap-2 px-4 py-2 bg-asecna-600 hover:bg-asecna-700 text-white rounded-xl text-sm font-medium transition-colors shadow-sm"
-                    >
-                        <Plus size={16} /> Créer un examen
-                    </button>
-                )}
-            </div>
+            <PageHeader
+                titre="Évaluations"
+                icone={Award}
+                fil={[{ label: 'Évaluations' }]}
+                sousTitre={`${examsData?.count ?? 0} examens · ${sessionsData?.count ?? 0} sessions`}
+                actions={
+                    canCreateExam(user) ? (
+                        <Button icon={Plus} onClick={() => setShowCreateExam(true)}>
+                            Créer un examen
+                        </Button>
+                    ) : undefined
+                }
+            />
 
             {/* Notification */}
             {actionMsg && (
@@ -206,6 +204,9 @@ export default function EvaluationsPage() {
                                     <button
                                         onClick={() => approveMut.mutate(session.id)}
                                         disabled={approveMut.isPending}
+                                        title={approveMut.isPending
+                                            ? 'Approbation en cours…'
+                                            : 'Rendre le score officiel'}
                                         className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-white bg-success-600 hover:bg-success-700 rounded-lg transition-colors"
                                     >
                                         <ThumbsUp size={12} /> Approuver
@@ -308,7 +309,10 @@ export default function EvaluationsPage() {
                                 return (
                                     <div
                                         key={session.id}
-                                        onClick={() => navigate(`/evaluations/sessions/${session.id}`)}
+                                        {...clickableCard(
+                                            () => navigate(`/evaluations/sessions/${session.id}`),
+                                            `Ouvrir la copie de ${session.agent_detail?.matricule ?? `l'agent #${session.agent}`}`,
+                                        )}
                                         className="flex items-center justify-between gap-2 p-3 rounded-xl bg-gray-50 hover:bg-gray-100 cursor-pointer transition-colors"
                                     >
                                         <div className="min-w-0">
@@ -337,6 +341,9 @@ export default function EvaluationsPage() {
                                                         submitApprovalMut.mutate(session.id)
                                                     }}
                                                     disabled={submitApprovalMut.isPending}
+                                                    title={submitApprovalMut.isPending
+                                                        ? 'Envoi en cours…'
+                                                        : "Soumettre la correction au chef d'unité"}
                                                     className="text-xs px-2 py-1 bg-accent-100 text-accent-700 hover:bg-accent-200 rounded-lg transition-colors"
                                                 >
                                                     Soumettre
@@ -444,6 +451,9 @@ export default function EvaluationsPage() {
                         <button
                             onClick={() => rejectSessionId && rejectMut.mutate({ id: rejectSessionId, reason: rejectReason })}
                             disabled={!rejectReason.trim() || rejectMut.isPending}
+                            title={rejectReason.trim()
+                                ? 'Confirmer le rejet'
+                                : "Le motif est obligatoire : il est transmis à l'évaluateur."}
                             className="px-4 py-2 text-sm text-white bg-danger-600 hover:bg-danger-700 rounded-xl disabled:opacity-40"
                         >
                             Confirmer le rejet

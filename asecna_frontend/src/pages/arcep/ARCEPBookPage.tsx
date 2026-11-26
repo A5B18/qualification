@@ -129,7 +129,9 @@ export default function ARCEPBookPage() {
                         onClick={exporter}
                         disabled={exportEnCours}
                         className="flex items-center gap-2 px-4 py-2 border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-xl text-sm font-medium disabled:opacity-40"
-                        title="Relevé d'activités au format tableur"
+                        title={exportEnCours
+                            ? 'Export en cours…'
+                            : "Relevé d'activités au format tableur"}
                     >
                         <FileSpreadsheet size={15} aria-hidden="true" />
                         {exportEnCours ? 'Export…' : 'Export CSV'}

@@ -154,6 +154,7 @@ function WorkflowRow({ entry, decider, onApprove, onReject, enCours }: {
             <button
                 onClick={() => onApprove(entry)}
                 disabled={enCours}
+                title={enCours ? 'Décision en cours…' : 'Approuver cette soumission'}
                 className="text-xs flex items-center gap-1 px-2.5 py-1.5 bg-success-100 text-success-700 hover:bg-success-200 rounded-lg disabled:opacity-40"
             >
                 <CheckCircle2 size={12} aria-hidden="true" /> Approuver
@@ -161,6 +162,7 @@ function WorkflowRow({ entry, decider, onApprove, onReject, enCours }: {
             <button
                 onClick={() => onReject(entry)}
                 disabled={enCours}
+                title={enCours ? 'Décision en cours…' : 'Rejeter avec un motif'}
                 className="text-xs flex items-center gap-1 px-2.5 py-1.5 bg-danger-100 text-danger-700 hover:bg-danger-200 rounded-lg disabled:opacity-40"
             >
                 <XCircle size={12} aria-hidden="true" /> Rejeter
@@ -252,11 +254,11 @@ export default function WorkflowsPage() {
     return (
         <div className="space-y-5">
             <div>
-                <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                <h1 className="content-title">
                     <GitPullRequestArrow size={22} className="text-asecna-600" />
                     Registre d'approbation
                 </h1>
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="content-subtitle">
                     {decider
                         ? "Rapports, fiches de mentorat et corrections d'examen soumis à décision."
                         : 'Vos soumissions et leur suite.'}
@@ -354,6 +356,9 @@ export default function WorkflowsPage() {
                         <button
                             onClick={() => rejeterMut.mutate({ entry: rejet, raison: motif.trim() })}
                             disabled={motif.trim().length === 0 || rejeterMut.isPending}
+                            title={motif.trim()
+                                ? 'Confirmer le rejet'
+                                : "Le motif est obligatoire : il est transmis à l'auteur."}
                             className="px-4 py-2 text-sm text-white bg-danger-600 hover:bg-danger-700 rounded-xl disabled:opacity-40"
                         >
                             Confirmer le rejet

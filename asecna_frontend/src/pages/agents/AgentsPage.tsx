@@ -7,6 +7,7 @@ import {
     AgentStatusLabels, AgentStatusColors,
     type AgentStatus, type User,
 } from '../../types'
+import { clickableRow } from '../../utils/clickableRow'
 
 export default function AgentsPage() {
     const navigate = useNavigate()
@@ -41,7 +42,7 @@ export default function AgentsPage() {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                    <h1 className="content-title">
                         <Users size={24} className="text-asecna-600" /> Agents
                     </h1>
                     <p className="text-gray-500 text-sm mt-1">
@@ -106,8 +107,11 @@ export default function AgentsPage() {
                                 return (
                                     <tr
                                         key={profile.id}
-                                        className="hover:bg-gray-50 cursor-pointer transition-colors"
-                                        onClick={() => navigate(`/agents/${profile.user}`)}
+                                        className="is-linked hover:bg-gray-50 transition-colors"
+                                        {...clickableRow(
+                                            () => navigate(`/agents/${profile.user}`),
+                                            `Ouvrir la fiche de ${profile.user_detail?.full_name ?? profile.user_detail?.matricule ?? 'cet agent'}`,
+                                        )}
                                     >
                                         <td className="px-6 py-3.5 font-mono text-asecna-700 font-medium">
                                             {profile.user_detail?.matricule ?? `#${profile.user}`}

@@ -16,6 +16,7 @@ import { apiErrorMessage } from '../../api/client'
 import { hasAnyRole } from '../../utils/roles'
 import { useToast } from '../../components/ui/toastContext'
 import Modal, { ModalActions } from '../../components/ui/Modal'
+import Button from '../../components/ui/Button'
 
 /** Décision sur une fiche — backend : `IsApproverOrUnitChief`. */
 const canApprove = (user: User | null) => hasAnyRole(user, 'UNIT_CHIEF', 'APPROVER')
@@ -148,10 +149,10 @@ export default function MentoringPage() {
             {/* ── En-tête ── */}
             <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                    <h1 className="content-title">
                         <BookOpen size={24} className="text-info-600" /> Fiches de Mentorat
                     </h1>
-                    <p className="text-gray-400 text-sm mt-0.5">
+                    <p className="content-subtitle">
                         {allData?.count ?? 0} fiche{(allData?.count ?? 0) > 1 ? 's' : ''} enregistrée{(allData?.count ?? 0) > 1 ? 's' : ''}
                     </p>
                 </div>
@@ -288,7 +289,9 @@ export default function MentoringPage() {
                                                             onClick={() => approveMut.mutate({ id: r.id, opinion: '' })}
                                                             disabled={approveMut.isPending}
                                                             className="p-1.5 rounded-lg hover:bg-success-50 text-success-400 hover:text-success-600 transition-colors"
-                                                            title="Approuver"
+                                                            title={approveMut.isPending
+                                                                ? 'Approbation en cours…'
+                                                                : 'Approuver la fiche de mentorat'}
                                                         >
                                                             <ThumbsUp size={15} />
                                                         </button>
@@ -382,13 +385,16 @@ export default function MentoringPage() {
                             >
                                 Annuler
                             </button>
-                            <button
+                            <Button
                                 type="submit"
-                                disabled={createMut.isPending || !createForm.agent || !createForm.start_date}
-                                className="px-4 py-2 text-sm font-medium text-white bg-info-600 hover:bg-info-700 rounded-xl disabled:opacity-40"
+                                variant="info"
+                                loading={createMut.isPending}
+                                loadingLabel="Ouverture…"
+                                disabled={!createForm.agent || !createForm.start_date}
+                                disabledReason="Choisir l'agent suivi et la date de début."
                             >
-                                {createMut.isPending ? 'Ouverture…' : 'Ouvrir la fiche'}
-                            </button>
+                                Ouvrir la fiche
+                            </Button>
                         </ModalActions>
                     </form>
                 </Modal>
@@ -452,6 +458,9 @@ export default function MentoringPage() {
                                             <button
                                                 onClick={() => approveMut.mutate({ id: selectedRecord.id, opinion: '' })}
                                                 disabled={approveMut.isPending}
+                                                title={approveMut.isPending
+                                                    ? 'Approbation en cours…'
+                                                    : 'Approuver la fiche de mentorat'}
                                                 className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-success-600 hover:bg-success-700 rounded-xl transition-colors disabled:opacity-50"
                                             >
                                                 <ThumbsUp size={15} /> Approuver
@@ -499,6 +508,9 @@ export default function MentoringPage() {
                         <button
                             onClick={() => rejectId && rejectMut.mutate({ id: rejectId, opinion: rejectOpinion })}
                             disabled={!rejectOpinion.trim() || rejectMut.isPending}
+                            title={rejectOpinion.trim()
+                                ? 'Confirmer le rejet'
+                                : 'Le motif est obligatoire : il est transmis au mentor.'}
                             className="px-4 py-2 text-sm text-white bg-danger-600 hover:bg-danger-700 rounded-xl disabled:opacity-40 transition-colors"
                         >
                             {rejectMut.isPending ? 'Rejet…' : 'Confirmer le rejet'}

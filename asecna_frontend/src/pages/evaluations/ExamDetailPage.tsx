@@ -31,6 +31,7 @@ import {
 } from '../../types'
 import { hasAnyRole } from '../../utils/roles'
 import { useToast } from '../../components/ui/toastContext'
+import Button from '../../components/ui/Button'
 
 /** Composition d'un examen — backend : `IsEvaluatorOrInstructor`. */
 const canCompose = (user: User | null) => hasAnyRole(user, 'EVALUATOR', 'INSTRUCTOR')
@@ -201,10 +202,10 @@ export default function ExamDetailPage() {
                     >
                         <ArrowLeft size={15} /> Évaluations
                     </button>
-                    <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                    <h1 className="content-title">
                         <Award size={22} className="text-asecna-600" /> {exam.title}
                     </h1>
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="content-subtitle">
                         {exam.training_detail?.title ?? 'Sans formation rattachée'}
                         {' · '}Seuil {exam.passing_score}/100
                         {' · '}{attached.length} question(s), barème {totalPoints} points
@@ -393,13 +394,15 @@ export default function ExamDetailPage() {
                                     </p>
                                 )}
 
-                                <button
+                                <Button
                                     type="submit"
-                                    disabled={createQuestionMut.isPending || formError !== null}
-                                    className="px-4 py-2 rounded-lg text-sm font-medium bg-asecna-600 text-white hover:bg-asecna-700 disabled:opacity-40"
+                                    loading={createQuestionMut.isPending}
+                                    loadingLabel="Création…"
+                                    disabled={formError !== null}
+                                    disabledReason={formError ?? ''}
                                 >
                                     Créer et rattacher
-                                </button>
+                                </Button>
                             </form>
                         )}
 
@@ -446,7 +449,9 @@ export default function ExamDetailPage() {
                                         <button
                                             onClick={() => detach(q.id)}
                                             disabled={setQuestionsMut.isPending}
-                                            title="Retirer de cet examen"
+                                            title={setQuestionsMut.isPending
+                                                ? 'Mise à jour en cours…'
+                                                : 'Retirer cette question de cet examen'}
                                             className="shrink-0 p-2 rounded-lg text-gray-400 hover:text-danger-600 hover:bg-danger-50"
                                         >
                                             <Trash2 size={15} />
@@ -492,6 +497,9 @@ export default function ExamDetailPage() {
                                         <button
                                             onClick={() => attach(q.id)}
                                             disabled={setQuestionsMut.isPending}
+                                            title={setQuestionsMut.isPending
+                                                ? 'Mise à jour en cours…'
+                                                : 'Rattacher cette question à l’examen'}
                                             className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 flex items-center gap-1.5"
                                         >
                                             <Check size={13} /> Rattacher

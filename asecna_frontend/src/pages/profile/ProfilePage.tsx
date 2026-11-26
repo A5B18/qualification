@@ -77,10 +77,10 @@ export default function ProfilePage() {
     return (
         <div className="space-y-5 max-w-3xl">
             <div>
-                <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                <h1 className="content-title">
                     <UserCircle size={22} className="text-asecna-600" /> Mon profil
                 </h1>
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="content-subtitle">
                     {user?.full_name} · <span className="font-mono">{user?.matricule}</span>
                 </p>
             </div>
@@ -161,6 +161,7 @@ export default function ProfilePage() {
                 <button
                     type="submit"
                     disabled={coordsMut.isPending}
+                    title="Enregistrer les coordonnées"
                     className="px-4 py-2 rounded-lg text-sm font-medium bg-asecna-600 text-white hover:bg-asecna-700 disabled:opacity-40 flex items-center gap-1.5"
                 >
                     <Save size={14} /> Enregistrer
@@ -214,6 +215,9 @@ export default function ProfilePage() {
                 <button
                     type="submit"
                     disabled={!canSubmitPassword || passwordMut.isPending}
+                    title={canSubmitPassword
+                        ? 'Changer le mot de passe'
+                        : 'Saisir le mot de passe actuel, puis deux fois un nouveau mot de passe de 8 caractères au moins.'}
                     className="px-4 py-2 rounded-lg text-sm font-medium bg-asecna-600 text-white hover:bg-asecna-700 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                     Changer le mot de passe

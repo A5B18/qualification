@@ -93,7 +93,7 @@ export default function AuditPage() {
             <div className="card text-center py-12">
                 <Lock size={36} className="mx-auto text-gray-300 mb-3" />
                 <p className="text-gray-700 font-medium">Accès réservé à l'administrateur</p>
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="content-subtitle">
                     Le journal d'audit n'est consultable que par un compte administrateur.
                 </p>
             </div>
@@ -103,10 +103,10 @@ export default function AuditPage() {
     return (
         <div className="space-y-5">
             <div>
-                <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                <h1 className="content-title">
                     <ShieldAlert size={22} className="text-asecna-600" /> Journal d'audit
                 </h1>
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="content-subtitle">
                     Traçabilité des actions sensibles et des connexions.
                     {failedLogins > 0 && (
                         <span className="text-danger-600 ml-2">

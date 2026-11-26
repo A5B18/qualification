@@ -363,6 +363,9 @@ Ce sont les règles que le jury est le plus susceptible de questionner.
 | Un fichier ne fuit pas | Demander l'URL de téléchargement d'un autre agent | **404** (cloisonnement du ViewSet) |
 | Le registre décide sur place | En approbateur, menu **Registre** | Chaque ligne en attente porte « Approuver » et « Rejeter » ; le rejet demande un motif |
 | La cloche compte ce qui attend | En-tête, en approbateur | Pastille rouge = nombre de décisions en attente, et elle mène au registre ; sans décision, pas de pastille |
+| **Un bouton inactif dit pourquoi** | Survoler n'importe quel bouton grisé | Une infobulle donne le motif (« Saisir d'abord une note… », « Le motif du rejet est obligatoire… ») — plus aucun bouton grisé muet |
+| Tout se parcourt au clavier | Tabuler dans la liste des agents, des unités, des carnets | Chaque ligne cliquable reçoit le focus (anneau visible) et s'active par Entrée ou Espace |
+| L'anneau de focus est partout | Tabuler dans un formulaire ou une barre d'outils | Chaque champ et chaque bouton montre le focus |
 
 ### 5.3 Carnet ARCEP
 

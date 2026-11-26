@@ -50,7 +50,9 @@ src/
 │   ├── ARCEPBookSections.tsx ← Tableau des échéances et pastille d'alerte,
 │   │                           partagés par les trois vues du carnet
 │   └── ui/           ← Socle d'interface (voir plus bas)
+│       ├── Button.tsx        ← Variantes nommées ; motif obligatoire si inactif
 │       ├── Modal.tsx         ← Fenêtre de dialogue : Échap, fond, ARIA, focus
+│       ├── PageHeader.tsx    ← En-tête de contenu, fil d'Ariane, StatBox
 │       ├── Toast.tsx         ← Pile de messages d'action, en position fixe
 │       ├── toastContext.ts   ← Contexte et hook `useToast`
 │       └── DocumentOfficiel.tsx ← Gabarit de pièce imprimable (en-tête ASECNA,
@@ -78,6 +80,55 @@ src/
 
 ---
 
+## 🎨 Thème — anatomie d'un tableau de bord d'administration
+
+Le thème visuel reprend l'**anatomie** d'AdminLTE : barre latérale sombre avec
+marque et panneau utilisateur, en-tête de contenu avec fil d'Ariane, encadrés
+de statistique, cartes à en-tête et outils, boutons à variantes nommées.
+
+AdminLTE lui-même n'est pas installé, et c'est délibéré : c'est une surcouche
+de **Bootstrap 5**, alors que le projet tourne sur **Tailwind 4**. L'ajouter
+imposerait de réécrire le balisage de chaque page, d'abandonner la palette
+définie dans `@theme`, et de faire cohabiter deux systèmes dont les classes
+portent les mêmes noms (`.card`, `.btn`, `.badge` existent dans les deux).
+Ce qu'AdminLTE apporte vraiment n'est pas son CSS, c'est cette anatomie — et
+c'est elle qui est posée, sur la pile du projet.
+
+Tout vit dans le bloc `THÈME` de **`src/index.css`** : variables de surface,
+de barre latérale, de rayon, d'ombre et d'anneau de focus, puis les
+composants.
+
+| Classe | Rôle |
+|---|---|
+| `.card`, `.card-header`, `.card-title`, `.card-tools`, `.card-body`, `.card-flush` | Cartes, avec en-tête et outils à droite |
+| `.small-box`, `.small-box-value`, `.small-box-label` | Encadré de statistique, teinté par `--small-box-tint` |
+| `.content-header`, `.content-title`, `.content-subtitle`, `.breadcrumb` | En-tête de page et fil d'Ariane |
+| `.btn` + `.btn-primary\|secondary\|success\|danger\|info\|warning\|ghost\|soft-*` | Boutons, avec `.btn-sm`, `.btn-lg`, `.btn-block`, `.btn-icon` |
+| `.table-admin`, `tr.is-linked` | Tableaux, et ligne qui mène quelque part |
+| `.sidebar`, `.sidebar-brand`, `.sidebar-user`, `.sidebar-heading`, `.nav-link` | Barre latérale |
+| `.form-label`, `.form-control`, `.form-hint`, `.form-error` | Champs de formulaire |
+
+Un anneau de focus unique est appliqué à **tout** ce qui reçoit le focus :
+22 contrôles sur 130 n'en avaient aucun, donc étaient invisibles au clavier.
+
+### Règle de reprise
+
+Une page n'écrit plus ses propres classes utilitaires pour un bouton, une
+carte ou un en-tête — elle emploie ces composants :
+
+```tsx
+<PageHeader
+    titre="Évaluations" icone={Award}
+    fil={[{ label: 'Évaluations' }]}
+    sousTitre={`${exams.length} examens`}
+    actions={<Button icon={Plus} onClick={…}>Créer un examen</Button>}
+/>
+
+<StatBox valeur={12} libelle="Entrées sans visa" teinte="accent" to="/arcep" />
+```
+
+---
+
 ## 🧱 Socle d'interface (`src/components/ui`)
 
 Trois comportements étaient recopiés écran par écran, avec des variantes :
@@ -86,6 +137,8 @@ Trois comportements étaient recopiés écran par écran, avec des variantes :
 |---|---|
 | 11 fenêtres modales écrites à la main, **aucune** ne se fermant avec Échap, sans `role="dialog"` ni gestion du focus | `<Modal>` : Échap, clic sur le fond, `aria-modal`, focus posé puis rendu, défilement de la page bloqué |
 | 10 bandeaux de message rendus **en tête de contenu** — une confirmation déclenchée depuis le bas de la page s'affichait hors écran | `useToast()` : pile en position fixe, annoncée aux lecteurs d'écran (`role="status"` / `role="alert"`) |
+| **16 boutons désactivés sans la moindre explication** — un bouton grisé, rien d'autre : c'est ce qui se lit comme « un bouton qui ne marche pas » | `<Button>` : le type **exige** `disabledReason` dès que `disabled` est passé. Un bouton inerte et muet ne compile plus |
+| 4 lignes et cartes cliquables en `div onClick` : invisibles au clavier | `clickableRow()` / `clickableCard()` (`utils/clickableRow.ts`) : rôle, tabulation, Entrée et Espace |
 | Aucun gabarit de document ; rien d'imprimable | `<DocumentOfficiel>` : en-tête de l'agence, référence, bloc de signature, et `@media print` dans `index.css` |
 
 Pour une nouvelle fenêtre ou un nouveau message, partir de ces composants :

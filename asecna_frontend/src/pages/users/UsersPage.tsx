@@ -25,6 +25,7 @@ import {
 } from '../../types'
 import { isAdmin } from '../../utils/roles'
 import { useToast } from '../../components/ui/toastContext'
+import Button from '../../components/ui/Button'
 
 const EMPTY_FORM = {
     matricule: '', first_name: '', last_name: '',
@@ -123,7 +124,7 @@ export default function UsersPage() {
             <div className="card text-center py-12">
                 <Lock size={36} className="mx-auto text-gray-300 mb-3" />
                 <p className="text-gray-700 font-medium">Accès réservé à l'administrateur</p>
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="content-subtitle">
                     La gestion des comptes et des rôles n'est ouverte qu'aux administrateurs.
                 </p>
             </div>
@@ -136,10 +137,10 @@ export default function UsersPage() {
         <div className="space-y-5">
             <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                    <h1 className="content-title">
                         <UsersIcon size={22} className="text-asecna-600" /> Comptes et rôles
                     </h1>
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="content-subtitle">
                         {data?.count ?? 0} compte(s) — création, habilitations, mot de passe.
                     </p>
                 </div>
@@ -242,13 +243,15 @@ export default function UsersPage() {
                             />
                         </div>
                     </div>
-                    <button
+                    <Button
                         type="submit"
-                        disabled={createMut.isPending || !matriculeValid}
-                        className="px-4 py-2 rounded-lg text-sm font-medium bg-asecna-600 text-white hover:bg-asecna-700 disabled:opacity-40"
+                        loading={createMut.isPending}
+                        loadingLabel="Création…"
+                        disabled={!matriculeValid}
+                        disabledReason="Le matricule doit suivre le format ASE-AAAA-NNNN."
                     >
                         Créer le compte
-                    </button>
+                    </Button>
                 </form>
             )}
 

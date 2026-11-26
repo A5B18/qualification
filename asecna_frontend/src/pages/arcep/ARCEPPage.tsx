@@ -16,11 +16,12 @@ import { arcepApi } from '../../api'
 import { useAuth } from '../../store/authContextValue'
 import {
     BookMarked, Plus, PenLine, ChevronRight, CheckCircle, Hourglass,
-    Briefcase, Building2,
+    Briefcase, Building2, Clock, AlertTriangle,
 } from 'lucide-react'
 import { useState } from 'react'
 import { apiErrorMessage } from '../../api/client'
 import { QualificationAlertBadge } from '../../components/ARCEPBookSections'
+import PageHeader, { StatBox } from '../../components/ui/PageHeader'
 import { useToast } from '../../components/ui/toastContext'
 import type { User, ARCEPBook } from '../../types'
 import { hasRole } from '../../utils/roles'
@@ -82,36 +83,30 @@ export default function ARCEPPage() {
 
     return (
         <div className="space-y-6">
-            <div>
-                <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-                    <BookMarked size={24} className="text-success-600" /> Carnets ARCEP
-                </h1>
-                <p className="text-gray-400 text-sm mt-0.5">{booksData?.count ?? 0} carnets · {totalHoursAll}h cumulées</p>
-            </div>
+            <PageHeader
+                titre="Carnets ARCEP"
+                icone={BookMarked}
+                fil={[{ label: 'Carnets ARCEP' }]}
+                sousTitre={`${booksData?.count ?? 0} carnets · ${totalHoursAll}h cumulées`}
+            />
 
+            {/* Encadrés de statistique du thème : une teinte, un chiffre, et
+                une surface cliquable quand une destination existe. */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="card text-center py-4">
-                    <div className="text-3xl font-bold text-success-600">
-                        {books.filter((b: ARCEPBook) => b.is_active).length}
-                    </div>
-                    <div className="text-sm text-gray-500 mt-1">Carnets actifs</div>
-                </div>
-                <div className="card text-center py-4">
-                    <div className="text-3xl font-bold text-info-600">{totalHoursAll}h</div>
-                    <div className="text-sm text-gray-500 mt-1">Total heures</div>
-                </div>
-                {/* Les deux indicateurs qui decident d'une action : des visas en
-                    retard, et des qualifications dont l'echeance est passee. */}
-                <div className="card text-center py-4">
-                    <div className="text-3xl font-bold text-accent-600">{pendingVisas}</div>
-                    <div className="text-sm text-gray-500 mt-1">Entrées sans visa</div>
-                </div>
-                <div className="card text-center py-4">
-                    <div className={`text-3xl font-bold ${overdueBooks > 0 ? 'text-danger-600' : 'text-gray-400'}`}>
-                        {overdueBooks}
-                    </div>
-                    <div className="text-sm text-gray-500 mt-1">Carnets en alerte d'échéance</div>
-                </div>
+                <StatBox
+                    valeur={books.filter((b: ARCEPBook) => b.is_active).length}
+                    libelle="Carnets actifs"
+                    icone={BookMarked}
+                    teinte="success"
+                />
+                <StatBox valeur={`${totalHoursAll}h`} libelle="Total heures"
+                    icone={Clock} teinte="info" />
+                {/* Les deux indicateurs qui décident d'une action : des visas en
+                    retard, et des qualifications dont l'échéance est passée. */}
+                <StatBox valeur={pendingVisas} libelle="Entrées sans visa"
+                    icone={Hourglass} teinte="accent" />
+                <StatBox valeur={overdueBooks} libelle="Carnets en alerte d'échéance"
+                    icone={AlertTriangle} teinte={overdueBooks > 0 ? 'danger' : 'asecna'} />
             </div>
 
             {isLoading ? (
@@ -174,6 +169,7 @@ export default function ARCEPPage() {
                         <div className="flex gap-3 justify-end pt-2">
                             <button type="button" onClick={() => setAddEntryBookId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
                             <button type="submit" disabled={createEntryMut.isPending}
+                                title="Ajouter l'entrée au carnet"
                                 className="px-4 py-2 text-sm font-medium text-white bg-success-600 hover:bg-success-700 rounded-xl disabled:opacity-50">
                                 {createEntryMut.isPending ? 'Ajout...' : 'Ajouter'}
                             </button>
@@ -195,6 +191,7 @@ export default function ARCEPPage() {
                     <div className="flex gap-3 mt-4 justify-end">
                         <button onClick={() => setSignBookId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
                         <button disabled={signMut.isPending}
+                            title="Viser toutes les entrées encore non couvertes"
                             onClick={() => signMut.mutate(signBookId!)}
                             className="px-4 py-2 text-sm text-white bg-info-600 hover:bg-info-700 rounded-xl flex items-center gap-2 disabled:opacity-50">
                             <CheckCircle size={14} /> Signer
