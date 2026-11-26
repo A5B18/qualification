@@ -116,6 +116,65 @@ class RedactionDesRapportsTest(ApiContractTestCase):
         self.assertEqual(reponse.status_code, 403, reponse.content)
 
 
+class OuvertureDeFicheDeMentoratTest(ApiContractTestCase):
+    """
+    Ouvrir une fiche de mentorat.
+
+    La création exigeait un `mentor` dans le corps de la requête alors que la
+    vue est réservée aux mentors : l'appel échouait en 400 et aucun écran ne
+    pouvait ouvrir un suivi. La vue l'impose désormais.
+    """
+
+    PAYLOAD = {
+        'start_date': '2026-11-26',
+        'objectives': 'Prise en main de la chaîne CNS.',
+    }
+
+    def setUp(self):
+        # Le jeu de données suit déjà `self.agent`, et une règle métier
+        # n'autorise qu'une fiche par agent : on en prend un autre.
+        self.suivi = make_user('ASE-2024-0711')
+
+    def test_un_mentor_ouvre_une_fiche_sans_se_nommer(self):
+        reponse = self.client_for(self.mentor).post(
+            '/api/v1/mentoring/', {**self.PAYLOAD, 'agent': self.suivi.id}, format='json',
+        )
+        self.assertEqual(reponse.status_code, 201, reponse.content)
+        self.assertEqual(reponse.json()['mentor'], self.mentor.id)
+        self.assertEqual(reponse.json()['mentoring_status'], 'DRAFT')
+
+    def test_un_mentor_ne_designe_pas_un_autre_mentor(self):
+        """Le champ transmis est ignoré : la fiche appartient à son auteur."""
+        autre = make_user('ASE-2024-0710', roles=['MENTOR'])
+        reponse = self.client_for(self.mentor).post(
+            '/api/v1/mentoring/',
+            {**self.PAYLOAD, 'agent': self.suivi.id, 'mentor': autre.id},
+            format='json',
+        )
+        self.assertEqual(reponse.status_code, 201, reponse.content)
+        self.assertEqual(reponse.json()['mentor'], self.mentor.id)
+
+    def test_un_seul_suivi_par_agent(self):
+        """Règle métier : un agent n'a qu'une fiche de mentorat."""
+        mentor = self.client_for(self.mentor)
+        self.assertEqual(
+            mentor.post('/api/v1/mentoring/',
+                        {**self.PAYLOAD, 'agent': self.suivi.id},
+                        format='json').status_code,
+            201,
+        )
+        doublon = mentor.post('/api/v1/mentoring/',
+                              {**self.PAYLOAD, 'agent': self.suivi.id},
+                              format='json')
+        self.assertEqual(doublon.status_code, 400, doublon.content)
+
+    def test_un_agent_n_ouvre_pas_de_fiche(self):
+        reponse = self.client_for(self.agent).post(
+            '/api/v1/mentoring/', {**self.PAYLOAD, 'agent': self.suivi.id}, format='json',
+        )
+        self.assertEqual(reponse.status_code, 403, reponse.content)
+
+
 class CloisonnementDuDossierAgentTest(ApiContractTestCase):
     """Un dossier d'agent ne se modifie que par son titulaire ou l'admin."""
 

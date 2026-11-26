@@ -63,6 +63,19 @@ class MentoringRecordViewSet(viewsets.ModelViewSet):
             return [IsAuthenticated(), IsApproverOrUnitChief()]
         return [IsAuthenticated(), IsMentor()]
 
+    def perform_create(self, serializer):
+        """
+        Le mentor est l'utilisateur connecté.
+
+        La création exigeait un `mentor` dans le corps de la requête alors que
+        la vue est réservée aux mentors (`IsMentor`) : l'appel échouait en 400
+        « mentor : ce champ ne peut pas être vide », et aucun écran ne pouvait
+        ouvrir une fiche. On l'impose ici, comme `CourseViewSet` impose son
+        instructeur et `ReportViewSet` son rédacteur — ce qui interdit du même
+        coup d'ouvrir une fiche au nom d'un autre mentor.
+        """
+        serializer.save(mentor=self.request.user)
+
     @action(detail=True, methods=['post'])
     def submit(self, request, pk=None):
         """Soumettre la fiche au chef d'unité."""

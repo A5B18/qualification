@@ -22,6 +22,7 @@ import { apiErrorMessage } from '../../api/client'
 import {
     type Question, type ExamSession, type SessionAnswers, type Exam,
 } from '../../types'
+import { useToast } from '../../components/ui/toastContext'
 
 export default function TakeExamPage() {
     const { id } = useParams<{ id: string }>()
@@ -31,13 +32,14 @@ export default function TakeExamPage() {
 
     const [sessionId, setSessionId] = useState<number | null>(null)
     const [draft, setDraft] = useState<Record<number, string>>({})
-    const [flash, setFlash] = useState<{ text: string; ok: boolean } | null>(null)
     const [confirmFinalize, setConfirmFinalize] = useState(false)
 
-    const notify = (text: string, ok = true) => {
-        setFlash({ text, ok })
-        setTimeout(() => setFlash(null), 5000)
-    }
+    // Les messages passent par la pile partagée (components/ui/Toast) :
+    // la confirmation reste visible même quand l'action part du bas de la
+    // page, là où l'ancien bandeau en tête de contenu était hors écran.
+    const { notify: pushToast } = useToast()
+    const notify = (text: string, ok = true) =>
+        pushToast(text, ok ? 'success' : 'error')
 
     const { data: exam } = useQuery<Exam>({
         queryKey: ['exam', examId],
@@ -159,11 +161,6 @@ export default function TakeExamPage() {
                 </p>
             </div>
 
-            {flash && (
-                <div className={`rounded-lg px-4 py-3 text-sm ${flash.ok ? 'bg-success-50 text-success-800 border border-success-200' : 'bg-danger-50 text-danger-800 border border-danger-200'}`}>
-                    {flash.text}
-                </div>
-            )}
 
             <div className="card p-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="text-sm">

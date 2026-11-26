@@ -11,6 +11,7 @@ from core.permissions import (
     IsInstructor, IsAdministrator, IsEvaluator, IsApproverOrUnitChief,
     IsEvaluatorOrUnitChiefOrApprover,
 )
+from core.files import safe_filename, serve_attachment
 from core.mixins import SoftDeleteMixin
 from .models import Specialty, Training, Course, Internship, QualificationMaintenance
 from .serializers import (
@@ -92,7 +93,10 @@ class CourseViewSet(viewsets.ModelViewSet):
         return qs.order_by('training', 'order', 'id')
 
     def get_permissions(self):
-        if self.action in ('list', 'retrieve'):
+        # `download` est une lecture : il sert le support au même public que
+        # la fiche du cours. Sans lui dans cette liste, l'action retombait sur
+        # `IsInstructor` et un agent recevait 403 sur un cours publié.
+        if self.action in ('list', 'retrieve', 'download'):
             return [IsAuthenticated()]
         return [IsAuthenticated(), IsInstructor()]
 
@@ -125,6 +129,21 @@ class CourseViewSet(viewsets.ModelViewSet):
     def unpublish(self, request, pk=None):
         """Dépublier un cours (instructeur propriétaire uniquement)."""
         return self._set_published(False)
+
+    @action(detail=True, methods=['get'], url_path='download')
+    def download(self, request, pk=None):
+        """
+        Télécharge le support de cours.
+
+        `get_queryset()` ne sert aux agents que les cours publiés : un support
+        en brouillon reste donc hors de portée, alors qu'une URL de média
+        statique l'aurait livré à qui connaissait son chemin.
+        """
+        course = self.get_object()
+        return serve_attachment(
+            course.file,
+            safe_filename(course.training.title if course.training_id else '', course.title),
+        )
 
     def _set_published(self, published: bool) -> Response:
         """Publication et depublication ne differaient que par un booleen."""

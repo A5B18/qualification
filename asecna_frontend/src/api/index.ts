@@ -106,8 +106,16 @@ export const agentsApi = {
 
     createSkill: (data: unknown) => api.post('/agents/skills/', data),
     deleteSkill: (id: number) => api.delete(`/agents/skills/${id}/`),
-    createCertification: (data: unknown) => api.post('/agents/certifications/', data),
+    /**
+     * Déclare une certification. `FormData` quand un certificat est joint :
+     * le client axios laisse alors le navigateur poser la frontière multipart.
+     */
+    createCertification: (data: FormData | unknown) =>
+        api.post('/agents/certifications/', data),
     deleteCertification: (id: number) => api.delete(`/agents/certifications/${id}/`),
+    /** Télécharge le certificat joint — l'accès est contrôlé côté serveur. */
+    downloadCertification: (id: number) =>
+        api.get(`/agents/certifications/${id}/download/`, { responseType: 'blob' }),
     /** EVALUATEUR uniquement : noter un agent sur une annee */
     createPerformance: (data: unknown) => api.post('/agents/performances/', data),
 }
@@ -150,7 +158,10 @@ export const reportsApi = {
     list: (params?: Record<string, string>) =>
         api.get('/reports/', { params }),
     get: (id: number) => api.get(`/reports/${id}/`),
-    create: (data: unknown) => api.post('/reports/', data),
+    create: (data: FormData | unknown) => api.post('/reports/', data),
+    /** Télécharge la pièce jointe du rapport. */
+    download: (id: number) =>
+        api.get(`/reports/${id}/download/`, { responseType: 'blob' }),
     submit: (id: number) => api.post(`/reports/${id}/submit/`),
     approve: (id: number, data: unknown) =>
         api.post(`/reports/${id}/approve/`, data),
@@ -185,6 +196,15 @@ export const arcepApi = {
     }) => api.post('/arcep/signatures/', data),
     coveredEntries: (signatureId: number) =>
         api.get(`/arcep/signatures/${signatureId}/covered-entries/`),
+    /**
+     * Relevé d'activités au format CSV (visas compris).
+     *
+     * Le carnet se lit et s'imprime à l'écran ; cet export sert l'autre usage,
+     * la reprise dans un tableur. La réponse est un fichier : d'où
+     * `responseType: 'blob'`.
+     */
+    exportCsv: (bookId: number) =>
+        api.get(`/arcep/books/${bookId}/export/`, { responseType: 'blob' }),
 }
 
 export const trainingApi = {
@@ -199,7 +219,10 @@ export const trainingApi = {
     /** Cours e-learning — l'agent ne recoit que les cours publies */
     courses: (params?: Record<string, string>) =>
         api.get('/training/courses/', { params }),
-    createCourse: (data: unknown) => api.post('/training/courses/', data),
+    createCourse: (data: FormData | unknown) => api.post('/training/courses/', data),
+    /** Télécharge le support de cours (un brouillon reste hors de portée). */
+    downloadCourse: (id: number) =>
+        api.get(`/training/courses/${id}/download/`, { responseType: 'blob' }),
     updateCourse: (id: number, data: unknown) =>
         api.patch(`/training/courses/${id}/`, data),
     deleteCourse: (id: number) => api.delete(`/training/courses/${id}/`),

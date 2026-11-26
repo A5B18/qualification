@@ -217,6 +217,28 @@ jours (`EXPIRY_WARNING_DAYS`), le délai de préparation d'un contrôle de
 maintien. Les sources sont préchargées par la vue : le nombre de requêtes ne
 dépend pas du nombre de carnets servis, et un test le vérifie.
 
+### Fichiers déposés — téléchargement contrôlé
+```
+GET /api/v1/agents/certifications/{id}/download/  → Certificat d'un agent
+GET /api/v1/training/courses/{id}/download/       → Support de cours
+GET /api/v1/reports/{id}/download/                → Pièce jointe d'un rapport
+GET /api/v1/arcep/books/{id}/export/              → Relevé du carnet, en CSV
+```
+
+Les quatre champs fichier du projet n'étaient servis que par l'URL statique de
+`MEDIA_URL` : branchée seulement si `DEBUG=True`, donc **aucun fichier
+téléchargeable en production**, et sans aucun contrôle d'accès ailleurs — qui
+connaissait le chemin lisait le certificat de n'importe quel agent.
+
+Chaque ressource expose désormais son propre point d'entrée, à l'intérieur du
+ViewSet qui porte son cloisonnement : `get_object()` filtre par
+`get_queryset()`, si bien qu'un agent ne télécharge que ce qu'il a le droit de
+lire (404 sinon). Le dépôt se fait en `multipart` sur la ressource elle-même.
+
+Le chemin de stockage n'est jamais renvoyé : les serializers exposent
+`has_file` et `file_name` (`core.files`, `AttachmentFieldsMixin`), et
+l'interface construit l'URL du point d'entrée.
+
 ### Registre d'approbation (transversal)
 ```
 GET    /api/v1/workflows/                 → Registre, filtrable
@@ -293,7 +315,7 @@ make coverage
 make check
 ```
 
-**Résultats attendus :** `Ran 254 tests ... OK`
+**Résultats attendus :** `Ran 276 tests ... OK`
 
 | Suite | Tests | Portée |
 |---|---|---|
@@ -305,6 +327,7 @@ make check
 | `tests.test_carnet_et_qcm` | 25 | En-tête du carnet ARCEP, échéances, règles du QCM |
 | `tests.test_securite` | 19 | Contournements de workflow, habilitations, mots de passe, journal d'audit, quota de connexion |
 | `tests.test_performance_requetes` | 6 | Le coût d'une liste ne doit pas dépendre du nombre de lignes |
+| `tests.test_telechargements` | 18 | Pièces jointes : qui télécharge quoi, export CSV du carnet |
 
 > **Lancez les tests depuis le `venv`.** Le projet exige Django 5.2.19. Avec une
 > série 4.2 installée globalement, les 5 tests de `HtmlPagesTest` échouent sur
@@ -371,6 +394,8 @@ compte de démonstration est **réappliqué à chaque lancement**.
 | Toute question est un QCM | 2 à 6 options, bonne réponse parmi elles | `Question.clean()`, migration `0003_qcm_only` |
 | Réponse d'agent = une option | Hors options → 400 | `ExamSessionViewSet.submit_answer` |
 | Le carnet ARCEP identifie son titulaire | Nom, profession, unité, échéances | `apps/arcep/identity.py` |
+| Le mentor d'une fiche est son auteur | Imposé par la vue | `MentoringRecordViewSet.perform_create` |
+| Un fichier déposé ne se lit que par son point d'entrée | Cloisonnement du ViewSet | `core/files.py` |
 | Alerte d'échéance de qualification | 90 jours | `arcep.identity.EXPIRY_WARNING_DAYS` |
 
 ### Règles portées par le serveur, et non par l'interface

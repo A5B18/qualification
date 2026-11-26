@@ -111,7 +111,7 @@ cd asecna_backend
 python manage.py test --settings=config.settings.test
 ```
 
-**Attendu : `Ran 254 tests ... OK`** (environ 5 secondes)
+**Attendu : `Ran 276 tests ... OK`** (environ 5 secondes)
 
 > Les tests tournent sur `config.settings.test` : base en mémoire, hachage de
 > mot de passe rapide, journal réduit aux erreurs. Les règles métier, les
@@ -293,7 +293,9 @@ C'est le rôle le plus riche : il porte le **workflow de correction en 4 étapes
 | G1 | Se connecter | Badge **👤 Agent**, menu de 7 entrées **au « Mon/Ma »** |
 | G2 | Tableau de bord | Carte « Mon parcours » avec le statut **Qualifié ✓** |
 | G3 | Menu **Mon carnet ARCEP** | **Son seul** carnet, avec son total d'heures |
-| G4 | Déplier le carnet | Sa fiche : nom, prénom, matricule, profession, unité, statut, dates clés — puis ses qualifications avec leurs échéances, puis 3 entrées visées et 2 en attente de visa |
+| G4 | Cliquer sur la ligne du carnet | La **pièce** s'ouvre (`/arcep/:id`) : en-tête ASECNA, référence, sa fiche (nom, prénom, matricule, profession, unité, statut, dates clés), ses qualifications et échéances, le relevé entrée par entrée, les visas, et deux blocs de signature |
+| G4b | **Télécharger (PDF)** sur le carnet | La boîte d'impression s'ouvre ; « Enregistrer au format PDF » produit la pièce telle qu'affichée, sans le menu ni les boutons |
+| G4c | **Export CSV** sur le carnet | Un fichier `Carnet-ARCEP_<matricule>_<date>.csv` est téléchargé : date, activité, durée (virgule décimale), observations, visé |
 | G5 | **Ajouter une entrée** | Activité + durée ; elle apparaît comme non signée |
 | G6 | Menu **Ma probation** | Uniquement ses propres périodes |
 | G7 | Menu **Mes évaluations** | Uniquement ses sessions |
@@ -349,6 +351,18 @@ Ce sont les règles que le jury est le plus susceptible de questionner.
 | La bonne réponse est une option | Cocher une ligne restée vide | « Cochez laquelle des options est la bonne réponse » ; par l'API, 400 sur `correct_answer` |
 | L'agent ne répond que par une option | `POST .../submit-answer/` avec un texte libre | **400**, la réponse liste les options acceptées |
 | Correction assistée | Écran de correction d'une copie | La comparaison QCM est affichée ; **Appliquer** remplit note et appréciation, l'évaluateur enregistre |
+
+### 5.2 bis Interface — ce que tout écran doit faire
+
+| Règle | Comment la vérifier | Attendu |
+|---|---|---|
+| Une action confirme toujours | Créer un examen depuis le bas de la page | La fenêtre se referme **et** « Examen créé » s'affiche en bas à droite, visible sans remonter |
+| Un échec le dit, avec le motif du serveur | Créer un examen sans titre, ou rejeter sans motif | Message rouge portant le message du serveur, pas « Erreur » |
+| Une fenêtre se ferme au clavier | Ouvrir n'importe quelle fenêtre, appuyer sur **Échap** | Elle se referme ; un clic sur le fond aussi |
+| Les documents se téléchargent | Certificat d'un agent, support de cours, pièce d'un rapport | Un bouton n'apparaît que si une pièce est jointe, et le fichier arrive avec un nom lisible |
+| Un fichier ne fuit pas | Demander l'URL de téléchargement d'un autre agent | **404** (cloisonnement du ViewSet) |
+| Le registre décide sur place | En approbateur, menu **Registre** | Chaque ligne en attente porte « Approuver » et « Rejeter » ; le rejet demande un motif |
+| La cloche compte ce qui attend | En-tête, en approbateur | Pastille rouge = nombre de décisions en attente, et elle mène au registre ; sans décision, pas de pastille |
 
 ### 5.3 Carnet ARCEP
 
@@ -451,6 +465,9 @@ Ouvrir http://127.0.0.1:8000/api/docs/
 | W14c | Même appel avec `correct_answer` hors des options | **400** sur `correct_answer` |
 | W14d | `POST /api/v1/evaluations/sessions/{id}/submit-answer/` avec un texte libre | **400**, et la réponse liste les options acceptées |
 | W14e | `GET /api/v1/arcep/books/` | Chaque carnet porte `agent_identity`, `qualifications`, `qualifications_summary` et `pending_signature_count` |
+| W15a | `GET /api/v1/arcep/books/{id}/export/` | Un CSV en pièce jointe, nom `Carnet-ARCEP_<matricule>_<date>.csv` |
+| W15b | `GET /api/v1/agents/certifications/{id}/download/` sur la pièce d'un autre agent | **404** — le fichier suit le cloisonnement de sa ressource |
+| W15c | `POST /api/v1/mentoring/` en tant que mentor, sans champ `mentor` | **201**, `mentor` positionné sur l'utilisateur connecté, statut `DRAFT` |
 | W15 | `GET /api/v1/agents/skills/?agent=<id>` | Uniquement les compétences de cet agent |
 | W16 | `GET /api/v1/training/courses/?is_published=false` en tant qu'instructeur | Uniquement ses brouillons |
 | W17 | `POST /api/v1/auth/users/{id}/reset-password/` | `delivered_by_email` indique si le courriel est parti ; `temp_password` n'apparaît **que** s'il n'a pas pu partir |
@@ -483,6 +500,7 @@ PAR ROLE
 REGLES METIER
 [ ] 5.1 Periode d'essai (5 regles)
 [ ] 5.2 Evaluations (13 regles, dont QCM uniquement)
+[ ] 5.2bis Interface (7 regles : messages, fenetres, telechargements)
 [ ] 5.3 Carnet ARCEP (9 regles, dont identite et echeances)
 [ ] 5.4 Maintien de qualification (4 regles)
 [ ] 5.5 Registre d'approbation (6 regles)

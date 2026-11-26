@@ -1,47 +1,44 @@
 /**
- * Carnets ARCEP — releve d'activites vise par le chef d'unite.
+ * Carnets ARCEP — la liste, et les gestes qui s'y font.
  *
- * Le carnet ne montrait que le nom du titulaire et ses entrees. C'est un
- * document opposable : a l'ouverture, il doit porter l'identite complete de
- * l'agent (nom, prenom, matricule, profession, unite), l'etat de ses
- * qualifications avec leurs echeances, et l'etat des visas. Ces trois blocs
- * sont servis par le backend dans `agent_identity`, `qualifications` et
- * `qualifications_summary`.
+ * Cet écran listait les carnets et les dépliait sur place : on n'y voyait
+ * jamais le document, et il n'y avait rien à emporter. Un carnet ARCEP est
+ * une pièce opposable — il a maintenant sa page (`/arcep/:id`), qui s'ouvre
+ * d'un clic sur la ligne, s'imprime, s'enregistre en PDF et s'exporte en CSV.
+ *
+ * Restent ici les deux gestes de la liste : ajouter une entrée à son carnet,
+ * et apposer le visa du chef d'unité.
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import { arcepApi } from '../../api'
 import { useAuth } from '../../store/authContextValue'
 import {
-    BookMarked, Calendar, Clock, Plus, X,
-    PenLine, ChevronDown, ChevronUp, CheckCircle, Hourglass,
+    BookMarked, Plus, PenLine, ChevronRight, CheckCircle, Hourglass,
     Briefcase, Building2,
 } from 'lucide-react'
 import { useState } from 'react'
 import { apiErrorMessage } from '../../api/client'
-import {
-    AgentIdentityCard, QualificationsPanel, QualificationAlertBadge, SectionTitle,
-} from '../../components/ARCEPBookSections'
-import type { User, ARCEPBook, ARCEPEntry } from '../../types'
-import { formatDate } from '../../utils/dates'
+import { QualificationAlertBadge } from '../../components/ARCEPBookSections'
+import { useToast } from '../../components/ui/toastContext'
+import type { User, ARCEPBook } from '../../types'
 import { hasRole } from '../../utils/roles'
+import Modal from '../../components/ui/Modal'
 
 /** Seul le chef d'unité vise un carnet (backend : `IsUnitChief`). */
 const canSign = (user: User | null) => hasRole(user, 'UNIT_CHIEF')
 export default function ARCEPPage() {
     const { user } = useAuth()
     const qc = useQueryClient()
-    const [flash, setFlash] = useState<{ text: string; ok: boolean } | null>(null)
-    const [expandedBook, setExpandedBook] = useState<number | null>(null)
+    const navigate = useNavigate()
+    // Les messages passent par la pile partagée : la confirmation reste
+    // visible même quand on agit depuis le bas d'une longue liste.
+    const { notify, notifyError } = useToast()
     const [addEntryBookId, setAddEntryBookId] = useState<number | null>(null)
     const [signBookId, setSignBookId] = useState<number | null>(null)
     const [entryForm, setEntryForm] = useState({ activity: '', duration_hours: 1, notes: '' })
     const [signNotes, setSignNotes] = useState('')
-
-    const notify = (text: string, ok = true) => {
-        setFlash({ text, ok })
-        setTimeout(() => setFlash(null), 4000)
-    }
 
     const { data: booksData, isLoading } = useQuery({
         queryKey: ['arcep-books'],
@@ -63,9 +60,9 @@ export default function ARCEPPage() {
             qc.invalidateQueries({ queryKey: ['arcep-entries'] })
             setAddEntryBookId(null)
             setEntryForm({ activity: '', duration_hours: 1, notes: '' })
-            notify('✅ Entrée ajoutée')
+            notify('Entrée ajoutée au carnet')
         },
-        onError: (e: unknown) => notify(apiErrorMessage(e, "❌ Impossible d'ajouter l'entrée"), false),
+        onError: (e: unknown) => notifyError(apiErrorMessage(e, "L'entrée n'a pas pu être ajoutée.")),
     })
 
     const signMut = useMutation({
@@ -75,11 +72,12 @@ export default function ARCEPPage() {
             arcepApi.createSignature({ book: bookId, comment: signNotes }),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['arcep-books'] })
+            qc.invalidateQueries({ queryKey: ['arcep-signatures'] })
             setSignBookId(null)
             setSignNotes('')
-            notify('✅ Carnet signé')
+            notify('Carnet visé')
         },
-        onError: (e: unknown) => notify(apiErrorMessage(e, '❌ Erreur signature'), false),
+        onError: (e: unknown) => notifyError(apiErrorMessage(e, "Le visa n'a pas pu être apposé.")),
     })
 
     return (
@@ -90,12 +88,6 @@ export default function ARCEPPage() {
                 </h1>
                 <p className="text-gray-400 text-sm mt-0.5">{booksData?.count ?? 0} carnets · {totalHoursAll}h cumulées</p>
             </div>
-
-            {flash && (
-                <div className={`p-3 rounded-xl text-sm border ${flash.ok ? 'bg-success-50 border-success-200 text-success-800' : 'bg-danger-50 border-danger-200 text-danger-800'}`}>
-                    {flash.text}
-                </div>
-            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="card text-center py-4">
@@ -138,8 +130,7 @@ export default function ARCEPPage() {
                         <ARCEPBookRow
                             key={book.id}
                             book={book}
-                            expanded={expandedBook === book.id}
-                            onToggle={() => setExpandedBook(expandedBook === book.id ? null : book.id)}
+                            onOpen={() => navigate(`/arcep/${book.id}`)}
                             onAddEntry={() => { setAddEntryBookId(book.id); setEntryForm({ activity: '', duration_hours: 1, notes: '' }) }}
                             onSign={() => { setSignBookId(book.id); setSignNotes('') }}
                             canSign={canSign(user)}
@@ -151,213 +142,186 @@ export default function ARCEPPage() {
 
             {/* Modal : Ajouter une entrée */}
             {addEntryBookId !== null && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
-                        <div className="flex items-center justify-between mb-5">
-                            <h3 className="text-lg font-bold text-gray-900">Ajouter une entrée</h3>
-                            <button onClick={() => setAddEntryBookId(null)} className="p-1 hover:bg-gray-100 rounded-lg">
-                                <X size={18} className="text-gray-400" />
+                <Modal
+                    titre="Ajouter une entrée"
+                    onClose={() => setAddEntryBookId(null)}
+                >
+                    <form onSubmit={e => {
+                        e.preventDefault()
+                        createEntryMut.mutate({ ...entryForm, book: addEntryBookId, entry_date: new Date().toISOString().split('T')[0] })
+                    }} className="space-y-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Activité *</label>
+                            <input required type="text" value={entryForm.activity}
+                                onChange={e => setEntryForm(f => ({ ...f, activity: e.target.value }))}
+                                placeholder="Ex: Maintenance système CNS, Test radar..."
+                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-success-500" />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Durée (heures) *</label>
+                            <input required type="number" min="0.5" max="24" step="0.5"
+                                value={entryForm.duration_hours}
+                                onChange={e => setEntryForm(f => ({ ...f, duration_hours: Number(e.target.value) }))}
+                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-success-500" />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                            <textarea value={entryForm.notes}
+                                onChange={e => setEntryForm(f => ({ ...f, notes: e.target.value }))}
+                                rows={3} placeholder="Observations, remarques..."
+                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-success-500" />
+                        </div>
+                        <div className="flex gap-3 justify-end pt-2">
+                            <button type="button" onClick={() => setAddEntryBookId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
+                            <button type="submit" disabled={createEntryMut.isPending}
+                                className="px-4 py-2 text-sm font-medium text-white bg-success-600 hover:bg-success-700 rounded-xl disabled:opacity-50">
+                                {createEntryMut.isPending ? 'Ajout...' : 'Ajouter'}
                             </button>
                         </div>
-                        <form onSubmit={e => {
-                            e.preventDefault()
-                            createEntryMut.mutate({ ...entryForm, book: addEntryBookId, entry_date: new Date().toISOString().split('T')[0] })
-                        }} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Activité *</label>
-                                <input required type="text" value={entryForm.activity}
-                                    onChange={e => setEntryForm(f => ({ ...f, activity: e.target.value }))}
-                                    placeholder="Ex: Maintenance système CNS, Test radar..."
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-success-500" />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Durée (heures) *</label>
-                                <input required type="number" min="0.5" max="24" step="0.5"
-                                    value={entryForm.duration_hours}
-                                    onChange={e => setEntryForm(f => ({ ...f, duration_hours: Number(e.target.value) }))}
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-success-500" />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
-                                <textarea value={entryForm.notes}
-                                    onChange={e => setEntryForm(f => ({ ...f, notes: e.target.value }))}
-                                    rows={3} placeholder="Observations, remarques..."
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-success-500" />
-                            </div>
-                            <div className="flex gap-3 justify-end pt-2">
-                                <button type="button" onClick={() => setAddEntryBookId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
-                                <button type="submit" disabled={createEntryMut.isPending}
-                                    className="px-4 py-2 text-sm font-medium text-white bg-success-600 hover:bg-success-700 rounded-xl disabled:opacity-50">
-                                    {createEntryMut.isPending ? 'Ajout...' : 'Ajouter'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
+                    </form>
+                </Modal>
             )}
 
             {/* Modal : Signer */}
             {signBookId !== null && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
-                        <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-lg font-bold text-gray-900">Signer le carnet ARCEP</h3>
-                            <button onClick={() => setSignBookId(null)} className="p-1 hover:bg-gray-100 rounded-lg">
-                                <X size={18} className="text-gray-400" />
-                            </button>
-                        </div>
-                        <p className="text-sm text-gray-500 mb-4">La signature couvre toutes les entrées non encore signées.</p>
-                        <textarea value={signNotes} onChange={e => setSignNotes(e.target.value)}
-                            rows={3} placeholder="Observations du chef d'unité (optionnel)..."
-                            className="w-full border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-info-500" />
-                        <div className="flex gap-3 mt-4 justify-end">
-                            <button onClick={() => setSignBookId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
-                            <button disabled={signMut.isPending}
-                                onClick={() => signMut.mutate(signBookId!)}
-                                className="px-4 py-2 text-sm text-white bg-info-600 hover:bg-info-700 rounded-xl flex items-center gap-2 disabled:opacity-50">
-                                <CheckCircle size={14} /> Signer
-                            </button>
-                        </div>
+                <Modal
+                    titre="Signer le carnet ARCEP"
+                    onClose={() => setSignBookId(null)}
+                >
+                    <p className="text-sm text-gray-500 mb-4">La signature couvre toutes les entrées non encore signées.</p>
+                    <textarea value={signNotes} onChange={e => setSignNotes(e.target.value)}
+                        rows={3} placeholder="Observations du chef d'unité (optionnel)..."
+                        className="w-full border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-info-500" />
+                    <div className="flex gap-3 mt-4 justify-end">
+                        <button onClick={() => setSignBookId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
+                        <button disabled={signMut.isPending}
+                            onClick={() => signMut.mutate(signBookId!)}
+                            className="px-4 py-2 text-sm text-white bg-info-600 hover:bg-info-700 rounded-xl flex items-center gap-2 disabled:opacity-50">
+                            <CheckCircle size={14} /> Signer
+                        </button>
                     </div>
-                </div>
+                </Modal>
             )}
         </div>
     )
 }
 
-function ARCEPBookRow({ book, expanded, onToggle, onAddEntry, onSign, canSign, isOwnBook }: {
-    book: ARCEPBook; expanded: boolean
-    onToggle: () => void; onAddEntry: () => void; onSign: () => void
-    canSign: boolean; isOwnBook: boolean
+function ARCEPBookRow({ book, onOpen, onAddEntry, onSign, canSign, isOwnBook }: {
+    book: ARCEPBook
+    onOpen: () => void
+    onAddEntry: () => void
+    onSign: () => void
+    canSign: boolean
+    isOwnBook: boolean
 }) {
-    const { data: entriesData } = useQuery({
-        queryKey: ['arcep-entries', book.id],
-        queryFn: () => arcepApi.entries(book.id).then(r => r.data),
-        enabled: expanded,
-    })
-    const entries = entriesData?.results ?? []
-    const totalH = entries.reduce((s: number, e: ARCEPEntry) => s + Number(e.duration_hours), 0)
     const identity = book.agent_identity ?? null
     const summary = book.qualifications_summary
+    const titulaire = identity?.full_name
+        ?? (book.agent_detail
+            ? `${book.agent_detail.first_name} ${book.agent_detail.last_name}`
+            : `Agent #${book.agent}`)
 
     return (
         <div className="card p-0 overflow-hidden">
-            <div className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 transition-colors" onClick={onToggle}>
+            {/*
+              La ligne entière ouvre le carnet. C'est un `button` et non un
+              `div` cliquable : le clavier l'atteint, l'entrée l'active, et un
+              lecteur d'écran annonce une commande — ce que l'ancien accordéon
+              en `div onClick` ne faisait pas.
+            */}
+            <button
+                type="button"
+                onClick={onOpen}
+                aria-label={`Ouvrir le carnet ARCEP de ${titulaire}`}
+                className="w-full text-left flex items-center justify-between p-4 hover:bg-gray-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-asecna-500"
+            >
                 <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-success-100 flex items-center justify-center">
-                        <BookMarked size={18} className="text-success-700" />
+                    <div className="w-10 h-10 rounded-xl bg-success-100 flex items-center justify-center shrink-0">
+                        <BookMarked size={18} className="text-success-700" aria-hidden="true" />
                     </div>
                     <div>
-                        <div className="font-semibold text-gray-900">
-                            {identity?.full_name
-                                ?? (book.agent_detail
-                                    ? `${book.agent_detail.first_name} ${book.agent_detail.last_name}`
-                                    : `Agent #${book.agent}`)}
-                        </div>
+                        <div className="font-semibold text-gray-900">{titulaire}</div>
                         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                             <span className="text-xs text-gray-400 font-mono">
                                 {identity?.matricule ?? book.agent_detail?.matricule}
                             </span>
                             {identity?.profession && (
                                 <span className="text-xs text-gray-500 flex items-center gap-1">
-                                    <Briefcase size={10} /> {identity.profession}
+                                    <Briefcase size={10} aria-hidden="true" /> {identity.profession}
                                 </span>
                             )}
                             {identity?.unit && (
                                 <span className="text-xs text-gray-500 flex items-center gap-1">
-                                    <Building2 size={10} /> {identity.unit.code}
+                                    <Building2 size={10} aria-hidden="true" /> {identity.unit.code}
                                 </span>
                             )}
                         </div>
                     </div>
                 </div>
+
                 <div className="flex items-center gap-4">
                     <div className="text-right hidden sm:block">
-                        <div className="text-sm font-semibold text-gray-700">{book.total_hours ?? totalH}h</div>
-                        <div className="text-xs text-gray-400">cumulées</div>
+                        <div className="text-sm font-semibold text-gray-700">
+                            {book.total_hours ?? 0}h
+                        </div>
+                        <div className="text-xs text-gray-400">
+                            {book.entries_count ?? 0} entrée(s)
+                        </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                        {/* Ce qui doit sauter aux yeux sans deplier le carnet :
-                            l'etat des echeances et les entrees sans visa. */}
+                    <div className="flex items-center gap-2 flex-wrap justify-end">
+                        {/* Ce qui doit sauter aux yeux sans ouvrir le carnet :
+                            l'état des échéances et les entrées sans visa. */}
                         <QualificationAlertBadge summary={summary} />
                         {(book.pending_signature_count ?? 0) > 0 && (
                             <span className="badge text-xs bg-accent-100 text-accent-700 flex items-center gap-1"
-                                title="Entrées non couvertes par une signature du chef d'unité">
-                                <Hourglass size={10} /> {book.pending_signature_count} sans visa
+                                title="Entrées non couvertes par un visa du chef d'unité">
+                                <Hourglass size={10} aria-hidden="true" /> {book.pending_signature_count} sans visa
+                            </span>
+                        )}
+                        {(book.signatures_count ?? 0) > 0 && (
+                            <span className="badge text-xs bg-success-100 text-success-700 flex items-center gap-1"
+                                title="Visas apposés par le chef d'unité">
+                                <CheckCircle size={10} aria-hidden="true" /> {book.signatures_count} visa(s)
                             </span>
                         )}
                         <span className={`badge text-xs ${book.is_active ? 'bg-success-100 text-success-700' : 'bg-gray-100 text-gray-500'}`}>
-                            {book.is_active ? 'Actif' : 'Inactif'}
+                            {book.is_active ? 'Actif' : 'Clôturé'}
                         </span>
-                        {(isOwnBook || canSign) && (
-                            <button onClick={e => { e.stopPropagation(); onAddEntry() }}
-                                className="text-xs flex items-center gap-1 px-2 py-1 bg-success-100 text-success-700 hover:bg-success-200 rounded-lg"
-                                title="Ajouter une entrée">
-                                <Plus size={12} /> Entrée
-                            </button>
-                        )}
-                        {canSign && (
-                            <button onClick={e => { e.stopPropagation(); onSign() }}
-                                className="text-xs flex items-center gap-1 px-2 py-1 bg-info-100 text-info-700 hover:bg-info-200 rounded-lg"
-                                title="Signer le carnet">
-                                <PenLine size={12} /> Signer
-                            </button>
-                        )}
                     </div>
-                    {expanded ? <ChevronUp size={16} className="text-gray-400" /> : <ChevronDown size={16} className="text-gray-400" />}
+                    <ChevronRight size={16} className="text-gray-400 shrink-0" aria-hidden="true" />
                 </div>
-            </div>
+            </button>
 
-            {expanded && (
-                <div className="border-t border-gray-100 p-4 space-y-5">
-                    {/* Premiere page du carnet : le titulaire. */}
-                    <AgentIdentityCard identity={identity} book={book} />
-
-                    {/* Deuxieme page : qualifications et echeances. */}
-                    <QualificationsPanel
-                        items={book.qualifications ?? []}
-                        summary={summary}
-                    />
-
-                    <div>
-                        <SectionTitle icon={<Clock size={12} />} label="Relevé d'activités" />
-                        {entries.length === 0 ? (
-                            <p className="text-sm text-gray-400 text-center py-4">Aucune entrée pour ce carnet</p>
-                        ) : (
-                            <div className="space-y-2">
-                                <div className="text-xs text-gray-400 mb-3">
-                                    {entries.length} entrée(s) — {totalH}h total
-                                </div>
-                                {entries.map((entry: ARCEPEntry) => (
-                                    <div key={entry.id} className="flex items-start justify-between p-3 bg-gray-50 rounded-xl">
-                                        <div>
-                                            <div className="text-sm font-medium text-gray-900">{entry.activity}</div>
-                                            {entry.notes && <div className="text-xs text-gray-500 mt-0.5">{entry.notes}</div>}
-                                            <div className="flex items-center gap-3 mt-1">
-                                                <span className="text-xs text-gray-400 flex items-center gap-1">
-                                                    <Calendar size={10} /> {formatDate(entry.entry_date)}
-                                                </span>
-                                                <span className="text-xs text-gray-400 flex items-center gap-1">
-                                                    <Clock size={10} /> {entry.duration_hours}h
-                                                </span>
-                                            </div>
-                                        </div>
-                                        {/* Une entree non visee n'est pas officielle : le dire
-                                            plutot que de n'afficher aucun signe. */}
-                                        {entry.is_validated ? (
-                                            <span className="text-xs text-success-600 flex items-center gap-1 flex-shrink-0 mt-0.5">
-                                                <CheckCircle size={12} aria-hidden="true" /> Visée
-                                            </span>
-                                        ) : (
-                                            <span className="text-xs text-gray-400 flex items-center gap-1 flex-shrink-0 mt-0.5">
-                                                <Hourglass size={12} aria-hidden="true" /> En attente de visa
-                                            </span>
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+            {/*
+              Les deux gestes de la liste, hors du bouton d'ouverture : un
+              bouton dans un bouton est invalide en HTML, et le navigateur
+              décide alors seul de ce qu'un clic déclenche.
+            */}
+            {(isOwnBook || canSign) && (
+                <div className="flex items-center gap-2 px-4 py-2 border-t border-gray-100 bg-gray-50/60">
+                    {(isOwnBook || canSign) && (
+                        <button
+                            onClick={onAddEntry}
+                            className="text-xs flex items-center gap-1 px-2.5 py-1.5 bg-success-100 text-success-700 hover:bg-success-200 rounded-lg"
+                        >
+                            <Plus size={12} aria-hidden="true" /> Ajouter une entrée
+                        </button>
+                    )}
+                    {canSign && (
+                        <button
+                            onClick={onSign}
+                            className="text-xs flex items-center gap-1 px-2.5 py-1.5 bg-info-100 text-info-700 hover:bg-info-200 rounded-lg"
+                            title="Viser toutes les entrées encore non couvertes"
+                        >
+                            <PenLine size={12} aria-hidden="true" /> Viser le carnet
+                        </button>
+                    )}
+                    <button
+                        onClick={onOpen}
+                        className="text-xs ml-auto text-asecna-700 hover:underline"
+                    >
+                        Ouvrir le carnet
+                    </button>
                 </div>
             )}
         </div>

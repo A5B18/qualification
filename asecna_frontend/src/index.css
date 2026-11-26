@@ -153,3 +153,63 @@ body {
 .btn-primary:hover {
   background-color: var(--color-asecna-700);
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Impression des documents officiels
+   (carnet ARCEP, attestations, rapports — cf. components/ui/DocumentOfficiel)
+
+   « Télécharger » ouvre la boîte d'impression du navigateur, qui sait
+   enregistrer en PDF : le fichier obtenu est donc exactement la pièce
+   affichée. Encore faut-il que la page imprimée soit le document, et non la
+   capture d'un écran d'application — d'où ces règles.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+@media print {
+  /* Format A4 et marges de la pièce papier. */
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+
+  /* Encre économisée et lisibilité : fond blanc, texte noir. */
+  html, body {
+    background: #fff !important;
+    color: #000;
+  }
+
+  /* Tout ce qui relève de l'application, et non du document, disparaît :
+     menu latéral, en-tête, boutons, pile de messages. */
+  .print\:hidden,
+  aside,
+  header.app-header {
+    display: none !important;
+  }
+
+  /* La feuille occupe la page, sans cadre ni ombre d'interface. */
+  .document-officiel {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  /* Le conteneur applicatif ne doit pas contraindre la largeur du document. */
+  main, .app-main {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  /* Un tableau ne se coupe pas au milieu d'une ligne, et son en-tête se
+     répète en haut de chaque page. */
+  table { break-inside: auto; }
+  thead { display: table-header-group; }
+  tr, .break-inside-avoid { break-inside: avoid; }
+
+  /* Les liens perdent leur couleur d'écran : sur le papier, le soulignement
+     suffit et le bleu passe mal en noir et blanc. */
+  a { color: inherit !important; text-decoration: none; }
+}

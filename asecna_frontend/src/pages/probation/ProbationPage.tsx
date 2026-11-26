@@ -2,8 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { probationApi, agentsApi } from '../../api'
 import { useAuth } from '../../store/authContextValue'
 import {
-    ClipboardList, AlertTriangle, CheckCircle, X,
-    Plus, Star,
+    ClipboardList, AlertTriangle, CheckCircle, Plus, Star,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useState } from 'react'
@@ -11,6 +10,8 @@ import { apiErrorMessage } from '../../api/client'
 import { useNow, daysUntil, isWithinAlertWindow } from '../../utils/dates'
 import type { User, ProbationPeriod } from '../../types'
 import { hasAnyRole } from '../../utils/roles'
+import { useToast } from '../../components/ui/toastContext'
+import Modal from '../../components/ui/Modal'
 
 const STATUS_LABELS: Record<string, string> = {
     IN_PROGRESS: 'En cours', PASSED: 'Réussie ✓', FAILED: 'Échouée',
@@ -39,13 +40,14 @@ export default function ProbationPage() {
     const [finalizeId, setFinalizeId] = useState<number | null>(null)
     const [score, setScore] = useState<number>(70)
     const [comment, setComment] = useState('')
-    const [flash, setFlash] = useState<{ text: string; ok: boolean } | null>(null)
     const [createForm, setCreateForm] = useState({ agent: '', start_date: '', end_date: '' })
 
-    const notify = (text: string, ok = true) => {
-        setFlash({ text, ok })
-        setTimeout(() => setFlash(null), 4000)
-    }
+    // Les messages passent par la pile partagée (components/ui/Toast) :
+    // la confirmation reste visible même quand l'action part du bas de la
+    // page, là où l'ancien bandeau en tête de contenu était hors écran.
+    const { notify: pushToast } = useToast()
+    const notify = (text: string, ok = true) =>
+        pushToast(text, ok ? 'success' : 'error')
 
     const { data, isLoading } = useQuery({
         queryKey: ['probations-all', statusFilter],
@@ -69,9 +71,9 @@ export default function ProbationPage() {
             qc.invalidateQueries({ queryKey: ['probations-all'] })
             setShowCreate(false)
             setCreateForm({ agent: '', start_date: '', end_date: '' })
-            notify('✅ Période d\'essai créée')
+            notify('Période d\'essai créée')
         },
-        onError: (e: unknown) => notify(apiErrorMessage(e, '❌ Erreur lors de la création'), false),
+        onError: (e: unknown) => notify(apiErrorMessage(e, 'Erreur lors de la création'), false),
     })
 
     const finalizeMut = useMutation({
@@ -82,7 +84,7 @@ export default function ProbationPage() {
             setFinalizeId(null)
             notify(`✅ Évaluation enregistrée — Score : ${score}/100`)
         },
-        onError: (e: unknown) => notify(apiErrorMessage(e, '❌ Erreur lors de la finalisation'), false),
+        onError: (e: unknown) => notify(apiErrorMessage(e, 'Erreur lors de la finalisation'), false),
     })
 
     const dueAlert = probations.filter((p: ProbationPeriod) => {
@@ -107,11 +109,6 @@ export default function ProbationPage() {
                 )}
             </div>
 
-            {flash && (
-                <div className={`p-3 rounded-xl text-sm border ${flash.ok ? 'bg-success-50 border-success-200 text-success-800' : 'bg-danger-50 border-danger-200 text-danger-800'}`}>
-                    {flash.text}
-                </div>
-            )}
 
             {/* Alerte J-14 */}
             {dueAlert.length > 0 && (
@@ -213,97 +210,91 @@ export default function ProbationPage() {
 
             {/* Modal : Créer */}
             {showCreate && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
-                        <div className="flex items-center justify-between mb-5">
-                            <h3 className="text-lg font-bold text-gray-900">Nouvelle période d'essai</h3>
-                            <button onClick={() => setShowCreate(false)} className="p-1 hover:bg-gray-100 rounded-lg"><X size={18} className="text-gray-400" /></button>
+                <Modal
+                    titre="Nouvelle période d'essai"
+                    onClose={() => setShowCreate(false)}
+                >
+                    <form onSubmit={e => { e.preventDefault(); createMut.mutate(createForm) }} className="space-y-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Agent *</label>
+                            <select required value={createForm.agent} onChange={e => setCreateForm(f => ({ ...f, agent: e.target.value }))}
+                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-warning-500">
+                                <option value="">— Choisir —</option>
+                                {agents.map((a: User) => (
+                                    <option key={a.id} value={a.id}>{a.first_name} {a.last_name} ({a.matricule})</option>
+                                ))}
+                            </select>
                         </div>
-                        <form onSubmit={e => { e.preventDefault(); createMut.mutate(createForm) }} className="space-y-4">
+                        <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Agent *</label>
-                                <select required value={createForm.agent} onChange={e => setCreateForm(f => ({ ...f, agent: e.target.value }))}
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-warning-500">
-                                    <option value="">— Choisir —</option>
-                                    {agents.map((a: User) => (
-                                        <option key={a.id} value={a.id}>{a.first_name} {a.last_name} ({a.matricule})</option>
-                                    ))}
-                                </select>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Date début *</label>
+                                <input required type="date" value={createForm.start_date}
+                                    onChange={e => setCreateForm(f => ({ ...f, start_date: e.target.value }))}
+                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-warning-500" />
                             </div>
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Date début *</label>
-                                    <input required type="date" value={createForm.start_date}
-                                        onChange={e => setCreateForm(f => ({ ...f, start_date: e.target.value }))}
-                                        className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-warning-500" />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Date fin *</label>
-                                    <input required type="date" value={createForm.end_date}
-                                        onChange={e => setCreateForm(f => ({ ...f, end_date: e.target.value }))}
-                                        className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-warning-500" />
-                                </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Date fin *</label>
+                                <input required type="date" value={createForm.end_date}
+                                    onChange={e => setCreateForm(f => ({ ...f, end_date: e.target.value }))}
+                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-warning-500" />
                             </div>
-                            <div className="flex gap-3 justify-end pt-2">
-                                <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
-                                <button type="submit" disabled={createMut.isPending}
-                                    className="px-4 py-2 text-sm font-medium text-white bg-warning-600 hover:bg-warning-700 rounded-xl disabled:opacity-50">
-                                    {createMut.isPending ? 'Création...' : 'Créer'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
+                        </div>
+                        <div className="flex gap-3 justify-end pt-2">
+                            <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
+                            <button type="submit" disabled={createMut.isPending}
+                                className="px-4 py-2 text-sm font-medium text-white bg-warning-600 hover:bg-warning-700 rounded-xl disabled:opacity-50">
+                                {createMut.isPending ? 'Création...' : 'Créer'}
+                            </button>
+                        </div>
+                    </form>
+                </Modal>
             )}
 
             {/* Modal : Finaliser / Évaluer */}
             {finalizeId !== null && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
-                        <div className="flex items-center justify-between mb-5">
-                            <h3 className="text-lg font-bold text-gray-900">Évaluation de la période d'essai</h3>
-                            <button onClick={() => setFinalizeId(null)} className="p-1 hover:bg-gray-100 rounded-lg"><X size={18} className="text-gray-400" /></button>
-                        </div>
-                        <div className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Score final : <span className={`font-bold text-lg ${score >= 70 ? 'text-success-600' : 'text-danger-500'}`}>{score}/100</span>
-                                    {score < 70 && <span className="ml-2 text-xs text-danger-500">(Échec — seuil 70/100)</span>}
-                                </label>
-                                <input type="range" min={0} max={100} value={score}
-                                    onChange={e => setScore(Number(e.target.value))}
-                                    className="w-full accent-warning-500" />
-                                <div className="flex justify-between text-xs text-gray-400 mt-1">
-                                    <span>0</span><span>50</span><span>100</span>
-                                </div>
+                <Modal
+                    titre="Évaluation de la période d'essai"
+                    onClose={() => setFinalizeId(null)}
+                >
+                    <div className="space-y-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                Score final : <span className={`font-bold text-lg ${score >= 70 ? 'text-success-600' : 'text-danger-500'}`}>{score}/100</span>
+                                {score < 70 && <span className="ml-2 text-xs text-danger-500">(Échec — seuil 70/100)</span>}
+                            </label>
+                            <input type="range" min={0} max={100} value={score}
+                                onChange={e => setScore(Number(e.target.value))}
+                                className="w-full accent-warning-500" />
+                            <div className="flex justify-between text-xs text-gray-400 mt-1">
+                                <span>0</span><span>50</span><span>100</span>
                             </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Commentaire</label>
-                                <textarea value={comment} onChange={e => setComment(e.target.value)}
-                                    rows={3} placeholder="Observations sur la période d'essai..."
-                                    className="w-full border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-warning-500" />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Commentaire</label>
+                            <textarea value={comment} onChange={e => setComment(e.target.value)}
+                                rows={3} placeholder="Observations sur la période d'essai..."
+                                className="w-full border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-warning-500" />
+                        </div>
+                        {score >= 70 ? (
+                            <div className="p-3 bg-success-50 border border-success-200 rounded-xl text-sm text-success-700">
+                                ✅ L'agent sera marqué comme <strong>Réussi</strong> — statut mis à jour.
                             </div>
-                            {score >= 70 ? (
-                                <div className="p-3 bg-success-50 border border-success-200 rounded-xl text-sm text-success-700">
-                                    ✅ L'agent sera marqué comme <strong>Réussi</strong> — statut mis à jour.
-                                </div>
-                            ) : (
-                                <div className="p-3 bg-danger-50 border border-danger-200 rounded-xl text-sm text-danger-700">
-                                    ⚠️ Score inférieur à 70/100 — La période d'essai sera marquée comme <strong>Échouée</strong>.
-                                </div>
-                            )}
-                        </div>
-                        <div className="flex gap-3 mt-5 justify-end">
-                            <button onClick={() => setFinalizeId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
-                            <button
-                                disabled={finalizeMut.isPending}
-                                onClick={() => finalizeMut.mutate({ id: finalizeId!, score, comment })}
-                                className="px-4 py-2 text-sm font-medium text-white bg-warning-600 hover:bg-warning-700 rounded-xl disabled:opacity-50">
-                                {finalizeMut.isPending ? 'Enregistrement...' : 'Valider l\'évaluation'}
-                            </button>
-                        </div>
+                        ) : (
+                            <div className="p-3 bg-danger-50 border border-danger-200 rounded-xl text-sm text-danger-700">
+                                ⚠️ Score inférieur à 70/100 — La période d'essai sera marquée comme <strong>Échouée</strong>.
+                            </div>
+                        )}
                     </div>
-                </div>
+                    <div className="flex gap-3 mt-5 justify-end">
+                        <button onClick={() => setFinalizeId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
+                        <button
+                            disabled={finalizeMut.isPending}
+                            onClick={() => finalizeMut.mutate({ id: finalizeId!, score, comment })}
+                            className="px-4 py-2 text-sm font-medium text-white bg-warning-600 hover:bg-warning-700 rounded-xl disabled:opacity-50">
+                            {finalizeMut.isPending ? 'Enregistrement...' : 'Valider l\'évaluation'}
+                        </button>
+                    </div>
+                </Modal>
             )}
         </div>
     )

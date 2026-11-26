@@ -2,6 +2,8 @@
 
 from django.utils import timezone
 from rest_framework import serializers
+
+from apps.agents.serializers import AttachmentFieldsMixin
 from .models import (
     Specialty, Training, Course, Internship, QualificationMaintenance,
 )
@@ -34,13 +36,20 @@ class TrainingSerializer(serializers.ModelSerializer):
         return None
 
 
-class CourseSerializer(serializers.ModelSerializer):
+class CourseSerializer(AttachmentFieldsMixin, serializers.ModelSerializer):
     training_detail = serializers.SerializerMethodField()
+    has_file = serializers.SerializerMethodField()
+    file_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Course
         fields = '__all__'
         read_only_fields = ('id', 'created_at', 'updated_at')
+        extra_kwargs = {
+            # Dépôt en écriture, téléchargement par `…/download/` : une URL de
+            # média ne contrôle pas l'accès et n'existe pas hors DEBUG.
+            'file': {'write_only': True, 'required': False},
+        }
 
     def get_training_detail(self, obj) -> dict | None:
         if obj.training:

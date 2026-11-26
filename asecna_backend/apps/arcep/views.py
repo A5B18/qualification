@@ -1,6 +1,9 @@
 """Views pour arcep — avec contrôle d'accès strict selon les rôles."""
 
+import csv
+
 from django.db.models import Count, Sum
+from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
@@ -8,6 +11,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
+from core.files import safe_filename
 from core.permissions import IsUnitChief
 
 from apps.arcep.models import ARCEPBook, ARCEPEntry, ARCEPSignature
@@ -81,6 +85,54 @@ class ARCEPBookViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_permissions(self):
         return [IsAuthenticated()]
+
+    @action(detail=True, methods=['get'], url_path='export')
+    def export(self, request, pk=None):
+        """
+        Relevé d'activités du carnet, en CSV.
+
+        Le carnet se lit et s'imprime à l'écran ; cet export sert l'autre
+        usage : reprendre le relevé dans un tableur pour un contrôle ou une
+        transmission. Les visas y figurent, puisqu'une entrée non visée n'est
+        pas officielle.
+
+        Le cloisonnement est celui de `get_queryset()` : un agent n'exporte
+        que son propre carnet.
+        """
+        book = self.get_object()
+        agent = book.agent
+        periods = [(sig.period_start, sig.period_end) for sig in book.signatures.all()]
+
+        def visa(entry_date):
+            return 'Oui' if any(start <= entry_date <= end
+                                for start, end in periods) else 'Non'
+
+        name = safe_filename(
+            'Carnet-ARCEP', agent.matricule if agent else f'carnet-{book.pk}',
+            timezone.localdate().isoformat(),
+        )
+        # `charset=utf-8` et un BOM écrit une seule fois. Déclarer
+        # `utf-8-sig` *et* écrire le BOM à la main en produisait deux : le
+        # tableur affichait alors un caractère parasite collé au premier
+        # en-tête de colonne.
+        response = HttpResponse(content_type='text/csv; charset=utf-8')
+        response['Content-Disposition'] = f'attachment; filename="{name}.csv"'
+
+        # Sans BOM, Excel sous Windows lit « ActivitÃ© » au lieu de
+        # « Activité » dans un CSV UTF-8.
+        response.write('﻿')
+
+        writer = csv.writer(response, delimiter=';')
+        writer.writerow(['Date', 'Activité', 'Durée (h)', 'Observations', 'Visé'])
+        for entry in book.entries.all().order_by('entry_date'):
+            writer.writerow([
+                entry.entry_date.isoformat(),
+                entry.activity,
+                str(entry.duration_hours).replace('.', ','),
+                entry.notes,
+                visa(entry.entry_date),
+            ])
+        return response
 
 
 class ARCEPEntryViewSet(viewsets.ModelViewSet):

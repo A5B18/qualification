@@ -241,6 +241,9 @@ export interface Report {
     approved_at: string | null
     created_at: string
     created_by_detail?: { id: number; full_name?: string; first_name?: string; last_name?: string } | null
+    /** Pièce jointe — téléchargement par `…/reports/{id}/download/`. */
+    has_file?: boolean
+    file_name?: string | null
 }
 
 /** Statuts d'une qualification, tels que le backend les calcule. */
@@ -572,6 +575,9 @@ export interface Course {
     order: number
     is_published: boolean
     created_at?: string
+    /** Support joint — téléchargement par `…/courses/{id}/download/`. */
+    has_file?: boolean
+    file_name?: string | null
 }
 
 // ─── Fiche agent ──────────────────────────────────────────────────────────────
@@ -592,6 +598,16 @@ export interface AgentCertification {
     issuing_body: string
     issue_date: string
     expiry_date: string | null
+    /**
+     * Un certificat est-il joint ?
+     *
+     * Le chemin de stockage n'est pas exposé : il ne vaudrait qu'en `DEBUG` et
+     * ne contrôlerait aucun accès. Le téléchargement passe par
+     * `GET /agents/certifications/{id}/download/`, qui applique le
+     * cloisonnement du ViewSet.
+     */
+    has_file?: boolean
+    file_name?: string | null
 }
 
 export interface PerformanceIndicator {

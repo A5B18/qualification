@@ -2,7 +2,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { reportsApi, agentsApi } from '../../api'
 import { useAuth } from '../../store/authContextValue'
 import {
-    FileText, Plus, X, CheckCircle, XCircle,
+    Download,
+    FileText, Plus, CheckCircle, XCircle,
     Send, AlertTriangle,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -10,6 +11,9 @@ import { Link } from 'react-router-dom'
 import { apiErrorMessage } from '../../api/client'
 import type { User, Report } from '../../types'
 import { hasAnyRole } from '../../utils/roles'
+import { useToast } from '../../components/ui/toastContext'
+import { telechargerFichier } from '../../utils/download'
+import Modal from '../../components/ui/Modal'
 
 const STATUS_LABELS: Record<string, string> = {
     DRAFT: 'Brouillon', SUBMITTED: 'Soumis', APPROVED: 'Approuvé ✓', REJECTED: 'Rejeté',
@@ -37,12 +41,24 @@ export default function ReportsPage() {
     const [showCreate, setShowCreate] = useState(false)
     const [rejectId, setRejectId] = useState<number | null>(null)
     const [rejectReason, setRejectReason] = useState('')
-    const [flash, setFlash] = useState<{ text: string; ok: boolean } | null>(null)
     const [form, setForm] = useState({ title: '', report_type: 'ASSESSMENT', content: '', conclusion: '', agent: '' })
 
-    const notify = (text: string, ok = true) => {
-        setFlash({ text, ok })
-        setTimeout(() => setFlash(null), 4000)
+    // Les messages passent par la pile partagée (components/ui/Toast) :
+    // la confirmation reste visible même quand l'action part du bas de la
+    // page, là où l'ancien bandeau en tête de contenu était hors écran.
+    const [enTelechargement, setEnTelechargement] = useState<number | null>(null)
+    const { notify: pushToast } = useToast()
+    const notify = (text: string, ok = true) =>
+        pushToast(text, ok ? 'success' : 'error')
+
+    const telecharger = async (rapport: Report) => {
+        setEnTelechargement(rapport.id)
+        const erreur = await telechargerFichier(
+            () => reportsApi.download(rapport.id),
+            rapport.file_name ?? `${rapport.title}.pdf`,
+        )
+        setEnTelechargement(null)
+        if (erreur) notify(erreur, false)
     }
 
     const { data: reportsData, isLoading } = useQuery({
@@ -61,16 +77,16 @@ export default function ReportsPage() {
 
     const createMut = useMutation({
         mutationFn: (data: typeof form) => reportsApi.create({ ...data, agent: Number(data.agent) }),
-        onSuccess: () => { qc.invalidateQueries({ queryKey: ['reports-all'] }); setShowCreate(false); setForm({ title: '', report_type: 'ASSESSMENT', content: '', conclusion: '', agent: '' }); notify('✅ Rapport créé') },
-        onError: (e: unknown) => notify(apiErrorMessage(e, '❌ Erreur création'), false),
+        onSuccess: () => { qc.invalidateQueries({ queryKey: ['reports-all'] }); setShowCreate(false); setForm({ title: '', report_type: 'ASSESSMENT', content: '', conclusion: '', agent: '' }); notify('Rapport créé') },
+        onError: (e: unknown) => notify(apiErrorMessage(e, 'Erreur création'), false),
     })
     const submitMut = useMutation({
         mutationFn: (id: number) => reportsApi.submit(id),
-        onSuccess: () => { qc.invalidateQueries({ queryKey: ['reports-all'] }); notify('📤 Rapport soumis pour approbation') },
+        onSuccess: () => { qc.invalidateQueries({ queryKey: ['reports-all'] }); notify('Rapport soumis pour approbation') },
     })
     const approveMut = useMutation({
         mutationFn: (id: number) => reportsApi.approve(id, {}),
-        onSuccess: () => { qc.invalidateQueries({ queryKey: ['reports-all'] }); notify('✅ Rapport approuvé') },
+        onSuccess: () => { qc.invalidateQueries({ queryKey: ['reports-all'] }); notify('Rapport approuvé') },
     })
     const rejectMut = useMutation({
         mutationFn: ({ id, reason }: { id: number; reason: string }) => reportsApi.reject(id, { reason }),
@@ -94,11 +110,6 @@ export default function ReportsPage() {
                 )}
             </div>
 
-            {flash && (
-                <div className={`p-3 rounded-xl text-sm border ${flash.ok ? 'bg-success-50 border-success-200 text-success-800' : 'bg-danger-50 border-danger-200 text-danger-800'}`}>
-                    {flash.text}
-                </div>
-            )}
 
             {/* KPIs */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -175,6 +186,20 @@ export default function ReportsPage() {
                                     </td>
                                     <td className="px-5 py-3.5">
                                         <div className="flex items-center gap-2">
+                                            {/* La pièce jointe du rapport : le champ
+                                                existait en base sans aucune commande
+                                                pour la déposer ni la relire. */}
+                                            {r.has_file && (
+                                                <button
+                                                    onClick={() => telecharger(r)}
+                                                    disabled={enTelechargement === r.id}
+                                                    title={r.file_name ?? 'Télécharger la pièce jointe'}
+                                                    className="text-xs flex items-center gap-1 px-2 py-1 bg-asecna-50 text-asecna-700 hover:bg-asecna-100 rounded-lg disabled:opacity-40"
+                                                >
+                                                    <Download size={10} aria-hidden="true" />
+                                                    {enTelechargement === r.id ? '…' : 'Pièce'}
+                                                </button>
+                                            )}
                                             {r.report_status === 'DRAFT' && (
                                                 <button onClick={() => submitMut.mutate(r.id)}
                                                     className="text-xs flex items-center gap-1 px-2 py-1 bg-info-100 text-info-700 hover:bg-info-200 rounded-lg">
@@ -204,79 +229,74 @@ export default function ReportsPage() {
 
             {/* Modal Créer */}
             {showCreate && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
-                        <div className="flex items-center justify-between mb-5">
-                            <h3 className="text-lg font-bold text-gray-900">Nouveau rapport</h3>
-                            <button onClick={() => setShowCreate(false)} className="p-1 hover:bg-gray-100 rounded-lg"><X size={18} className="text-gray-400" /></button>
+                <Modal
+                    titre="Nouveau rapport"
+                    onClose={() => setShowCreate(false)}
+                    taille="lg"
+                >
+                    <form onSubmit={e => { e.preventDefault(); createMut.mutate(form) }} className="space-y-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Agent concerné *</label>
+                            <select required value={form.agent} onChange={e => setForm(f => ({ ...f, agent: e.target.value }))}
+                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-info-500">
+                                <option value="">— Choisir un agent —</option>
+                                {agents.map((a: User) => (
+                                    <option key={a.id} value={a.id}>{a.first_name} {a.last_name} ({a.matricule})</option>
+                                ))}
+                            </select>
                         </div>
-                        <form onSubmit={e => { e.preventDefault(); createMut.mutate(form) }} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Agent concerné *</label>
-                                <select required value={form.agent} onChange={e => setForm(f => ({ ...f, agent: e.target.value }))}
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-info-500">
-                                    <option value="">— Choisir un agent —</option>
-                                    {agents.map((a: User) => (
-                                        <option key={a.id} value={a.id}>{a.first_name} {a.last_name} ({a.matricule})</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Type de rapport *</label>
-                                <select value={form.report_type} onChange={e => setForm(f => ({ ...f, report_type: e.target.value }))}
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-info-500">
-                                    {Object.entries(TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                                </select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Titre *</label>
-                                <input required type="text" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                                    placeholder="Ex: Bilan périodique — T1 2024"
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-info-500" />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Contenu</label>
-                                <textarea value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))}
-                                    rows={4} placeholder="Corps du rapport..."
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-info-500" />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Conclusion</label>
-                                <textarea value={form.conclusion} onChange={e => setForm(f => ({ ...f, conclusion: e.target.value }))}
-                                    rows={2} placeholder="Conclusion et recommandations..."
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-info-500" />
-                            </div>
-                            <div className="flex gap-3 justify-end pt-2">
-                                <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
-                                <button type="submit" disabled={createMut.isPending}
-                                    className="px-4 py-2 text-sm font-medium text-white bg-info-600 hover:bg-info-700 rounded-xl disabled:opacity-50">
-                                    {createMut.isPending ? 'Création...' : 'Créer le rapport'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Type de rapport *</label>
+                            <select value={form.report_type} onChange={e => setForm(f => ({ ...f, report_type: e.target.value }))}
+                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-info-500">
+                                {Object.entries(TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Titre *</label>
+                            <input required type="text" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+                                placeholder="Ex: Bilan périodique — T1 2024"
+                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-info-500" />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Contenu</label>
+                            <textarea value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))}
+                                rows={4} placeholder="Corps du rapport..."
+                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-info-500" />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Conclusion</label>
+                            <textarea value={form.conclusion} onChange={e => setForm(f => ({ ...f, conclusion: e.target.value }))}
+                                rows={2} placeholder="Conclusion et recommandations..."
+                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-info-500" />
+                        </div>
+                        <div className="flex gap-3 justify-end pt-2">
+                            <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
+                            <button type="submit" disabled={createMut.isPending}
+                                className="px-4 py-2 text-sm font-medium text-white bg-info-600 hover:bg-info-700 rounded-xl disabled:opacity-50">
+                                {createMut.isPending ? 'Création...' : 'Créer le rapport'}
+                            </button>
+                        </div>
+                    </form>
+                </Modal>
             )}
 
             {/* Modal Rejeter */}
             {rejectId !== null && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
-                        <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-lg font-bold text-gray-900">Motif de rejet</h3>
-                            <button onClick={() => setRejectId(null)} className="p-1 hover:bg-gray-100 rounded-lg"><X size={18} className="text-gray-400" /></button>
-                        </div>
-                        <textarea value={rejectReason} onChange={e => setRejectReason(e.target.value)}
-                            rows={4} placeholder="Expliquer pourquoi ce rapport est rejeté..."
-                            className="w-full border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-danger-500" />
-                        <div className="flex gap-3 mt-4 justify-end">
-                            <button onClick={() => setRejectId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
-                            <button disabled={!rejectReason.trim() || rejectMut.isPending}
-                                onClick={() => rejectMut.mutate({ id: rejectId!, reason: rejectReason })}
-                                className="px-4 py-2 text-sm text-white bg-danger-600 hover:bg-danger-700 rounded-xl disabled:opacity-40">Confirmer</button>
-                        </div>
+                <Modal
+                    titre="Motif de rejet"
+                    onClose={() => setRejectId(null)}
+                >
+                    <textarea value={rejectReason} onChange={e => setRejectReason(e.target.value)}
+                        rows={4} placeholder="Expliquer pourquoi ce rapport est rejeté..."
+                        className="w-full border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-danger-500" />
+                    <div className="flex gap-3 mt-4 justify-end">
+                        <button onClick={() => setRejectId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
+                        <button disabled={!rejectReason.trim() || rejectMut.isPending}
+                            onClick={() => rejectMut.mutate({ id: rejectId!, reason: rejectReason })}
+                            className="px-4 py-2 text-sm text-white bg-danger-600 hover:bg-danger-700 rounded-xl disabled:opacity-40">Confirmer</button>
                     </div>
-                </div>
+                </Modal>
             )}
         </div>
     )

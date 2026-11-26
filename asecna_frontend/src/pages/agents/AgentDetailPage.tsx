@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { agentsApi, probationApi, mentoringApi, arcepApi, reportsApi } from '../../api'
+import { apiErrorMessage } from '../../api/client'
 import {
     ArrowLeft, User, Briefcase, ClipboardList,
     BookOpen, BookMarked, FileText, ExternalLink,
     Wrench, BadgeCheck, TrendingUp, AlertTriangle,
+    Download, Paperclip, Plus, Trash2,
     type LucideIcon
 } from 'lucide-react'
 import {
@@ -16,9 +18,14 @@ import {
     type AgentStatus, type ProbationStatus, type MentoringStatus, type ReportStatus, type ReportType
 } from '../../types'
 import { useNow, daysUntil } from '../../utils/dates'
+import { telechargerFichier } from '../../utils/download'
+import { hasRole, isAdmin } from '../../utils/roles'
+import { useAuth } from '../../store/authContextValue'
 import {
     QualificationsPanel, QualificationAlertBadge,
 } from '../../components/ARCEPBookSections'
+import Modal, { ModalActions } from '../../components/ui/Modal'
+import { useToast } from '../../components/ui/toastContext'
 import type {
     User as UserType, AgentProfile, AgentSkill, AgentCertification,
     PerformanceIndicator, ARCEPBook, ARCEPEntry,
@@ -46,6 +53,18 @@ const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
 export default function AgentDetailPage() {
     const { id } = useParams<{ id: string }>()
     const navigate = useNavigate()
+    const { user: courant } = useAuth()
+
+    // Qui écrit dans ce dossier.
+    //
+    // Le serveur applique `OwnRecordWriteMixin` : seul le titulaire — ou un
+    // administrateur — ajoute et retire ses compétences et ses certifications.
+    // Les indicateurs de performance, eux, relèvent de l'évaluateur
+    // (`IsEvaluator`). L'interface n'offre donc que ce que le serveur
+    // accepterait : le bouton absent n'est pas un bouton qui échoue.
+    const estTitulaire = String(courant?.id ?? '') === String(id)
+    const peutEcrireDossier = estTitulaire || isAdmin(courant)
+    const peutNoter = hasRole(courant, 'EVALUATOR')
     const [activeTab, setActiveTab] = useState<Tab>('profil')
 
     // Données utilisateur
@@ -173,135 +192,571 @@ export default function AgentDetailPage() {
                 <RapportsTab reports={reportsData?.results ?? []} />
             )}
             {activeTab === 'competences' && (
-                <CompetencesTab skills={skillsData?.results ?? []} />
+                <CompetencesTab
+                    skills={skillsData?.results ?? []}
+                    agentId={Number(id)}
+                    editable={peutEcrireDossier}
+                />
             )}
             {activeTab === 'certifications' && (
-                <CertificationsTab certifications={certsData?.results ?? []} />
+                <CertificationsTab
+                    certifications={certsData?.results ?? []}
+                    agentId={Number(id)}
+                    editable={peutEcrireDossier}
+                />
             )}
             {activeTab === 'performances' && (
-                <PerformancesTab performances={perfData?.results ?? []} />
+                <PerformancesTab
+                    performances={perfData?.results ?? []}
+                    agentId={Number(id)}
+                    editable={peutNoter}
+                />
             )}
+        </div>
+    )
+}
+
+/** Message d'onglet vide — même forme pour les huit onglets du dossier. */
+function EmptyTab({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
+    return (
+        <div className="card text-center py-12 text-gray-400">
+            <Icon size={40} className="mx-auto mb-2 opacity-30" aria-hidden="true" />
+            <p className="text-sm">{text}</p>
         </div>
     )
 }
 
 // ─── Onglet Compétences ───────────────────────────────────────────
 
-function CompetencesTab({ skills }: { skills: AgentSkill[] }) {
-    if (skills.length === 0) {
-        return <EmptyTab icon={Wrench} text="Aucune compétence enregistrée pour cet agent." />
-    }
+function CompetencesTab({ skills, agentId, editable }: {
+    skills: AgentSkill[]; agentId: number; editable: boolean
+}) {
+    const qc = useQueryClient()
+    const { notify, notifyError } = useToast()
+    const [ouvert, setOuvert] = useState(false)
+    const [form, setForm] = useState({ name: '', level: 1, acquired_at: '', notes: '' })
+
+    const rafraichir = () => qc.invalidateQueries({ queryKey: ['agent-skills'] })
+
+    const ajouter = useMutation({
+        mutationFn: () => agentsApi.createSkill({
+            agent: agentId,
+            name: form.name.trim(),
+            level: Number(form.level),
+            // Une date vide n'est pas une date : le serveur attend `null`.
+            acquired_at: form.acquired_at || null,
+            notes: form.notes.trim(),
+        }),
+        onSuccess: () => {
+            rafraichir()
+            setOuvert(false)
+            setForm({ name: '', level: 1, acquired_at: '', notes: '' })
+            notify('Compétence ajoutée')
+        },
+        onError: (err) => notifyError(apiErrorMessage(err, "La compétence n'a pas pu être ajoutée.")),
+    })
+
+    const retirer = useMutation({
+        mutationFn: (skillId: number) => agentsApi.deleteSkill(skillId),
+        onSuccess: () => { rafraichir(); notify('Compétence retirée', 'info') },
+        onError: (err) => notifyError(apiErrorMessage(err, "La compétence n'a pas pu être retirée.")),
+    })
+
     return (
-        <div className="space-y-2">
-            {skills.map((skill: AgentSkill) => (
-                <div key={skill.id} className="card py-4 flex items-center justify-between gap-4">
-                    <div className="min-w-0">
-                        <p className="font-medium text-gray-900">{skill.name}</p>
-                        {skill.notes && <p className="text-sm text-gray-500 mt-0.5">{skill.notes}</p>}
-                        {skill.acquired_at && (
-                            <p className="text-xs text-gray-400 mt-1">
-                                Acquise le {new Date(skill.acquired_at).toLocaleDateString('fr-FR')}
-                            </p>
-                        )}
-                    </div>
-                    <div className="shrink-0 text-right">
-                        {/* Niveau de 1 (débutant) à 5 (expert) */}
-                        <div className="flex gap-1 justify-end mb-1">
-                            {[1, 2, 3, 4, 5].map(n => (
-                                <span
-                                    key={n}
-                                    className={`w-2.5 h-2.5 rounded-full ${n <= skill.level ? 'bg-info-600' : 'bg-gray-200'}`}
-                                />
-                            ))}
-                        </div>
-                        <span className="text-xs text-gray-400">niveau {skill.level}/5</span>
-                    </div>
+        <div className="space-y-3">
+            {editable && (
+                <div className="flex justify-end">
+                    <button
+                        onClick={() => setOuvert(true)}
+                        className="flex items-center gap-2 px-3 py-2 bg-info-600 hover:bg-info-700 text-white rounded-xl text-sm font-medium"
+                    >
+                        <Plus size={15} aria-hidden="true" /> Ajouter une compétence
+                    </button>
                 </div>
-            ))}
+            )}
+
+            {skills.length === 0 ? (
+                <EmptyTab icon={Wrench} text="Aucune compétence enregistrée pour cet agent." />
+            ) : (
+                <div className="space-y-2">
+                    {skills.map((skill: AgentSkill) => (
+                        <div key={skill.id} className="card py-4 flex items-center justify-between gap-4">
+                            <div className="min-w-0">
+                                <p className="font-medium text-gray-900">{skill.name}</p>
+                                {skill.notes && <p className="text-sm text-gray-500 mt-0.5">{skill.notes}</p>}
+                                {skill.acquired_at && (
+                                    <p className="text-xs text-gray-400 mt-1">
+                                        Acquise le {new Date(skill.acquired_at).toLocaleDateString('fr-FR')}
+                                    </p>
+                                )}
+                            </div>
+                            <div className="shrink-0 text-right flex items-center gap-3">
+                                <div>
+                                    {/* Niveau de 1 (débutant) à 5 (expert) */}
+                                    <div className="flex gap-1 justify-end mb-1">
+                                        {[1, 2, 3, 4, 5].map(n => (
+                                            <span
+                                                key={n}
+                                                className={`w-2.5 h-2.5 rounded-full ${n <= skill.level ? 'bg-info-600' : 'bg-gray-200'}`}
+                                            />
+                                        ))}
+                                    </div>
+                                    <span className="text-xs text-gray-400">niveau {skill.level}/5</span>
+                                </div>
+                                {editable && (
+                                    <button
+                                        onClick={() => retirer.mutate(skill.id)}
+                                        disabled={retirer.isPending}
+                                        aria-label={`Retirer la compétence ${skill.name}`}
+                                        className="p-2 rounded-lg text-gray-400 hover:text-danger-600 hover:bg-danger-50 disabled:opacity-40"
+                                    >
+                                        <Trash2 size={15} aria-hidden="true" />
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+
+            <Modal
+                titre="Ajouter une compétence"
+                description="Niveau de 1 (débutant) à 5 (expert)."
+                ouvert={ouvert}
+                onClose={() => setOuvert(false)}
+            >
+                <form
+                    onSubmit={(e) => { e.preventDefault(); ajouter.mutate() }}
+                    className="space-y-3"
+                >
+                    <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Intitulé</label>
+                        <input
+                            required value={form.name}
+                            onChange={(e) => setForm(f => ({ ...f, name: e.target.value }))}
+                            placeholder="Ex. Maintenance radar primaire"
+                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-info-500"
+                        />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">Niveau</label>
+                            <input
+                                type="number" min={1} max={5} value={form.level}
+                                onChange={(e) => setForm(f => ({ ...f, level: Number(e.target.value) }))}
+                                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                                Acquise le (facultatif)
+                            </label>
+                            <input
+                                type="date" value={form.acquired_at}
+                                onChange={(e) => setForm(f => ({ ...f, acquired_at: e.target.value }))}
+                                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                            />
+                        </div>
+                    </div>
+                    <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Notes</label>
+                        <textarea
+                            value={form.notes} rows={2}
+                            onChange={(e) => setForm(f => ({ ...f, notes: e.target.value }))}
+                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm resize-none"
+                        />
+                    </div>
+                    <ModalActions>
+                        <button
+                            type="button" onClick={() => setOuvert(false)}
+                            className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl"
+                        >
+                            Annuler
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={ajouter.isPending || form.name.trim() === ''}
+                            className="px-4 py-2 text-sm font-medium text-white bg-info-600 hover:bg-info-700 rounded-xl disabled:opacity-40"
+                        >
+                            {ajouter.isPending ? 'Ajout…' : 'Ajouter'}
+                        </button>
+                    </ModalActions>
+                </form>
+            </Modal>
         </div>
     )
 }
 
 // ─── Onglet Certifications ───────────────────────────────────────
 
-function CertificationsTab({ certifications }: { certifications: AgentCertification[] }) {
-    if (certifications.length === 0) {
-        return <EmptyTab icon={BadgeCheck} text="Aucune certification enregistrée pour cet agent." />
+function CertificationsTab({ certifications, agentId, editable }: {
+    certifications: AgentCertification[]; agentId: number; editable: boolean
+}) {
+    const qc = useQueryClient()
+    const { notify, notifyError } = useToast()
+    const [ouvert, setOuvert] = useState(false)
+    const [enTelechargement, setEnTelechargement] = useState<number | null>(null)
+    const [form, setForm] = useState({
+        name: '', issuing_body: '', issue_date: '', expiry_date: '',
+    })
+    const [fichier, setFichier] = useState<File | null>(null)
+
+    const rafraichir = () => {
+        qc.invalidateQueries({ queryKey: ['agent-certifications'] })
+        // Le carnet ARCEP lit les mêmes certifications pour ses échéances.
+        qc.invalidateQueries({ queryKey: ['arcep-books'] })
+        qc.invalidateQueries({ queryKey: ['arcep-book'] })
     }
+
+    const ajouter = useMutation({
+        mutationFn: () => {
+            // Avec un certificat joint, la requête part en multipart : c'est
+            // la seule façon de transporter un fichier, et le client axios
+            // laisse alors le navigateur poser la frontière.
+            const corps = new FormData()
+            corps.append('agent', String(agentId))
+            corps.append('name', form.name.trim())
+            corps.append('issuing_body', form.issuing_body.trim())
+            corps.append('issue_date', form.issue_date)
+            if (form.expiry_date) corps.append('expiry_date', form.expiry_date)
+            if (fichier) corps.append('certificate_file', fichier)
+            return agentsApi.createCertification(corps)
+        },
+        onSuccess: () => {
+            rafraichir()
+            setOuvert(false)
+            setForm({ name: '', issuing_body: '', issue_date: '', expiry_date: '' })
+            setFichier(null)
+            notify('Certification déclarée')
+        },
+        onError: (err) => notifyError(apiErrorMessage(err, "La certification n'a pas pu être déclarée.")),
+    })
+
+    const retirer = useMutation({
+        mutationFn: (certId: number) => agentsApi.deleteCertification(certId),
+        onSuccess: () => { rafraichir(); notify('Certification retirée', 'info') },
+        onError: (err) => notifyError(apiErrorMessage(err, "La certification n'a pas pu être retirée.")),
+    })
+
+    const telecharger = async (cert: AgentCertification) => {
+        setEnTelechargement(cert.id)
+        const erreur = await telechargerFichier(
+            () => agentsApi.downloadCertification(cert.id),
+            cert.file_name ?? `${cert.name}.pdf`,
+        )
+        setEnTelechargement(null)
+        if (erreur) notifyError(erreur)
+    }
+
     const today = new Date()
+
     return (
-        <div className="space-y-2">
-            {certifications.map((cert: AgentCertification) => {
-                // Une certification expirée doit sauter aux yeux : c'est elle qui
-                // conditionne le maintien de qualification.
-                const expiry = cert.expiry_date ? new Date(cert.expiry_date) : null
-                const expired = expiry !== null && expiry < today
-                return (
-                    <div key={cert.id} className={`card py-4 ${expired ? 'border-l-4 border-l-danger-500' : ''}`}>
-                        <div className="flex items-start justify-between gap-4">
-                            <div className="min-w-0">
-                                <p className="font-medium text-gray-900">{cert.name}</p>
-                                {cert.issuing_body && (
-                                    <p className="text-sm text-gray-500 mt-0.5">{cert.issuing_body}</p>
-                                )}
+        <div className="space-y-3">
+            {editable && (
+                <div className="flex justify-end">
+                    <button
+                        onClick={() => setOuvert(true)}
+                        className="flex items-center gap-2 px-3 py-2 bg-info-600 hover:bg-info-700 text-white rounded-xl text-sm font-medium"
+                    >
+                        <Plus size={15} aria-hidden="true" /> Déclarer une certification
+                    </button>
+                </div>
+            )}
+
+            {certifications.length === 0 ? (
+                <EmptyTab icon={BadgeCheck} text="Aucune certification enregistrée pour cet agent." />
+            ) : (
+                <div className="space-y-2">
+                    {certifications.map((cert: AgentCertification) => {
+                        // Une certification expirée doit sauter aux yeux : c'est elle qui
+                        // conditionne le maintien de qualification.
+                        const expiry = cert.expiry_date ? new Date(cert.expiry_date) : null
+                        const expired = expiry !== null && expiry < today
+                        return (
+                            <div key={cert.id} className={`card py-4 ${expired ? 'border-l-4 border-l-danger-500' : ''}`}>
+                                <div className="flex items-start justify-between gap-4">
+                                    <div className="min-w-0">
+                                        <p className="font-medium text-gray-900">{cert.name}</p>
+                                        {cert.issuing_body && (
+                                            <p className="text-sm text-gray-500 mt-0.5">{cert.issuing_body}</p>
+                                        )}
+                                    </div>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        {expired && (
+                                            <span className="badge bg-danger-100 text-danger-700 flex items-center gap-1">
+                                                <AlertTriangle size={11} aria-hidden="true" /> Expirée
+                                            </span>
+                                        )}
+                                        {/* Le certificat déposé devient enfin récupérable :
+                                            le champ existait en base sans aucune commande
+                                            pour le déposer ni le relire. */}
+                                        {cert.has_file ? (
+                                            <button
+                                                onClick={() => telecharger(cert)}
+                                                disabled={enTelechargement === cert.id}
+                                                className="text-xs flex items-center gap-1 px-2.5 py-1.5 bg-asecna-50 text-asecna-700 hover:bg-asecna-100 rounded-lg disabled:opacity-40"
+                                                title={cert.file_name ?? 'Télécharger le certificat'}
+                                            >
+                                                <Download size={13} aria-hidden="true" />
+                                                {enTelechargement === cert.id ? '…' : 'Certificat'}
+                                            </button>
+                                        ) : (
+                                            <span className="text-xs text-gray-400 flex items-center gap-1"
+                                                title="Aucun certificat joint">
+                                                <Paperclip size={12} aria-hidden="true" /> sans pièce
+                                            </span>
+                                        )}
+                                        {editable && (
+                                            <button
+                                                onClick={() => retirer.mutate(cert.id)}
+                                                disabled={retirer.isPending}
+                                                aria-label={`Retirer la certification ${cert.name}`}
+                                                className="p-2 rounded-lg text-gray-400 hover:text-danger-600 hover:bg-danger-50 disabled:opacity-40"
+                                            >
+                                                <Trash2 size={15} aria-hidden="true" />
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                                <div className="flex flex-wrap gap-4 text-xs text-gray-500 mt-3 pt-3 border-t border-gray-50">
+                                    <span>Obtenue le {new Date(cert.issue_date).toLocaleDateString('fr-FR')}</span>
+                                    <span className={expired ? 'text-danger-600 font-medium' : ''}>
+                                        {expiry
+                                            ? `Expire le ${expiry.toLocaleDateString('fr-FR')}`
+                                            : "Sans date d'expiration"}
+                                    </span>
+                                </div>
                             </div>
-                            {expired && (
-                                <span className="badge bg-danger-100 text-danger-700 shrink-0 flex items-center gap-1">
-                                    <AlertTriangle size={11} /> Expirée
-                                </span>
-                            )}
+                        )
+                    })}
+                </div>
+            )}
+
+            <Modal
+                titre="Déclarer une certification"
+                description="Le certificat joint reste accessible aux seuls profils habilités à lire ce dossier."
+                ouvert={ouvert}
+                onClose={() => setOuvert(false)}
+            >
+                <form
+                    onSubmit={(e) => { e.preventDefault(); ajouter.mutate() }}
+                    className="space-y-3"
+                >
+                    <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Intitulé</label>
+                        <input
+                            required value={form.name}
+                            onChange={(e) => setForm(f => ({ ...f, name: e.target.value }))}
+                            placeholder="Ex. Licence de contrôleur aérien"
+                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-info-500"
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">
+                            Organisme (facultatif)
+                        </label>
+                        <input
+                            value={form.issuing_body}
+                            onChange={(e) => setForm(f => ({ ...f, issuing_body: e.target.value }))}
+                            placeholder="Ex. EAMAC"
+                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                        />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">Obtenue le</label>
+                            <input
+                                required type="date" value={form.issue_date}
+                                onChange={(e) => setForm(f => ({ ...f, issue_date: e.target.value }))}
+                                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                            />
                         </div>
-                        <div className="flex flex-wrap gap-4 text-xs text-gray-500 mt-3 pt-3 border-t border-gray-50">
-                            <span>Obtenue le {new Date(cert.issue_date).toLocaleDateString('fr-FR')}</span>
-                            <span className={expired ? 'text-danger-600 font-medium' : ''}>
-                                {expiry
-                                    ? `Expire le ${expiry.toLocaleDateString('fr-FR')}`
-                                    : "Sans date d'expiration"}
-                            </span>
+                        <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                                Expire le (facultatif)
+                            </label>
+                            <input
+                                type="date" value={form.expiry_date}
+                                onChange={(e) => setForm(f => ({ ...f, expiry_date: e.target.value }))}
+                                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                            />
                         </div>
                     </div>
-                )
-            })}
+                    <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">
+                            Certificat (facultatif)
+                        </label>
+                        <input
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            onChange={(e) => setFichier(e.target.files?.[0] ?? null)}
+                            className="w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-sm file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"
+                        />
+                        {fichier && (
+                            <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                                <Paperclip size={11} aria-hidden="true" /> {fichier.name}
+                            </p>
+                        )}
+                    </div>
+                    <ModalActions>
+                        <button
+                            type="button" onClick={() => setOuvert(false)}
+                            className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl"
+                        >
+                            Annuler
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={ajouter.isPending || form.name.trim() === '' || !form.issue_date}
+                            className="px-4 py-2 text-sm font-medium text-white bg-info-600 hover:bg-info-700 rounded-xl disabled:opacity-40"
+                        >
+                            {ajouter.isPending ? 'Enregistrement…' : 'Déclarer'}
+                        </button>
+                    </ModalActions>
+                </form>
+            </Modal>
         </div>
     )
 }
 
 // ─── Onglet Performances ─────────────────────────────────────────
 
-function PerformancesTab({ performances }: { performances: PerformanceIndicator[] }) {
-    if (performances.length === 0) {
-        return <EmptyTab icon={TrendingUp} text="Aucun indicateur de performance pour cet agent." />
-    }
-    const sorted = [...performances].sort((a, b) => b.year - a.year)
-    return (
-        <div className="space-y-2">
-            {sorted.map((perf: PerformanceIndicator) => {
-                const score = Number(perf.score)
-                const color = score >= 80 ? 'bg-success-500' : score >= 70 ? 'bg-warning-500' : 'bg-danger-500'
-                return (
-                    <div key={perf.id} className="card py-4">
-                        <div className="flex items-center justify-between gap-4 mb-2">
-                            <span className="font-semibold text-gray-900">{perf.year}</span>
-                            <span className="text-sm font-semibold text-gray-700">{score}/100</span>
-                        </div>
-                        <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
-                            <div className={`h-full ${color}`} style={{ width: `${Math.min(score, 100)}%` }} />
-                        </div>
-                        {perf.comments && (
-                            <p className="text-sm text-gray-600 mt-2 italic">« {perf.comments} »</p>
-                        )}
-                    </div>
-                )
-            })}
-        </div>
-    )
-}
+function PerformancesTab({ performances, agentId, editable }: {
+    performances: PerformanceIndicator[]; agentId: number; editable: boolean
+}) {
+    const qc = useQueryClient()
+    const { notify, notifyError } = useToast()
+    const [ouvert, setOuvert] = useState(false)
+    const [form, setForm] = useState({
+        year: new Date().getFullYear(), score: '', comments: '',
+    })
 
-function EmptyTab({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
+    const noter = useMutation({
+        mutationFn: () => agentsApi.createPerformance({
+            agent: agentId,
+            year: Number(form.year),
+            score: Number(form.score),
+            comments: form.comments.trim(),
+        }),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: ['agent-performances'] })
+            setOuvert(false)
+            setForm({ year: new Date().getFullYear(), score: '', comments: '' })
+            notify('Indicateur enregistré')
+        },
+        onError: (err) => notifyError(apiErrorMessage(
+            err,
+            // La contrainte `unique_perf_per_agent_year` remonte en 409 : le
+            // message du serveur est plus parlant qu'un « Erreur ».
+            "L'indicateur n'a pas pu être enregistré.",
+        )),
+    })
+
+    const note = Number(form.score)
+    const noteValide = form.score.trim() !== '' && Number.isFinite(note)
+        && note >= 0 && note <= 100
+
+    const sorted = [...performances].sort((a, b) => b.year - a.year)
+
     return (
-        <div className="card text-center py-12 text-gray-400">
-            <Icon size={40} className="mx-auto mb-2 opacity-30" />
-            <p className="text-sm">{text}</p>
+        <div className="space-y-3">
+            {editable && (
+                <div className="flex justify-end">
+                    <button
+                        onClick={() => setOuvert(true)}
+                        className="flex items-center gap-2 px-3 py-2 bg-info-600 hover:bg-info-700 text-white rounded-xl text-sm font-medium"
+                    >
+                        <Plus size={15} aria-hidden="true" /> Noter l'agent
+                    </button>
+                </div>
+            )}
+
+            {sorted.length === 0 ? (
+                <EmptyTab icon={TrendingUp} text="Aucun indicateur de performance pour cet agent." />
+            ) : (
+                <div className="space-y-2">
+                    {sorted.map((perf: PerformanceIndicator) => {
+                        const valeur = Number(perf.score)
+                        return (
+                            <div key={perf.id} className="card py-4">
+                                <div className="flex items-center justify-between gap-4">
+                                    <span className="font-medium text-gray-900">{perf.year}</span>
+                                    <span className={`text-lg font-bold ${valeur >= 70 ? 'text-success-600' : 'text-danger-600'}`}>
+                                        {valeur}/100
+                                    </span>
+                                </div>
+                                {/* Barre de lecture : la position vaut mieux qu'un nombre seul */}
+                                <div className="h-2 bg-gray-100 rounded-full mt-2 overflow-hidden">
+                                    <div
+                                        className={`h-full rounded-full ${valeur >= 70 ? 'bg-success-500' : 'bg-danger-500'}`}
+                                        style={{ width: `${Math.max(0, Math.min(100, valeur))}%` }}
+                                    />
+                                </div>
+                                {perf.comments && (
+                                    <p className="text-sm text-gray-500 mt-2">{perf.comments}</p>
+                                )}
+                            </div>
+                        )
+                    })}
+                </div>
+            )}
+
+            <Modal
+                titre="Noter l'agent"
+                description="Un seul indicateur par agent et par année (règle métier)."
+                ouvert={ouvert}
+                onClose={() => setOuvert(false)}
+            >
+                <form
+                    onSubmit={(e) => { e.preventDefault(); noter.mutate() }}
+                    className="space-y-3"
+                >
+                    <div className="grid grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">Année</label>
+                            <input
+                                required type="number" min={2000} max={2100} value={form.year}
+                                onChange={(e) => setForm(f => ({ ...f, year: Number(e.target.value) }))}
+                                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                                Score (0 à 100)
+                            </label>
+                            <input
+                                required type="number" min={0} max={100} step="0.01" value={form.score}
+                                onChange={(e) => setForm(f => ({ ...f, score: e.target.value }))}
+                                placeholder="0"
+                                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                            />
+                        </div>
+                    </div>
+                    <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Appréciation</label>
+                        <textarea
+                            value={form.comments} rows={3}
+                            onChange={(e) => setForm(f => ({ ...f, comments: e.target.value }))}
+                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm resize-none"
+                        />
+                    </div>
+                    <ModalActions>
+                        <button
+                            type="button" onClick={() => setOuvert(false)}
+                            className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl"
+                        >
+                            Annuler
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={noter.isPending || !noteValide}
+                            className="px-4 py-2 text-sm font-medium text-white bg-info-600 hover:bg-info-700 rounded-xl disabled:opacity-40"
+                        >
+                            {noter.isPending ? 'Enregistrement…' : 'Enregistrer'}
+                        </button>
+                    </ModalActions>
+                </form>
+            </Modal>
         </div>
     )
 }

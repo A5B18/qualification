@@ -1,8 +1,10 @@
 """Views pour agents — compétences, certifications, indicateurs de performance."""
 
 from rest_framework import viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 
+from core.files import safe_filename, serve_attachment
 from core.permissions import IsEvaluator
 from .models import AgentSkill, AgentCertification, PerformanceIndicator
 from .serializers import AgentSkillSerializer, AgentCertificationSerializer, PerformanceIndicatorSerializer
@@ -114,6 +116,22 @@ class AgentCertificationViewSet(OwnRecordWriteMixin, viewsets.ModelViewSet):
         return filter_by_agent(qs, self.request)
 
     own_record_label = 'déclarer'
+
+    @action(detail=True, methods=['get'], url_path='download')
+    def download(self, request, pk=None):
+        """
+        Télécharge le certificat joint.
+
+        `get_object()` applique le cloisonnement de `get_queryset()` : un agent
+        ne télécharge que ses propres pièces, un encadrant celles de son
+        périmètre. Le fichier n'est donc jamais accessible par son seul chemin.
+        """
+        certification = self.get_object()
+        agent = certification.agent
+        return serve_attachment(
+            certification.certificate_file,
+            safe_filename(certification.name, agent.matricule if agent else ''),
+        )
 
 
 class PerformanceIndicatorViewSet(viewsets.ModelViewSet):

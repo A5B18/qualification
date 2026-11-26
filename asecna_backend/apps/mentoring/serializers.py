@@ -19,6 +19,9 @@ class MentoringRecordSerializer(serializers.ModelSerializer):
         read_only_fields = (
             'id', 'created_at', 'updated_at', 'submitted_at', 'approved_at',
             'mentoring_status', 'unit_chief', 'unit_chief_opinion',
+            # Imposé par la vue à l'utilisateur connecté : une fiche
+            # appartient au mentor qui l'ouvre.
+            'mentor',
         )
 
     def get_agent_detail(self, obj) -> dict | None:

@@ -8,8 +8,11 @@ import {
     type LucideIcon,
 } from 'lucide-react'
 import { useState, useRef } from 'react'
-import { authApi } from '../api'
-import { detectRole } from '../utils/roles'
+import { useQuery } from '@tanstack/react-query'
+import { authApi, workflowsApi } from '../api'
+import { apiErrorMessage } from '../api/client'
+import { detectRole, hasAnyRole } from '../utils/roles'
+import { useToast } from './ui/toastContext'
 
 // ─── Définition des menus par rôle ──────────────────────────────────────────
 
@@ -130,6 +133,51 @@ const ROLE_COLORS: Record<string, string> = {
 
 // ─── Composant Layout ────────────────────────────────────────────────────────
 
+/**
+ * Cloche des décisions en attente.
+ *
+ * `GET /workflows/pending/` est réservé aux décideurs : on ne l'interroge donc
+ * que pour eux, sinon chaque agent recevrait un 403 à chaque chargement de
+ * page. Pour les autres, la cloche reste muette plutôt qu'absente — la barre
+ * garde la même disposition d'un rôle à l'autre.
+ */
+function DecisionsEnAttente() {
+    const { user } = useAuth()
+    const navigate = useNavigate()
+    const peutDecider = hasAnyRole(user, 'APPROVER', 'UNIT_CHIEF')
+
+    const { data } = useQuery({
+        queryKey: ['workflows-pending-count'],
+        queryFn: () => workflowsApi.pending().then(r => r.data),
+        enabled: peutDecider,
+        // Le registre bouge au fil des soumissions des autres : on rafraîchit
+        // à l'intervalle le plus long qui reste utile.
+        refetchInterval: 60_000,
+    })
+
+    const count = peutDecider ? (data?.count ?? 0) : 0
+    const libelle = count === 0
+        ? 'Aucune décision en attente'
+        : `${count} décision${count > 1 ? 's' : ''} en attente`
+
+    return (
+        <button
+            onClick={() => navigate('/workflows')}
+            disabled={!peutDecider}
+            title={libelle}
+            aria-label={libelle}
+            className="w-9 h-9 flex items-center justify-center rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors relative disabled:hover:bg-transparent disabled:hover:text-gray-400 disabled:cursor-default"
+        >
+            <Bell size={18} aria-hidden="true" />
+            {count > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[1.1rem] h-[1.1rem] px-1 flex items-center justify-center rounded-full bg-danger-600 text-white text-[10px] font-semibold">
+                    {count > 9 ? '9+' : count}
+                </span>
+            )}
+        </button>
+    )
+}
+
 export default function Layout() {
     const { user, logout, updateUser } = useAuth()
     const navigate = useNavigate()
@@ -137,6 +185,7 @@ export default function Layout() {
     const [sidebarOpen, setSidebarOpen] = useState(true)
     const fileInputRef = useRef<HTMLInputElement>(null)
     const [isUploading, setIsUploading] = useState(false)
+    const { notify, notifyError } = useToast()
 
     const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0]
@@ -149,9 +198,11 @@ export default function Layout() {
         try {
             const res = await authApi.updateMe(formData)
             updateUser({ photo: res.data.photo })
+            notify('Photo de profil mise à jour')
         } catch (error) {
-            console.error("Erreur upload photo", error)
-            alert("Erreur lors de la mise à jour de la photo.")
+            // `alert()` bloquait la page et ne disait pas ce qui avait échoué ;
+            // le message du serveur est plus utile que « Erreur ».
+            notifyError(apiErrorMessage(error, "La photo n'a pas pu être enregistrée."))
         } finally {
             setIsUploading(false)
             if (fileInputRef.current) {
@@ -269,7 +320,9 @@ export default function Layout() {
             <div className="flex-1 flex flex-col overflow-hidden">
 
                 {/* Topbar professionnelle */}
-                <header className="h-16 bg-white border-b border-gray-100 flex items-center px-6 gap-4 flex-shrink-0 shadow-sm">
+                {/* `app-header` / `app-main` : repères pour les règles d'impression
+                    (cf. le bloc @media print de src/index.css). */}
+                <header className="app-header h-16 bg-white border-b border-gray-100 flex items-center px-6 gap-4 flex-shrink-0 shadow-sm">
                     {/* Bouton toggle sidebar */}
                     <button
                         onClick={() => setSidebarOpen(!sidebarOpen)}
@@ -293,11 +346,14 @@ export default function Layout() {
                         {new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
                     </span>
 
-                    {/* Notifications (visuel) */}
-                    <button className="w-9 h-9 flex items-center justify-center rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors relative">
-                        <Bell size={18} />
-                        <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-asecna-500 rounded-full" />
-                    </button>
+                    {/* Décisions en attente.
+
+                        Cette cloche n'était qu'un décor : aucun gestionnaire, et
+                        une pastille rouge allumée en permanence qui annonçait des
+                        notifications inexistantes. Elle compte désormais ce qui
+                        attend réellement une décision de l'utilisateur et mène au
+                        registre ; sans décision à prendre, pas de pastille. */}
+                    <DecisionsEnAttente />
 
                     {/* Avatar utilisateur */}
                     <div className="flex items-center gap-2.5 pl-2 border-l border-gray-100">
@@ -342,7 +398,7 @@ export default function Layout() {
                 </header>
 
                 {/* Contenu de la page */}
-                <main className="flex-1 overflow-y-auto p-6">
+                <main className="app-main flex-1 overflow-y-auto p-6">
                     <Outlet />
                 </main>
             </div>

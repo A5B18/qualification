@@ -8,6 +8,7 @@ from rest_framework.permissions import IsAuthenticated
 from django.db import transaction
 from django.utils import timezone
 
+from core.files import safe_filename, serve_attachment
 from core.permissions import (
     IsApproverOrUnitChief, IsEvaluatorOrUnitChiefOrApprover,
 )
@@ -41,7 +42,10 @@ class ReportViewSet(viewsets.ModelViewSet):
         return qs.order_by('-created_at', '-id')
 
     def get_permissions(self):
-        if self.action in ('list', 'retrieve'):
+        # `download` accompagne la lecture du rapport : l'agent concerné doit
+        # pouvoir récupérer la pièce de son propre bilan. Le cloisonnement
+        # reste celui de `get_queryset()`.
+        if self.action in ('list', 'retrieve', 'download'):
             return [IsAuthenticated()]
         if self.action in ('approve', 'reject'):
             return [IsAuthenticated(), IsApproverOrUnitChief()]
@@ -73,6 +77,16 @@ class ReportViewSet(viewsets.ModelViewSet):
                 "Un rapport deja soumis ne peut plus etre supprime."
             )
         instance.delete()
+
+    @action(detail=True, methods=['get'], url_path='download')
+    def download(self, request, pk=None):
+        """Télécharge la pièce jointe du rapport."""
+        report = self.get_object()
+        agent = report.agent
+        return serve_attachment(
+            report.file,
+            safe_filename(report.title, agent.matricule if agent else ''),
+        )
 
     @action(detail=True, methods=['post'])
     def submit(self, request, pk=None):

@@ -1,10 +1,14 @@
 """Serializers pour reports."""
 
 from rest_framework import serializers
+
+from apps.agents.serializers import AttachmentFieldsMixin
 from .models import Report
 
 
-class ReportSerializer(serializers.ModelSerializer):
+class ReportSerializer(AttachmentFieldsMixin, serializers.ModelSerializer):
+    has_file = serializers.SerializerMethodField()
+    file_name = serializers.SerializerMethodField()
     agent_detail = serializers.SerializerMethodField()
     created_by_detail = serializers.SerializerMethodField()
     approved_by_detail = serializers.SerializerMethodField()
@@ -24,6 +28,9 @@ class ReportSerializer(serializers.ModelSerializer):
             'approved_at', 'created_by', 'approver', 'unit_chief',
             'report_status', 'approver_opinion', 'unit_chief_opinion',
         )
+        extra_kwargs = {
+            'file': {'write_only': True, 'required': False},
+        }
 
     def get_agent_detail(self, obj) -> dict | None:
         if obj.agent:

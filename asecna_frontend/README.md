@@ -46,17 +46,23 @@ src/
 │   ├── client.ts     ← Axios : jetons JWT, rafraîchissement, taille de page, erreurs
 │   └── index.ts      ← Une fonction par endpoint, groupée par module
 ├── components/
-│   ├── Layout.tsx    ← Menu latéral par rôle, en-tête, photo de profil
-│   └── ARCEPBookSections.tsx ← Fiche du titulaire et tableau des échéances,
-│                               partagés par l'écran Carnets et la fiche agent
+│   ├── Layout.tsx    ← Menu latéral par rôle, en-tête, décisions en attente
+│   ├── ARCEPBookSections.tsx ← Tableau des échéances et pastille d'alerte,
+│   │                           partagés par les trois vues du carnet
+│   └── ui/           ← Socle d'interface (voir plus bas)
+│       ├── Modal.tsx         ← Fenêtre de dialogue : Échap, fond, ARIA, focus
+│       ├── Toast.tsx         ← Pile de messages d'action, en position fixe
+│       ├── toastContext.ts   ← Contexte et hook `useToast`
+│       └── DocumentOfficiel.tsx ← Gabarit de pièce imprimable (en-tête ASECNA,
+│                                  référence, signatures, règles d'impression)
 ├── pages/
 │   ├── auth/         ← Connexion
 │   ├── dashboard/    ← Tableau de bord, une vue par rôle (7)
 │   ├── agents/       ← Annuaire et fiche agent (8 onglets)
 │   ├── probation/    ← Périodes d'essai
 │   ├── mentoring/    ← Fiches de mentorat
-│   ├── arcep/        ← Carnets : fiche du titulaire, qualifications et échéances,
-│   │                   entrées, signatures
+│   ├── arcep/        ← Liste des carnets, et le carnet comme pièce
+│   │                   (`/arcep/:id` : imprimable, export CSV)
 │   ├── evaluations/  ← Liste, composition d'examen (QCM), correction, passage d'épreuve
 │   ├── training/     ← Formations, cours, stages, maintien de qualification
 │   ├── reports/      ← Rapports de période
@@ -68,6 +74,46 @@ src/
 ├── store/            ← Contexte d'authentification
 ├── types/            ← Interfaces et libellés partagés
 └── utils/            ← Dates, règle J-14
+```
+
+---
+
+## 🧱 Socle d'interface (`src/components/ui`)
+
+Trois comportements étaient recopiés écran par écran, avec des variantes :
+
+| Avant | Après |
+|---|---|
+| 11 fenêtres modales écrites à la main, **aucune** ne se fermant avec Échap, sans `role="dialog"` ni gestion du focus | `<Modal>` : Échap, clic sur le fond, `aria-modal`, focus posé puis rendu, défilement de la page bloqué |
+| 10 bandeaux de message rendus **en tête de contenu** — une confirmation déclenchée depuis le bas de la page s'affichait hors écran | `useToast()` : pile en position fixe, annoncée aux lecteurs d'écran (`role="status"` / `role="alert"`) |
+| Aucun gabarit de document ; rien d'imprimable | `<DocumentOfficiel>` : en-tête de l'agence, référence, bloc de signature, et `@media print` dans `index.css` |
+
+Pour une nouvelle fenêtre ou un nouveau message, partir de ces composants :
+le comportement est acquis, et il reste le même partout.
+
+```tsx
+const { notify, notifyError } = useToast()
+
+<Modal titre="Nouvel examen" onClose={() => setOuvert(false)}>
+    <form onSubmit={…}>
+        …
+        <ModalActions>…</ModalActions>
+    </form>
+</Modal>
+```
+
+### Téléchargements
+
+Un lien `href` direct vers l'API ne porte pas l'en-tête `Authorization` : les
+points d'entrée de téléchargement étant authentifiés, il recevrait un 401. On
+passe donc par `utils/download.ts`, qui demande le fichier au client axios
+— lequel injecte le jeton et sait le rafraîchir — puis le remet au navigateur.
+
+```ts
+const erreur = await telechargerFichier(
+    () => agentsApi.downloadCertification(id), 'certificat.pdf',
+)
+if (erreur) notifyError(erreur)
 ```
 
 ---

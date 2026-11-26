@@ -20,6 +20,14 @@ validateurs, les mêmes permissions et les mêmes règles métier.
 
 from .development import *  # noqa: F401,F403
 
+# Le lanceur de tests force DEBUG=False ; on le pose ici aussi pour que les
+# commandes lancées avec ces settings (`manage.py check`) voient la même
+# configuration. Sans cela, `config/urls.py` branchait la barre de débogage
+# alors que ce module l'a retirée de INSTALLED_APPS, et `check` s'arrêtait sur
+# « Model class debug_toolbar.models.HistoryEntry doesn't declare an explicit
+# app_label ».
+DEBUG = False
+
 # Hachage rapide — réservé aux tests, jamais à un environnement servi.
 PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 

@@ -24,6 +24,7 @@ import {
     type AgentStatus, type User, type FunctionalRole,
 } from '../../types'
 import { isAdmin } from '../../utils/roles'
+import { useToast } from '../../components/ui/toastContext'
 
 const EMPTY_FORM = {
     matricule: '', first_name: '', last_name: '',
@@ -43,13 +44,14 @@ export default function UsersPage() {
     const [showForm, setShowForm] = useState(false)
     const [form, setForm] = useState(EMPTY_FORM)
     const [roleDraft, setRoleDraft] = useState<Record<number, string>>({})
-    const [flash, setFlash] = useState<{ text: string; ok: boolean } | null>(null)
     const [tempPassword, setTempPassword] = useState<{ matricule: string; value: string } | null>(null)
 
-    const notify = (text: string, ok = true) => {
-        setFlash({ text, ok })
-        setTimeout(() => setFlash(null), 6000)
-    }
+    // Les messages passent par la pile partagée (components/ui/Toast) :
+    // la confirmation reste visible même quand l'action part du bas de la
+    // page, là où l'ancien bandeau en tête de contenu était hors écran.
+    const { notify: pushToast } = useToast()
+    const notify = (text: string, ok = true) =>
+        pushToast(text, ok ? 'success' : 'error')
 
     useEffect(() => {
         const timer = setTimeout(() => setDebounced(search.trim()), 300)
@@ -150,11 +152,6 @@ export default function UsersPage() {
                 </button>
             </div>
 
-            {flash && (
-                <div className={`rounded-lg px-4 py-3 text-sm ${flash.ok ? 'bg-success-50 text-success-800 border border-success-200' : 'bg-danger-50 text-danger-800 border border-danger-200'}`}>
-                    {flash.text}
-                </div>
-            )}
 
             {tempPassword && (
                 <div className="rounded-lg px-4 py-3 bg-warning-50 border border-warning-200">

@@ -18,6 +18,7 @@ import {
     type AgentStatus, type FunctionalRole,
 } from '../../types'
 import { formatDate } from '../../utils/dates'
+import { useToast } from '../../components/ui/toastContext'
 
 const MIN_PASSWORD_LENGTH = 8
 
@@ -29,12 +30,12 @@ export default function ProfilePage() {
         phone: (user as { phone?: string } | null)?.phone ?? '',
     })
     const [passwords, setPasswords] = useState({ old_password: '', new_password: '', confirm: '' })
-    const [flash, setFlash] = useState<{ text: string; ok: boolean } | null>(null)
-
-    const notify = (text: string, ok = true) => {
-        setFlash({ text, ok })
-        setTimeout(() => setFlash(null), 6000)
-    }
+    // Les messages passent par la pile partagée (components/ui/Toast) :
+    // la confirmation reste visible même quand l'action part du bas de la
+    // page, là où l'ancien bandeau en tête de contenu était hors écran.
+    const { notify: pushToast } = useToast()
+    const notify = (text: string, ok = true) =>
+        pushToast(text, ok ? 'success' : 'error')
 
     const coordsMut = useMutation({
         mutationFn: () => authApi.updateMe(coords),
@@ -84,11 +85,6 @@ export default function ProfilePage() {
                 </p>
             </div>
 
-            {flash && (
-                <div className={`rounded-lg px-4 py-3 text-sm ${flash.ok ? 'bg-success-50 text-success-800 border border-success-200' : 'bg-danger-50 text-danger-800 border border-danger-200'}`}>
-                    {flash.text}
-                </div>
-            )}
 
             {/* Parcours — lecture seule : seul un administrateur le fait évoluer */}
             <div className="card">

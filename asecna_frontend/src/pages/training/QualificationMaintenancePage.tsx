@@ -3,6 +3,7 @@ import { trainingApi } from '../../api'
 import { ShieldCheck, AlertTriangle, Clock, CheckCircle, XCircle, MinusCircle } from 'lucide-react'
 import { useState } from 'react'
 import type { QualificationMaintenance } from '../../types'
+import Modal from '../../components/ui/Modal'
 
 const STATUS_LABELS: Record<string, string> = {
     PENDING: 'En attente',
@@ -139,61 +140,60 @@ export default function QualificationMaintenancePage() {
 
             {/* Modal finalisation */}
             {finalizeId !== null && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-                    <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
-                        <h3 className="text-lg font-bold text-gray-900 mb-1">Saisir le résultat</h3>
-                        <p className="text-sm text-gray-500 mb-4">Score ≥ 70 → Réussi | Score &lt; 70 → Échoué (agent suspendu)</p>
+                <Modal
+                    titre="Saisir le résultat"
+                    description="Score ≥ 70 → Réussi · Score < 70 → Échoué (agent suspendu)"
+                    onClose={() => setFinalizeId(null)}
+                >
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Score (/100)</label>
+                    <input
+                        type="number" min="0" max="100"
+                        className="w-full border border-gray-200 rounded-lg p-2.5 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-success-500"
+                        placeholder="Ex: 78"
+                        value={score}
+                        onChange={e => setScore(e.target.value)}
+                    />
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Notes (optionnel)</label>
+                    <textarea
+                        className="w-full border border-gray-200 rounded-lg p-2.5 text-sm min-h-[80px] focus:outline-none focus:ring-2 focus:ring-success-500"
+                        placeholder="Observations..."
+                        value={notes}
+                        onChange={e => setNotes(e.target.value)}
+                    />
 
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Score (/100)</label>
-                        <input
-                            type="number" min="0" max="100"
-                            className="w-full border border-gray-200 rounded-lg p-2.5 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-success-500"
-                            placeholder="Ex: 78"
-                            value={score}
-                            onChange={e => setScore(e.target.value)}
-                        />
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Notes (optionnel)</label>
-                        <textarea
-                            className="w-full border border-gray-200 rounded-lg p-2.5 text-sm min-h-[80px] focus:outline-none focus:ring-2 focus:ring-success-500"
-                            placeholder="Observations..."
-                            value={notes}
-                            onChange={e => setNotes(e.target.value)}
-                        />
-
-                        {score && Number(score) < 70 && (
-                            <div className="mt-2 p-2 bg-danger-50 border border-danger-200 rounded-lg text-danger-700 text-xs flex items-center gap-2">
-                                <AlertTriangle size={14} />
-                                Score insuffisant — l'agent passera en statut SUSPENDU
-                            </div>
-                        )}
-                        {score && Number(score) >= 70 && (
-                            <div className="mt-2 p-2 bg-success-50 border border-success-200 rounded-lg text-success-700 text-xs flex items-center gap-2">
-                                <CheckCircle size={14} />
-                                Score suffisant — qualification maintenue
-                            </div>
-                        )}
-
-                        <div className="flex gap-3 mt-4 justify-end">
-                            <button
-                                onClick={() => setFinalizeId(null)}
-                                className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg"
-                            >
-                                Annuler
-                            </button>
-                            <button
-                                onClick={() => finalizeId && finalizeMut.mutate({
-                                    id: finalizeId,
-                                    score: Number(score),
-                                    notes,
-                                })}
-                                disabled={!score || finalizeMut.isPending}
-                                className="px-4 py-2 text-sm text-white bg-success-600 hover:bg-success-700 rounded-lg disabled:opacity-40"
-                            >
-                                Enregistrer
-                            </button>
+                    {score && Number(score) < 70 && (
+                        <div className="mt-2 p-2 bg-danger-50 border border-danger-200 rounded-lg text-danger-700 text-xs flex items-center gap-2">
+                            <AlertTriangle size={14} />
+                            Score insuffisant — l'agent passera en statut SUSPENDU
                         </div>
+                    )}
+                    {score && Number(score) >= 70 && (
+                        <div className="mt-2 p-2 bg-success-50 border border-success-200 rounded-lg text-success-700 text-xs flex items-center gap-2">
+                            <CheckCircle size={14} />
+                            Score suffisant — qualification maintenue
+                        </div>
+                    )}
+
+                    <div className="flex gap-3 mt-4 justify-end">
+                        <button
+                            onClick={() => setFinalizeId(null)}
+                            className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg"
+                        >
+                            Annuler
+                        </button>
+                        <button
+                            onClick={() => finalizeId && finalizeMut.mutate({
+                                id: finalizeId,
+                                score: Number(score),
+                                notes,
+                            })}
+                            disabled={!score || finalizeMut.isPending}
+                            className="px-4 py-2 text-sm text-white bg-success-600 hover:bg-success-700 rounded-lg disabled:opacity-40"
+                        >
+                            Enregistrer
+                        </button>
                     </div>
-                </div>
+                </Modal>
             )}
 
             {/* Tableau complet */}

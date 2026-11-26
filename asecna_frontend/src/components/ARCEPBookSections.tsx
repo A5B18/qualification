@@ -1,23 +1,22 @@
 /**
- * Blocs communs aux deux vues du carnet ARCEP.
+ * Blocs communs aux vues du carnet ARCEP.
  *
- * Le carnet se lit a deux endroits : l'ecran « Carnets ARCEP » et l'onglet
- * « Carnet ARCEP » de la fiche agent. Les deux doivent montrer la meme chose,
- * d'ou ce module partage : une seule definition de l'en-tete d'identite et du
- * tableau des echeances, qui ne peuvent donc plus diverger.
+ * Le carnet se lit à trois endroits : la liste « Carnets ARCEP », la pièce
+ * elle-même (`pages/arcep/ARCEPBookPage`) et l'onglet « Carnet ARCEP » de la
+ * fiche agent. Le tableau des échéances et la pastille d'alerte sont définis
+ * ici une fois, pour qu'ils ne divergent pas.
+ *
+ * L'en-tête d'identité du titulaire a quitté ce module : c'est désormais
+ * `components/ui/DocumentOfficiel` qui le porte, avec le reste de l'ossature
+ * d'une pièce opposable (référence, date d'édition, bloc de signature, règles
+ * d'impression).
  */
 
-import {
-    BookMarked, Calendar, Clock, PenLine,
-    IdCard, Briefcase, Building2, Mail, Phone, Award,
-    CalendarClock, AlertTriangle, ShieldCheck,
-} from 'lucide-react'
+import { AlertTriangle, Award, CalendarClock, ShieldCheck } from 'lucide-react'
 
 import {
-    AgentStatusColors, QualificationStatusColors, QualificationStatusLabels,
-    FunctionalRoleLabels,
-    type ARCEPBook, type ARCEPAgentIdentity, type ARCEPQualification,
-    type ARCEPQualificationsSummary, type AgentStatus, type FunctionalRole,
+    QualificationStatusColors, QualificationStatusLabels,
+    type ARCEPQualification, type ARCEPQualificationsSummary,
 } from '../types'
 import { formatDate } from '../utils/dates'
 
@@ -62,105 +61,6 @@ export function SectionTitle({ icon, label }: { icon: React.ReactNode; label: st
     return (
         <div className="text-xs text-gray-400 font-medium uppercase tracking-wide mb-3 flex items-center gap-1.5">
             {icon} {label}
-        </div>
-    )
-}
-
-function Field({ label, value, icon }: {
-    label: string; value: React.ReactNode; icon?: React.ReactNode
-}) {
-    return (
-        <div>
-            <div className="text-xs text-gray-400 flex items-center gap-1">{icon} {label}</div>
-            <div className="text-sm text-gray-900 mt-0.5 break-words">{value || '—'}</div>
-        </div>
-    )
-}
-
-export function AgentIdentityCard({ identity, book }: {
-    identity: ARCEPAgentIdentity | null; book: ARCEPBook
-}) {
-    if (!identity) {
-        // Carnet servi par une version anterieure de l'API : on garde le
-        // minimum plutot qu'un bloc vide.
-        return (
-            <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 text-sm text-gray-500">
-                Identité du titulaire indisponible pour ce carnet.
-            </div>
-        )
-    }
-
-    const status = identity.career_status as AgentStatus | null
-
-    return (
-        <div className="rounded-xl border border-asecna-100 bg-asecna-50/50 p-4">
-            <SectionTitle icon={<IdCard size={12} />} label="Titulaire du carnet" />
-
-            <div className="flex items-start gap-4">
-                {identity.photo ? (
-                    <img src={identity.photo} alt=""
-                        className="w-14 h-14 rounded-xl object-cover border border-white shadow-sm" />
-                ) : (
-                    <div className="w-14 h-14 rounded-xl bg-asecna-100 flex items-center justify-center text-asecna-700 font-semibold">
-                        {identity.first_name.charAt(0)}{identity.last_name.charAt(0)}
-                    </div>
-                )}
-                <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-semibold text-gray-900">
-                            {identity.last_name.toUpperCase()} {identity.first_name}
-                        </span>
-                        {status && (
-                            <span className={`badge text-xs ${AgentStatusColors[status]}`}>
-                                {identity.career_status_label}
-                            </span>
-                        )}
-                    </div>
-                    <div className="text-xs text-gray-500 font-mono mt-0.5">{identity.matricule}</div>
-                    {identity.roles.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-2">
-                            {identity.roles.map(role => (
-                                <span key={role} className="badge text-xs bg-white text-gray-600 border border-gray-200">
-                                    {FunctionalRoleLabels[role as FunctionalRole] ?? role}
-                                </span>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-3 mt-4 pt-4 border-t border-asecna-100">
-                <Field label="Profession" icon={<Briefcase size={10} />}
-                    value={identity.profession
-                        ? `${identity.profession}${identity.profession_code ? ` (${identity.profession_code})` : ''}`
-                        : null} />
-                <Field label="Unité d'affectation" icon={<Building2 size={10} />}
-                    value={identity.unit
-                        ? `${identity.unit.code} — ${identity.unit.name}`
-                        : null} />
-                <Field label="Localisation" value={identity.unit
-                    ? [identity.unit.location, identity.unit.country].filter(Boolean).join(', ')
-                    : null} />
-                <Field label="Type d'unité" value={identity.unit?.unit_type_label} />
-                <Field label="Recrutement" icon={<Calendar size={10} />}
-                    value={formatDate(identity.hire_date)} />
-                <Field label="Qualification" icon={<Award size={10} />}
-                    value={formatDate(identity.qualification_date)} />
-                <Field label="Ancienneté"
-                    value={identity.seniority_years === null
-                        ? null
-                        : `${identity.seniority_years} an${identity.seniority_years > 1 ? 's' : ''}`} />
-                <Field label="Carnet ouvert le" icon={<BookMarked size={10} />}
-                    value={formatDate(book.opened_at)} />
-                <Field label="Courriel" icon={<Mail size={10} />} value={identity.email} />
-                <Field label="Téléphone" icon={<Phone size={10} />} value={identity.phone} />
-                <Field label="Dernier visa du chef" icon={<PenLine size={10} />}
-                    value={book.last_signed_on
-                        ? `jusqu'au ${formatDate(book.last_signed_on)}`
-                        : 'jamais visé'} />
-                <Field label="Heures cumulées" icon={<Clock size={10} />}
-                    value={`${book.total_hours ?? 0}h sur ${book.entries_count ?? 0} entrée(s)`} />
-            </div>
         </div>
     )
 }

@@ -3,13 +3,14 @@ import { evaluationsApi, trainingApi } from '../../api'
 import { useAuth } from '../../store/authContextValue'
 import {
     Award, AlertTriangle,
-    ThumbsUp, ThumbsDown, Plus, X, ChevronRight, PenLine,
+    ThumbsUp, ThumbsDown, Plus, ChevronRight, PenLine,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiErrorMessage } from '../../api/client'
 import type { User, ExamSession, Exam, Training } from '../../types'
 import { hasAnyRole } from '../../utils/roles'
+import Modal from '../../components/ui/Modal'
 
 const SESSION_STATUS_LABELS: Record<string, string> = {
     IN_PROGRESS: 'En cours',
@@ -356,109 +357,99 @@ export default function EvaluationsPage() {
 
             {/* ── Modal : Créer un examen ─────────────────────────────────────────── */}
             {showCreateExam && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
-                        <div className="flex items-center justify-between mb-5">
-                            <h3 className="text-lg font-bold text-gray-900">Créer un examen</h3>
-                            <button onClick={() => setShowCreateExam(false)} className="p-1 rounded-lg hover:bg-gray-100">
-                                <X size={18} className="text-gray-400" />
-                            </button>
+                <Modal
+                    titre="Créer un examen"
+                    onClose={() => setShowCreateExam(false)}
+                >
+                    <form onSubmit={handleCreateExam} className="space-y-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Titre *</label>
+                            <input
+                                type="text" required
+                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                                placeholder="Ex: QCM CNS/ATM — Niveau 1"
+                                value={examForm.title}
+                                onChange={e => setExamForm(f => ({ ...f, title: e.target.value }))}
+                            />
                         </div>
-                        <form onSubmit={handleCreateExam} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Titre *</label>
-                                <input
-                                    type="text" required
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
-                                    placeholder="Ex: QCM CNS/ATM — Niveau 1"
-                                    value={examForm.title}
-                                    onChange={e => setExamForm(f => ({ ...f, title: e.target.value }))}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Formation associée</label>
-                                <select
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
-                                    value={examForm.training}
-                                    onChange={e => setExamForm(f => ({ ...f, training: e.target.value }))}
-                                >
-                                    <option value="">— Aucune formation —</option>
-                                    {trainings.map((t: Training) => (
-                                        <option key={t.id} value={t.id}>{t.title}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Score minimal de réussite (%)</label>
-                                <input
-                                    type="number" min="0" max="100"
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
-                                    value={examForm.passing_score}
-                                    onChange={e => setExamForm(f => ({ ...f, passing_score: Number(e.target.value) }))}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                                <textarea
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm min-h-[80px] focus:outline-none focus:ring-2 focus:ring-asecna-500 resize-none"
-                                    placeholder="Description de l'examen..."
-                                    value={examForm.description}
-                                    onChange={e => setExamForm(f => ({ ...f, description: e.target.value }))}
-                                />
-                            </div>
-                            <div className="flex gap-3 justify-end pt-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setShowCreateExam(false)}
-                                    className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl"
-                                >
-                                    Annuler
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="px-4 py-2 text-sm font-medium text-white bg-asecna-600 hover:bg-asecna-700 rounded-xl transition-colors"
-                                >
-                                    Créer l'examen
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
-
-            {/* ── Modal : Rejeter ────────────────────────────────────────────────── */}
-            {rejectSessionId !== null && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
-                        <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-lg font-bold text-gray-900">Motif de rejet</h3>
-                            <button onClick={() => setRejectSessionId(null)} className="p-1 rounded-lg hover:bg-gray-100">
-                                <X size={18} className="text-gray-400" />
-                            </button>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Formation associée</label>
+                            <select
+                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                                value={examForm.training}
+                                onChange={e => setExamForm(f => ({ ...f, training: e.target.value }))}
+                            >
+                                <option value="">— Aucune formation —</option>
+                                {trainings.map((t: Training) => (
+                                    <option key={t.id} value={t.id}>{t.title}</option>
+                                ))}
+                            </select>
                         </div>
-                        <textarea
-                            className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-danger-500 min-h-[100px] resize-none"
-                            placeholder="Expliquer pourquoi la correction est rejetée..."
-                            value={rejectReason}
-                            onChange={e => setRejectReason(e.target.value)}
-                        />
-                        <div className="flex gap-3 mt-4 justify-end">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Score minimal de réussite (%)</label>
+                            <input
+                                type="number" min="0" max="100"
+                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                                value={examForm.passing_score}
+                                onChange={e => setExamForm(f => ({ ...f, passing_score: Number(e.target.value) }))}
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                            <textarea
+                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm min-h-[80px] focus:outline-none focus:ring-2 focus:ring-asecna-500 resize-none"
+                                placeholder="Description de l'examen..."
+                                value={examForm.description}
+                                onChange={e => setExamForm(f => ({ ...f, description: e.target.value }))}
+                            />
+                        </div>
+                        <div className="flex gap-3 justify-end pt-2">
                             <button
-                                onClick={() => setRejectSessionId(null)}
+                                type="button"
+                                onClick={() => setShowCreateExam(false)}
                                 className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl"
                             >
                                 Annuler
                             </button>
                             <button
-                                onClick={() => rejectSessionId && rejectMut.mutate({ id: rejectSessionId, reason: rejectReason })}
-                                disabled={!rejectReason.trim() || rejectMut.isPending}
-                                className="px-4 py-2 text-sm text-white bg-danger-600 hover:bg-danger-700 rounded-xl disabled:opacity-40"
+                                type="submit"
+                                className="px-4 py-2 text-sm font-medium text-white bg-asecna-600 hover:bg-asecna-700 rounded-xl transition-colors"
                             >
-                                Confirmer le rejet
+                                Créer l'examen
                             </button>
                         </div>
+                    </form>
+                </Modal>
+            )}
+
+            {/* ── Modal : Rejeter ────────────────────────────────────────────────── */}
+            {rejectSessionId !== null && (
+                <Modal
+                    titre="Motif de rejet"
+                    onClose={() => setRejectSessionId(null)}
+                >
+                    <textarea
+                        className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-danger-500 min-h-[100px] resize-none"
+                        placeholder="Expliquer pourquoi la correction est rejetée..."
+                        value={rejectReason}
+                        onChange={e => setRejectReason(e.target.value)}
+                    />
+                    <div className="flex gap-3 mt-4 justify-end">
+                        <button
+                            onClick={() => setRejectSessionId(null)}
+                            className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl"
+                        >
+                            Annuler
+                        </button>
+                        <button
+                            onClick={() => rejectSessionId && rejectMut.mutate({ id: rejectSessionId, reason: rejectReason })}
+                            disabled={!rejectReason.trim() || rejectMut.isPending}
+                            className="px-4 py-2 text-sm text-white bg-danger-600 hover:bg-danger-700 rounded-xl disabled:opacity-40"
+                        >
+                            Confirmer le rejet
+                        </button>
                     </div>
-                </div>
+                </Modal>
             )}
         </div>
     )

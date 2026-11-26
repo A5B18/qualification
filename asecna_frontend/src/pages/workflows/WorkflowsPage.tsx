@@ -18,13 +18,16 @@
 
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
     GitPullRequestArrow, FileText, BookOpen, Award, Lock,
     ChevronRight, Clock, CheckCircle2, XCircle, AlertTriangle,
 } from 'lucide-react'
 
 import { workflowsApi } from '../../api'
+import { apiErrorMessage } from '../../api/client'
+import Modal, { ModalActions } from '../../components/ui/Modal'
+import { useToast } from '../../components/ui/toastContext'
 import { useAuth } from '../../store/authContextValue'
 import {
     WorkflowStatusLabels, WorkflowStatusColors,
@@ -56,7 +59,13 @@ const MODULES: { key: string; label: string }[] = [
     { key: 'examsession', label: "Corrections d'examen" },
 ]
 
-function WorkflowRow({ entry }: { entry: ApprovalWorkflow }) {
+function WorkflowRow({ entry, decider, onApprove, onReject, enCours }: {
+    entry: ApprovalWorkflow
+    decider: boolean
+    onApprove: (entry: ApprovalWorkflow) => void
+    onReject: (entry: ApprovalWorkflow) => void
+    enCours: boolean
+}) {
     const Icon = MODULE_ICONS[entry.module ?? ''] ?? GitPullRequestArrow
     const status = entry.workflow_status as WorkflowStatus
     const target = entry.target
@@ -133,24 +142,66 @@ function WorkflowRow({ entry }: { entry: ApprovalWorkflow }) {
         </div>
     )
 
-    if (navigable) {
-        return (
-            <Link
-                to={target.route as string}
-                className="card py-4 block hover:bg-gray-50 transition-colors"
-                title="Ouvrir le module d'origine pour décider"
+    // La décision se prend ici, sur la ligne : le registre rassemble ce qui
+    // attend un arbitrage, et renvoyer l'approbateur vers chaque module pour
+    // cliquer lui faisait perdre cette vue d'ensemble. Les deux boutons de
+    // l'API (`/workflows/{id}/approve|reject`) existaient déjà côté serveur et
+    // n'étaient appelés par aucun écran.
+    const decidable = decider && status === 'SUBMITTED'
+
+    const actions = decidable && (
+        <div className="flex items-center gap-2 px-4 py-2 border-t border-gray-100 bg-gray-50/60">
+            <button
+                onClick={() => onApprove(entry)}
+                disabled={enCours}
+                className="text-xs flex items-center gap-1 px-2.5 py-1.5 bg-success-100 text-success-700 hover:bg-success-200 rounded-lg disabled:opacity-40"
             >
-                {body}
-            </Link>
-        )
-    }
-    return <div className="card py-4">{body}</div>
+                <CheckCircle2 size={12} aria-hidden="true" /> Approuver
+            </button>
+            <button
+                onClick={() => onReject(entry)}
+                disabled={enCours}
+                className="text-xs flex items-center gap-1 px-2.5 py-1.5 bg-danger-100 text-danger-700 hover:bg-danger-200 rounded-lg disabled:opacity-40"
+            >
+                <XCircle size={12} aria-hidden="true" /> Rejeter
+            </button>
+            {navigable && (
+                <Link
+                    to={target.route as string}
+                    className="text-xs ml-auto text-asecna-700 hover:underline"
+                >
+                    Ouvrir la pièce
+                </Link>
+            )}
+        </div>
+    )
+
+    return (
+        <div className="card p-0 overflow-hidden">
+            {navigable ? (
+                <Link
+                    to={target.route as string}
+                    className="block py-4 px-4 hover:bg-gray-50 transition-colors"
+                    title="Ouvrir la pièce soumise"
+                >
+                    {body}
+                </Link>
+            ) : (
+                <div className="py-4 px-4">{body}</div>
+            )}
+            {actions}
+        </div>
+    )
 }
 
 export default function WorkflowsPage() {
     const { user } = useAuth()
+    const qc = useQueryClient()
+    const { notify, notifyError } = useToast()
     const [statusFilter, setStatusFilter] = useState('SUBMITTED')
     const [moduleFilter, setModuleFilter] = useState('')
+    const [rejet, setRejet] = useState<ApprovalWorkflow | null>(null)
+    const [motif, setMotif] = useState('')
 
     const decider = canDecide(user)
 
@@ -161,6 +212,35 @@ export default function WorkflowsPage() {
             ...(moduleFilter ? { module: moduleFilter } : {}),
         }).then(r => r.data),
         placeholderData: (previous) => previous,
+    })
+
+    /** Le registre et la cloche de l'en-tête lisent la même source. */
+    const rafraichir = () => {
+        qc.invalidateQueries({ queryKey: ['workflows'] })
+        qc.invalidateQueries({ queryKey: ['workflows-pending-count'] })
+    }
+
+    const approuverMut = useMutation({
+        mutationFn: (entry: ApprovalWorkflow) => workflowsApi.approve(entry.id),
+        onSuccess: (_res, entry) => {
+            rafraichir()
+            notify(`${entry.module_label ?? 'Soumission'} approuvée`)
+        },
+        onError: (err) => notifyError(apiErrorMessage(err, "L'approbation a échoué.")),
+    })
+
+    const rejeterMut = useMutation({
+        // Le motif est obligatoire côté serveur : il part dans
+        // `approver_comment`, et c'est lui que l'auteur lira.
+        mutationFn: ({ entry, raison }: { entry: ApprovalWorkflow; raison: string }) =>
+            workflowsApi.reject(entry.id, { approver_comment: raison }),
+        onSuccess: (_res, { entry }) => {
+            rafraichir()
+            setRejet(null)
+            setMotif('')
+            notify(`${entry.module_label ?? 'Soumission'} rejetée`, 'info')
+        },
+        onError: (err) => notifyError(apiErrorMessage(err, 'Le rejet a échoué.')),
     })
 
     const entries = data?.results ?? []
@@ -236,10 +316,50 @@ export default function WorkflowsPage() {
                     </p>
                     <div className="space-y-2">
                         {entries.map(entry => (
-                            <WorkflowRow key={entry.id} entry={entry} />
+                            <WorkflowRow
+                                key={entry.id}
+                                entry={entry}
+                                decider={decider}
+                                onApprove={approuverMut.mutate}
+                                onReject={setRejet}
+                                enCours={approuverMut.isPending || rejeterMut.isPending}
+                            />
                         ))}
                     </div>
                 </>
+            )}
+
+            {/* Rejeter demande un motif : c'est lui que lira l'auteur de la
+                soumission, et le serveur le refuse vide. */}
+            {rejet && (
+                <Modal
+                    titre={`Rejeter : ${rejet.target?.label ?? `objet #${rejet.object_id}`}`}
+                    description={`${rejet.module_label ?? ''} · le motif est transmis à ${rejet.submitted_by_name ?? "l'auteur"}.`}
+                    onClose={() => { setRejet(null); setMotif('') }}
+                >
+                    <textarea
+                        value={motif}
+                        onChange={(e) => setMotif(e.target.value)}
+                        rows={3}
+                        placeholder="Motif du rejet (obligatoire)…"
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-danger-500"
+                    />
+                    <ModalActions>
+                        <button
+                            onClick={() => { setRejet(null); setMotif('') }}
+                            className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl"
+                        >
+                            Annuler
+                        </button>
+                        <button
+                            onClick={() => rejeterMut.mutate({ entry: rejet, raison: motif.trim() })}
+                            disabled={motif.trim().length === 0 || rejeterMut.isPending}
+                            className="px-4 py-2 text-sm text-white bg-danger-600 hover:bg-danger-700 rounded-xl disabled:opacity-40"
+                        >
+                            Confirmer le rejet
+                        </button>
+                    </ModalActions>
+                </Modal>
             )}
         </div>
     )

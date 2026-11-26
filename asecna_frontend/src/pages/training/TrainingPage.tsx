@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { trainingApi, agentsApi } from '../../api'
 import { useAuth } from '../../store/authContextValue'
 import {
+    Download, Paperclip,
     GraduationCap, BookOpen, Plus, X, Users,
     Clock, Target, BookCheck, FileText, Eye, EyeOff, Trash2,
 } from 'lucide-react'
@@ -9,6 +10,9 @@ import { useState } from 'react'
 import { apiErrorMessage } from '../../api/client'
 import type { User, Internship, Training, Course, Specialty } from '../../types'
 import { hasAnyRole, hasRole } from '../../utils/roles'
+import { useToast } from '../../components/ui/toastContext'
+import { telechargerFichier } from '../../utils/download'
+import Modal from '../../components/ui/Modal'
 
 const TYPE_LABELS: Record<string, string> = {
     QUALIFYING: 'Qualification', CONTINUING: 'Formation continue',
@@ -34,14 +38,17 @@ export default function TrainingPage() {
     const [activeTab, setActiveTab] = useState<'trainings' | 'courses' | 'internships'>('trainings')
     const [showCreateInternship, setShowCreateInternship] = useState(false)
     const [showCreateCourse, setShowCreateCourse] = useState(false)
-    const [flash, setFlash] = useState<{ text: string; ok: boolean } | null>(null)
     const [internForm, setInternForm] = useState({ agent: '', training: '', start_date: '', end_date: '' })
     const [courseForm, setCourseForm] = useState({ title: '', training: '', content: '', order: 0 })
+    const [support, setSupport] = useState<File | null>(null)
+    const [enTelechargement, setEnTelechargement] = useState<number | null>(null)
 
-    const notify = (text: string, ok = true) => {
-        setFlash({ text, ok })
-        setTimeout(() => setFlash(null), 4000)
-    }
+    // Les messages passent par la pile partagée (components/ui/Toast) :
+    // la confirmation reste visible même quand l'action part du bas de la
+    // page, là où l'ancien bandeau en tête de contenu était hors écran.
+    const { notify: pushToast } = useToast()
+    const notify = (text: string, ok = true) =>
+        pushToast(text, ok ? 'success' : 'error')
 
     const { data: specialtiesData } = useQuery({
         queryKey: ['specialties'],
@@ -78,20 +85,35 @@ export default function TrainingPage() {
 
     const refreshCourses = () => qc.invalidateQueries({ queryKey: ['courses'] })
 
+    const telechargerSupport = async (cours: Course) => {
+        setEnTelechargement(cours.id)
+        const erreur = await telechargerFichier(
+            () => trainingApi.downloadCourse(cours.id),
+            cours.file_name ?? `${cours.title}.pdf`,
+        )
+        setEnTelechargement(null)
+        if (erreur) notify(erreur, false)
+    }
+
     const handleCreateCourse = async (e: React.FormEvent) => {
         e.preventDefault()
         try {
             // `instructor` est imposé côté serveur (utilisateur connecté) et
             // `is_published` vaut false : un cours naît en brouillon.
-            await trainingApi.createCourse({
-                title: courseForm.title,
-                training: Number(courseForm.training),
-                content: courseForm.content,
-                order: Number(courseForm.order) || 0,
-            })
+            //
+            // Avec un support joint, la requête part en multipart : c'est la
+            // seule façon de transporter un fichier.
+            const corps = new FormData()
+            corps.append('title', courseForm.title)
+            corps.append('training', String(Number(courseForm.training)))
+            corps.append('content', courseForm.content)
+            corps.append('order', String(Number(courseForm.order) || 0))
+            if (support) corps.append('file', support)
+            await trainingApi.createCourse(corps)
             refreshCourses()
             setShowCreateCourse(false)
             setCourseForm({ title: '', training: '', content: '', order: 0 })
+            setSupport(null)
             notify('Cours créé — il reste en brouillon tant qu\'il n\'est pas publié.')
         } catch (err: unknown) {
             notify(apiErrorMessage(err, 'Création du cours impossible.'), false)
@@ -139,9 +161,9 @@ export default function TrainingPage() {
             qc.invalidateQueries({ queryKey: ['internships'] })
             setShowCreateInternship(false)
             setInternForm({ agent: '', training: '', start_date: '', end_date: '' })
-            notify('✅ Stage créé avec succès')
+            notify('Stage créé avec succès')
         } catch (err: unknown) {
-            notify(apiErrorMessage(err, '❌ Erreur'), false)
+            notify(apiErrorMessage(err, 'Erreur'), false)
         }
     }
 
@@ -164,11 +186,6 @@ export default function TrainingPage() {
                 )}
             </div>
 
-            {flash && (
-                <div className={`p-3 rounded-xl text-sm border ${flash.ok ? 'bg-success-50 border-success-200 text-success-800' : 'bg-danger-50 border-danger-200 text-danger-800'}`}>
-                    {flash.text}
-                </div>
-            )}
 
             {/* Spécialités */}
             {specialties.length > 0 && (
@@ -308,6 +325,22 @@ export default function TrainingPage() {
                                     className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500"
                                 />
                             </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-gray-600 mb-1">
+                                        Support à télécharger (facultatif)
+                                    </label>
+                                    <input
+                                        type="file"
+                                        accept=".pdf,.doc,.docx,.ppt,.pptx,.zip"
+                                        onChange={(e) => setSupport(e.target.files?.[0] ?? null)}
+                                        className="w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-sm file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"
+                                    />
+                                    {support && (
+                                        <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                                            <Paperclip size={11} aria-hidden="true" /> {support.name}
+                                        </p>
+                                    )}
+                                </div>
                             <button type="submit" className="px-4 py-2 rounded-xl text-sm font-medium bg-accent-600 text-white hover:bg-accent-700">
                                 Créer le cours
                             </button>
@@ -339,8 +372,23 @@ export default function TrainingPage() {
                                         </p>
                                         <p className="text-sm text-gray-600 line-clamp-2 whitespace-pre-wrap">{c.content}</p>
                                     </div>
-                                    {canManageCourses(user) && (
-                                        <div className="flex items-center gap-2 shrink-0">
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        {/* Le support déposé devient récupérable :
+                                            un cours « à télécharger » sans rien à
+                                            télécharger n'avait pas de sens. */}
+                                        {c.has_file && (
+                                            <button
+                                                onClick={() => telechargerSupport(c)}
+                                                disabled={enTelechargement === c.id}
+                                                title={c.file_name ?? 'Télécharger le support'}
+                                                className="text-xs flex items-center gap-1.5 px-3 py-1.5 bg-asecna-50 text-asecna-700 hover:bg-asecna-100 rounded-lg disabled:opacity-40"
+                                            >
+                                                <Download size={13} aria-hidden="true" />
+                                                {enTelechargement === c.id ? '…' : 'Support'}
+                                            </button>
+                                        )}
+                                        {canManageCourses(user) && (
+                                            <>
                                             <button
                                                 onClick={() => togglePublish(c)}
                                                 className={`text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors ${c.is_published
@@ -356,8 +404,9 @@ export default function TrainingPage() {
                                             >
                                                 <Trash2 size={15} />
                                             </button>
-                                        </div>
-                                    )}
+                                            </>
+                                        )}
+                                    </div>
                                 </div>
                             ))}
                         </div>
@@ -417,59 +466,54 @@ export default function TrainingPage() {
 
             {/* Modal : Inscrire à un stage */}
             {showCreateInternship && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
-                        <div className="flex items-center justify-between mb-5">
-                            <h3 className="text-lg font-bold text-gray-900">Inscrire un agent à un stage</h3>
-                            <button onClick={() => setShowCreateInternship(false)} className="p-1 hover:bg-gray-100 rounded-lg">
-                                <X size={18} className="text-gray-400" />
+                <Modal
+                    titre="Inscrire un agent à un stage"
+                    onClose={() => setShowCreateInternship(false)}
+                >
+                    <form onSubmit={handleCreateInternship} className="space-y-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Agent *</label>
+                            <select required value={internForm.agent} onChange={e => setInternForm(f => ({ ...f, agent: e.target.value }))}
+                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500">
+                                <option value="">— Choisir un agent —</option>
+                                {agents.map((a: User) => (
+                                    <option key={a.id} value={a.id}>{a.first_name} {a.last_name} ({a.matricule})</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Formation *</label>
+                            <select required value={internForm.training} onChange={e => setInternForm(f => ({ ...f, training: e.target.value }))}
+                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500">
+                                <option value="">— Choisir une formation —</option>
+                                {trainings.map((t: Training) => (
+                                    <option key={t.id} value={t.id}>{t.title}</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Début *</label>
+                                <input required type="date" value={internForm.start_date}
+                                    onChange={e => setInternForm(f => ({ ...f, start_date: e.target.value }))}
+                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500" />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Fin *</label>
+                                <input required type="date" value={internForm.end_date}
+                                    onChange={e => setInternForm(f => ({ ...f, end_date: e.target.value }))}
+                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500" />
+                            </div>
+                        </div>
+                        <div className="flex gap-3 justify-end pt-2">
+                            <button type="button" onClick={() => setShowCreateInternship(false)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
+                            <button type="submit"
+                                className="px-4 py-2 text-sm font-medium text-white bg-accent-600 hover:bg-accent-700 rounded-xl">
+                                Créer le stage
                             </button>
                         </div>
-                        <form onSubmit={handleCreateInternship} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Agent *</label>
-                                <select required value={internForm.agent} onChange={e => setInternForm(f => ({ ...f, agent: e.target.value }))}
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500">
-                                    <option value="">— Choisir un agent —</option>
-                                    {agents.map((a: User) => (
-                                        <option key={a.id} value={a.id}>{a.first_name} {a.last_name} ({a.matricule})</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Formation *</label>
-                                <select required value={internForm.training} onChange={e => setInternForm(f => ({ ...f, training: e.target.value }))}
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500">
-                                    <option value="">— Choisir une formation —</option>
-                                    {trainings.map((t: Training) => (
-                                        <option key={t.id} value={t.id}>{t.title}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Début *</label>
-                                    <input required type="date" value={internForm.start_date}
-                                        onChange={e => setInternForm(f => ({ ...f, start_date: e.target.value }))}
-                                        className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500" />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Fin *</label>
-                                    <input required type="date" value={internForm.end_date}
-                                        onChange={e => setInternForm(f => ({ ...f, end_date: e.target.value }))}
-                                        className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500" />
-                                </div>
-                            </div>
-                            <div className="flex gap-3 justify-end pt-2">
-                                <button type="button" onClick={() => setShowCreateInternship(false)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
-                                <button type="submit"
-                                    className="px-4 py-2 text-sm font-medium text-white bg-accent-600 hover:bg-accent-700 rounded-xl">
-                                    Créer le stage
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
+                    </form>
+                </Modal>
             )}
         </div>
     )

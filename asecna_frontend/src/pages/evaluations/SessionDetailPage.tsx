@@ -32,6 +32,7 @@ import {
 } from '../../types'
 import { formatDate } from '../../utils/dates'
 import { hasRole } from '../../utils/roles'
+import { useToast } from '../../components/ui/toastContext'
 
 // ─── Habilitations ────────────────────────────────────────────────────────────
 
@@ -281,14 +282,15 @@ export default function SessionDetailPage() {
     const qc = useQueryClient()
     const { user } = useAuth()
 
-    const [flash, setFlash] = useState<{ text: string; ok: boolean } | null>(null)
     const [rejectOpen, setRejectOpen] = useState(false)
     const [rejectReason, setRejectReason] = useState('')
 
-    const notify = (text: string, ok = true) => {
-        setFlash({ text, ok })
-        setTimeout(() => setFlash(null), 5000)
-    }
+    // Les messages passent par la pile partagée (components/ui/Toast) :
+    // la confirmation reste visible même quand l'action part du bas de la
+    // page, là où l'ancien bandeau en tête de contenu était hors écran.
+    const { notify: pushToast } = useToast()
+    const notify = (text: string, ok = true) =>
+        pushToast(text, ok ? 'success' : 'error')
 
     const { data: session, isLoading: loadingSession, isError } = useQuery<ExamSession>({
         queryKey: ['session', sessionId],
@@ -410,11 +412,6 @@ export default function SessionDetailPage() {
                 </span>
             </div>
 
-            {flash && (
-                <div className={`rounded-lg px-4 py-3 text-sm ${flash.ok ? 'bg-success-50 text-success-800 border border-success-200' : 'bg-danger-50 text-danger-800 border border-danger-200'}`}>
-                    {flash.text}
-                </div>
-            )}
 
             {status === 'REJECTED' && session.rejection_reason && (
                 <div className="rounded-lg px-4 py-3 bg-danger-50 border border-danger-200 text-sm text-danger-800">
