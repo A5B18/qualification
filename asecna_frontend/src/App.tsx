@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './store/AuthContext'
 import { ToastProvider } from './components/ui/Toast'
+import { ThemeProvider } from './store/ThemeProvider'
 import { useAuth } from './store/authContextValue'
 import Layout from './components/Layout'
 import LoginPage from './pages/auth/LoginPage'
@@ -96,13 +97,15 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      {/* La pile de messages est posée au-dessus des routes : une confirmation
-          s'affiche au même endroit quel que soit l'écran et quel que soit le
-          défilement (cf. components/ui/Toast). */}
-      <ToastProvider>
-        <AppRoutes />
-      </ToastProvider>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        {/* La pile de messages est posée au-dessus des routes : une confirmation
+            s'affiche au même endroit quel que soit l'écran et quel que soit le
+            défilement (cf. components/ui/Toast). */}
+        <ToastProvider>
+          <AppRoutes />
+        </ToastProvider>
+      </AuthProvider>
+    </ThemeProvider>
   )
 }

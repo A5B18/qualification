@@ -80,28 +80,44 @@ src/
 
 ---
 
-## 🎨 Thème — anatomie d'un tableau de bord d'administration
+## 🎨 Thème — TailAdmin React 2.5.1
 
-Le thème visuel reprend l'**anatomie** d'AdminLTE : barre latérale sombre avec
-marque et panneau utilisateur, en-tête de contenu avec fil d'Ariane, encadrés
-de statistique, cartes à en-tête et outils, boutons à variantes nommées.
+Le langage visuel est **adapté de [TailAdmin React](https://tailadmin.com)
+2.5.1** (MIT) : surfaces `rounded-2xl` bordées et **sans ombre** — l'ombre est
+réservée aux calques flottants —, police **Outfit**, échelle d'ombres
+`--shadow-theme-*`, barre latérale claire, **mode sombre à bascule**, et la
+carte de métrique en tuile d'icône + valeur + écart.
 
-AdminLTE lui-même n'est pas installé, et c'est délibéré : c'est une surcouche
-de **Bootstrap 5**, alors que le projet tourne sur **Tailwind 4**. L'ajouter
-imposerait de réécrire le balisage de chaque page, d'abandonner la palette
-définie dans `@theme`, et de faire cohabiter deux systèmes dont les classes
-portent les mêmes noms (`.card`, `.btn`, `.badge` existent dans les deux).
-Ce qu'AdminLTE apporte vraiment n'est pas son CSS, c'est cette anatomie — et
-c'est elle qui est posée, sur la pile du projet.
+Ce qui est repris est le **dessin**, réimplémenté dans la couche de thème de
+`src/index.css`. Aucun fichier source de TailAdmin n'est dans ce dépôt, et
+**aucune de ses 25 dépendances d'exécution** n'a été ajoutée (apexcharts,
+fullcalendar, leaflet, maplibre, swiper, react-dnd, i18next, prismjs…) : le
+projet trace ses graphiques avec Recharts, qu'il utilisait déjà. La notice de
+licence est dans [`NOTICE.md`](NOTICE.md).
 
-Tout vit dans le bloc `THÈME` de **`src/index.css`** : variables de surface,
-de barre latérale, de rayon, d'ombre et d'anneau de focus, puis les
-composants.
+Deux écarts assumés par rapport au template :
+
+| Écart | Pourquoi |
+|---|---|
+| La teinte de marque reste le **sarcelle ASECNA**, pas l'indigo `#465FFF` | On ne repeint pas l'identité d'une agence parce qu'un template est livré en bleu. Les contrastes sont vérifiés AA. Pour basculer : redéfinir les cinq jetons `--brand-*` de `src/index.css` |
+| **L'impression reste claire** quel que soit le mode | Un carnet ARCEP sorti sur fond noir serait illisible photocopié. Le bloc `@media print` rétablit les jetons clairs |
+
+### Mode sombre
+
+Mécanisme de TailAdmin : une classe `.dark` sur `<html>`, et les utilitaires
+`dark:` branchés dessus par `@custom-variant dark`. Le choix de l'utilisateur
+l'emporte et se mémorise ; à défaut, on suit la préférence du système.
+
+```tsx
+const { theme, toggleTheme } = useTheme()   // store/themeContextValue
+```
+
+### Les classes du thème
 
 | Classe | Rôle |
 |---|---|
-| `.card`, `.card-header`, `.card-title`, `.card-tools`, `.card-body`, `.card-flush` | Cartes, avec en-tête et outils à droite |
-| `.small-box`, `.small-box-value`, `.small-box-label` | Encadré de statistique, teinté par `--small-box-tint` |
+| `.card`, `.card-header`, `.card-title`, `.card-tools`, `.card-body`, `.card-flush` | Cartes `rounded-2xl` bordées, sans ombre |
+| `.small-box`, `.small-box-tile`, `.small-box-foot`, `.small-box-value`, `.small-box-label` | Carte de métrique, tuile d'icône teintée par `--small-box-tint` |
 | `.content-header`, `.content-title`, `.content-subtitle`, `.breadcrumb` | En-tête de page et fil d'Ariane |
 | `.btn` + `.btn-primary\|secondary\|success\|danger\|info\|warning\|ghost\|soft-*` | Boutons, avec `.btn-sm`, `.btn-lg`, `.btn-block`, `.btn-icon` |
 | `.table-admin`, `tr.is-linked` | Tableaux, et ligne qui mène quelque part |

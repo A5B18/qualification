@@ -80,14 +80,21 @@ export default function PageHeader({
 }
 
 /**
- * Encadré de statistique.
+ * Carte de métrique — anatomie de TailAdmin.
  *
- * Donne au chiffre une teinte et, quand une destination existe, rend
- * **toute la surface** cliquable : les cartes du tableau de bord affichaient
- * « 3 décisions en attente » sans qu'on puisse cliquer dessus pour les voir.
+ * Une tuile d'icône carrée en haut, puis le libellé et la valeur en bas à
+ * gauche, l'indication d'écart alignée à droite. C'est le dessin de
+ * `metric-card.tsx` de TailAdmin React 2.5.1, et non le gros chiffre centré
+ * des tableaux de bord de la génération précédente : la tuile donne un point
+ * d'accroche à l'œil, et le pied laisse la place à l'information qui qualifie
+ * le chiffre.
+ *
+ * Quand une destination existe, **toute la surface** est cliquable : les
+ * cartes du tableau de bord affichaient « 3 décisions en attente » sans qu'on
+ * puisse cliquer dessus pour les voir.
  */
 export function StatBox({
-    valeur, libelle, icone: Icone, teinte = 'asecna', to, onClick, titre,
+    valeur, libelle, icone: Icone, teinte = 'asecna', to, onClick, titre, ecart,
 }: {
     valeur: ReactNode
     libelle: string
@@ -97,14 +104,25 @@ export function StatBox({
     to?: string
     onClick?: () => void
     titre?: string
+    /** Pastille de droite : une variation, un reste à traiter, un seuil. */
+    ecart?: ReactNode
 }) {
-    const style = { '--small-box-tint': `var(--color-${teinte}-500)` } as React.CSSProperties
+    const style = { '--small-box-tint': `var(--color-${teinte}-600)` } as React.CSSProperties
 
     const contenu = (
         <>
-            <div className="small-box-value">{valeur}</div>
-            <div className="small-box-label">{libelle}</div>
-            {Icone && <Icone size={44} className="small-box-icon" aria-hidden="true" />}
+            {Icone && (
+                <span className="small-box-tile">
+                    <Icone size={22} aria-hidden="true" />
+                </span>
+            )}
+            <div className="small-box-foot">
+                <div className="min-w-0">
+                    <span className="small-box-label">{libelle}</span>
+                    <p className="small-box-value">{valeur}</p>
+                </div>
+                {ecart}
+            </div>
         </>
     )
 
@@ -128,8 +146,8 @@ export function StatBox({
             </button>
         )
     }
-    // Sans destination, l'encadré n'imite pas un bouton : pas de survol, pas
+    // Sans destination, la carte n'imite pas un bouton : pas de survol, pas
     // de curseur en main. Un élément qui réagit sans rien faire est pire
-    // qu'un élément inerte.
+    // qu'un élément franchement inerte.
     return <div className="small-box" style={style}>{contenu}</div>
 }

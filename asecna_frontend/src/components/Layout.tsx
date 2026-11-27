@@ -4,7 +4,7 @@ import {
     LayoutDashboard, Users, ClipboardList, BookOpen,
     BookMarked, GraduationCap, FileText, Building2,
     LogOut, Award, Menu, X, ShieldCheck,
-    Bell, ShieldAlert, UserCog, UserCircle, GitPullRequestArrow,
+    Bell, Moon, Sun, ShieldAlert, UserCog, UserCircle, GitPullRequestArrow,
     type LucideIcon,
 } from 'lucide-react'
 import { useState, useRef } from 'react'
@@ -13,6 +13,7 @@ import { authApi, workflowsApi } from '../api'
 import { apiErrorMessage } from '../api/client'
 import { detectRole, hasAnyRole } from '../utils/roles'
 import { useToast } from './ui/toastContext'
+import { useTheme } from '../store/themeContextValue'
 
 // ─── Définition des menus par rôle ──────────────────────────────────────────
 
@@ -178,6 +179,31 @@ function DecisionsEnAttente() {
     )
 }
 
+/**
+ * Bascule clair / sombre.
+ *
+ * Le mode sombre est la signature de TailAdmin, et l'application n'en avait
+ * aucun. Le libellé dit ce que le bouton va faire, pas l'état courant : un
+ * bouton annonce son action.
+ */
+function BasculeTheme() {
+    const { theme, toggleTheme } = useTheme()
+    const versSombre = theme === 'light'
+
+    return (
+        <button
+            onClick={toggleTheme}
+            title={versSombre ? 'Passer en mode sombre' : 'Passer en mode clair'}
+            aria-label={versSombre ? 'Passer en mode sombre' : 'Passer en mode clair'}
+            className="w-9 h-9 flex items-center justify-center rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 dark:hover:text-gray-100 dark:hover:bg-white/5 transition-colors"
+        >
+            {versSombre
+                ? <Moon size={18} aria-hidden="true" />
+                : <Sun size={18} aria-hidden="true" />}
+        </button>
+    )
+}
+
 export default function Layout() {
     const { user, logout, updateUser } = useAuth()
     const navigate = useNavigate()
@@ -242,8 +268,8 @@ export default function Layout() {
                                 <span className="text-white font-bold text-sm">A</span>
                             </div>
                             <div className="min-w-0">
-                                <div className="font-bold text-sm text-white tracking-wide">ASECNA</div>
-                                <div className="text-[11px] text-white/45 truncate">
+                                <div className="font-bold text-sm text-gray-900 dark:text-white tracking-wide">ASECNA</div>
+                                <div className="text-[11px] text-gray-400 truncate">
                                     Gestion du parcours des agents
                                 </div>
                             </div>
@@ -287,9 +313,9 @@ export default function Layout() {
                 </nav>
 
                 {/* Profil + déconnexion */}
-                <div className="sidebar-user border-t border-white/5 p-3">
+                <div className="sidebar-user p-3">
                     {sidebarOpen && user && (
-                        <div className="flex items-center gap-3 px-2 py-2 mb-1 rounded-lg bg-white/5">
+                        <div className="flex items-center gap-3 px-2 py-2 mb-1 rounded-lg bg-gray-50 dark:bg-white/5">
                             <button
                                 onClick={() => fileInputRef.current?.click()}
                                 disabled={isUploading}
@@ -302,7 +328,7 @@ export default function Layout() {
                                 }
                             </button>
                             <div className="min-w-0">
-                                <div className="text-xs font-semibold text-white truncate leading-tight">
+                                <div className="text-xs font-semibold text-gray-900 dark:text-white truncate leading-tight">
                                     {user.first_name} {user.last_name}
                                 </div>
                                 <div className="text-xs text-gray-400 truncate">{ROLE_LABELS[role]}</div>
@@ -311,7 +337,7 @@ export default function Layout() {
                     )}
                     <button
                         onClick={handleLogout}
-                        className="flex items-center gap-3 px-3 py-2 text-gray-500 hover:text-danger-400 hover:bg-danger-950/30 rounded-lg w-full text-sm transition-colors"
+                        className="flex items-center gap-3 px-3 py-2 text-gray-500 hover:text-danger-600 hover:bg-danger-50 dark:hover:text-danger-400 dark:hover:bg-danger-950/30 rounded-lg w-full text-sm transition-colors"
                         title="Déconnexion"
                     >
                         <LogOut size={16} className="flex-shrink-0" />
@@ -357,6 +383,7 @@ export default function Layout() {
                         notifications inexistantes. Elle compte désormais ce qui
                         attend réellement une décision de l'utilisateur et mène au
                         registre ; sans décision à prendre, pas de pastille. */}
+                    <BasculeTheme />
                     <DecisionsEnAttente />
 
                     {/* Avatar utilisateur */}
