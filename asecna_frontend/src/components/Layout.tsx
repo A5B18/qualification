@@ -1,4 +1,4 @@
-import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../store/authContextValue'
 import {
     LayoutDashboard, Users, ClipboardList, BookOpen,
@@ -6,12 +6,15 @@ import {
     LogOut, Award, Menu, X, ShieldCheck,
     Bell, Moon, Sun, ShieldAlert, UserCog, UserCircle, GitPullRequestArrow,
     type LucideIcon,
+    ChevronDown, ImagePlus, Search,
 } from 'lucide-react'
-import { useState, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { authApi, workflowsApi } from '../api'
 import { apiErrorMessage } from '../api/client'
 import { detectRole, hasAnyRole } from '../utils/roles'
+import type { ApprovalWorkflow } from '../types'
+import Dropdown, { DropdownHeader, DropdownItem, DropdownSeparator } from './ui/Dropdown'
 import { useToast } from './ui/toastContext'
 import { useTheme } from '../store/themeContextValue'
 
@@ -135,19 +138,23 @@ const ROLE_COLORS: Record<string, string> = {
 // ─── Composant Layout ────────────────────────────────────────────────────────
 
 /**
- * Cloche des décisions en attente.
+ * Déroulant des décisions en attente.
  *
- * `GET /workflows/pending/` est réservé aux décideurs : on ne l'interroge donc
- * que pour eux, sinon chaque agent recevrait un 403 à chaque chargement de
- * page. Pour les autres, la cloche reste muette plutôt qu'absente — la barre
- * garde la même disposition d'un rôle à l'autre.
+ * Cette cloche n'était qu'un décor : aucun gestionnaire, et une pastille
+ * rouge allumée en permanence qui annonçait des notifications inexistantes.
+ * Elle liste désormais ce qui attend réellement une décision — le déroulant
+ * de notifications de TailAdmin, avec de vraies lignes du registre.
+ *
+ * `GET /workflows/pending/` est réservé aux décideurs : on ne l'interroge
+ * donc que pour eux, sinon chaque agent recevrait un 403 à chaque chargement
+ * de page. Pour les autres, la cloche reste muette plutôt qu'absente — la
+ * barre garde la même disposition d'un rôle à l'autre.
  */
 function DecisionsEnAttente() {
     const { user } = useAuth()
-    const navigate = useNavigate()
     const peutDecider = hasAnyRole(user, 'APPROVER', 'UNIT_CHIEF')
 
-    const { data } = useQuery({
+    const { data } = useQuery<{ count: number; results: ApprovalWorkflow[] }>({
         queryKey: ['workflows-pending-count'],
         queryFn: () => workflowsApi.pending().then(r => r.data),
         enabled: peutDecider,
@@ -157,25 +164,84 @@ function DecisionsEnAttente() {
     })
 
     const count = peutDecider ? (data?.count ?? 0) : 0
+    const lignes = (data?.results ?? []).slice(0, 5)
     const libelle = count === 0
         ? 'Aucune décision en attente'
         : `${count} décision${count > 1 ? 's' : ''} en attente`
 
+    const classeCloche = 'w-11 h-11 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-800 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors relative'
+
+    // Sans habilitation à décider, la cloche ne s'ouvre pas : un menu vide
+    // vaut moins qu'un bouton franchement inerte, qui dit pourquoi.
+    if (!peutDecider) {
+        return (
+            <button
+                type="button"
+                disabled
+                title="Les décisions sont réservées aux chefs d'unité et aux approbateurs."
+                aria-label="Décisions en attente"
+                className={`${classeCloche} disabled:cursor-default disabled:opacity-60`}
+            >
+                <Bell size={18} aria-hidden="true" />
+            </button>
+        )
+    }
+
     return (
-        <button
-            onClick={() => navigate('/workflows')}
-            disabled={!peutDecider}
-            title={libelle}
-            aria-label={libelle}
-            className="w-9 h-9 flex items-center justify-center rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors relative disabled:hover:bg-transparent disabled:hover:text-gray-400 disabled:cursor-default"
+        <Dropdown
+            libelle={libelle}
+            largeur="lg"
+            classeDeclencheur={classeCloche}
+            declencheur={
+                <>
+                    <Bell size={18} aria-hidden="true" />
+                    {count > 0 && (
+                        <span className="absolute -top-1 -right-1 min-w-[1.15rem] h-[1.15rem] px-1 flex items-center justify-center rounded-full bg-danger-600 text-white text-[10px] font-semibold">
+                            {count > 9 ? '9+' : count}
+                        </span>
+                    )}
+                </>
+            }
         >
-            <Bell size={18} aria-hidden="true" />
-            {count > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[1.1rem] h-[1.1rem] px-1 flex items-center justify-center rounded-full bg-danger-600 text-white text-[10px] font-semibold">
-                    {count > 9 ? '9+' : count}
-                </span>
+            <DropdownHeader>{libelle}</DropdownHeader>
+
+            {lignes.length === 0 ? (
+                <p className="px-4 py-5 text-sm text-gray-400">
+                    Rien n'attend votre décision.
+                </p>
+            ) : (
+                lignes.map(entree => (
+                    <DropdownItem
+                        key={entree.id}
+                        to={entree.target?.route && !entree.target.deleted
+                            ? entree.target.route
+                            : '/workflows'}
+                    >
+                        <GitPullRequestArrow size={16} className="mt-0.5 shrink-0 text-gray-400" aria-hidden="true" />
+                        <span className="min-w-0">
+                            <span className="block truncate">
+                                {entree.target?.label ?? `Objet #${entree.object_id}`}
+                            </span>
+                            <span className="block text-xs text-gray-400">
+                                {entree.module_label ?? 'Soumission'}
+                                {entree.submitted_by_name && ` · ${entree.submitted_by_name}`}
+                            </span>
+                        </span>
+                    </DropdownItem>
+                ))
             )}
-        </button>
+
+            {count > lignes.length && (
+                <>
+                    <DropdownSeparator />
+                    <DropdownItem to="/workflows">
+                        <span className="text-asecna-700 dark:text-asecna-400 font-medium">
+                            Voir les {count} décisions du registre
+                        </span>
+                    </DropdownItem>
+                </>
+            )}
+        </Dropdown>
     )
 }
 
@@ -204,10 +270,104 @@ function BasculeTheme() {
     )
 }
 
+/**
+ * Recherche d'écrans — le champ de l'en-tête TailAdmin, rendu utile.
+ *
+ * Chez TailAdmin, ce champ est décoratif : il ne cherche rien. Un contrôle
+ * qui ne fait rien est précisément ce que ce projet vient de corriger
+ * partout, donc celui-ci navigue réellement — il filtre les écrans du menu
+ * de l'utilisateur et s'y rend.
+ *
+ * `Ctrl+K` (ou `⌘K`) y pose le focus, comme dans le template.
+ */
+function RechercheEcrans({ items }: { items: NavItem[] }) {
+    const navigate = useNavigate()
+    const champ = useRef<HTMLInputElement>(null)
+    const [terme, setTerme] = useState('')
+    const [ouvert, setOuvert] = useState(false)
+
+    useEffect(() => {
+        const surTouche = (e: KeyboardEvent) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault()
+                champ.current?.focus()
+            }
+        }
+        document.addEventListener('keydown', surTouche)
+        return () => document.removeEventListener('keydown', surTouche)
+    }, [])
+
+    const normaliser = (texte: string) =>
+        texte.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+
+    const resultats = terme.trim()
+        ? items.filter(item => normaliser(item.label).includes(normaliser(terme))).slice(0, 6)
+        : []
+
+    const aller = (to: string) => {
+        navigate(to)
+        setTerme('')
+        setOuvert(false)
+        champ.current?.blur()
+    }
+
+    return (
+        <div className="relative hidden sm:block flex-1 max-w-md">
+            <Search
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                aria-hidden="true"
+            />
+            <input
+                ref={champ}
+                type="search"
+                value={terme}
+                onChange={(e) => { setTerme(e.target.value); setOuvert(true) }}
+                onFocus={() => setOuvert(true)}
+                onBlur={() => window.setTimeout(() => setOuvert(false), 120)}
+                onKeyDown={(e) => {
+                    if (e.key === 'Escape') { setTerme(''); champ.current?.blur() }
+                    if (e.key === 'Enter' && resultats[0]) aller(resultats[0].to)
+                }}
+                placeholder="Rechercher un écran…"
+                aria-label="Rechercher un écran"
+                className="w-full pl-9 pr-14 py-2.5 text-sm rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none"
+            />
+            <kbd
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-gray-400 border border-gray-200 dark:border-gray-700 rounded px-1.5 py-0.5 pointer-events-none"
+                aria-hidden="true"
+            >
+                Ctrl K
+            </kbd>
+
+            {ouvert && terme.trim() !== '' && (
+                <div className="absolute left-0 right-0 mt-2 rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-theme-lg overflow-hidden z-50">
+                    {resultats.length === 0 ? (
+                        <p className="px-4 py-3 text-sm text-gray-400">
+                            Aucun écran ne correspond à « {terme} ».
+                        </p>
+                    ) : (
+                        resultats.map(({ to, label, icon: Icon }) => (
+                            <button
+                                key={to}
+                                type="button"
+                                onMouseDown={() => aller(to)}
+                                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5"
+                            >
+                                <Icon size={15} className="text-gray-400 shrink-0" aria-hidden="true" />
+                                {label}
+                            </button>
+                        ))
+                    )}
+                </div>
+            )}
+        </div>
+    )
+}
+
 export default function Layout() {
     const { user, logout, updateUser } = useAuth()
     const navigate = useNavigate()
-    const location = useLocation()
     const [sidebarOpen, setSidebarOpen] = useState(true)
     const fileInputRef = useRef<HTMLInputElement>(null)
     const [isUploading, setIsUploading] = useState(false)
@@ -245,14 +405,10 @@ export default function Layout() {
         navigate('/login')
     }
 
-    // Trouver le label de la page actuelle
-    const currentPage = navItems.find(item => item.to === location.pathname)
-        ?? navItems.find(item => item.to !== '/' && location.pathname.startsWith(item.to + '/'))
-
     const initials = user ? `${user.first_name?.[0] ?? ''}${user.last_name?.[0] ?? ''}`.toUpperCase() : 'U'
 
     return (
-        <div className="flex h-screen bg-gray-50 overflow-hidden">
+        <div className="flex h-screen overflow-hidden" style={{ background: 'var(--page)' }}>
             {/* ── Sidebar ──────────────────────────────────────────────── */}
             {/* Barre latérale : les classes viennent du thème (`sidebar`,
                 `sidebar-brand`, `nav-link`), pas d'utilitaires recopiés ici —
@@ -313,37 +469,12 @@ export default function Layout() {
                 </nav>
 
                 {/* Profil + déconnexion */}
-                <div className="sidebar-user p-3">
-                    {sidebarOpen && user && (
-                        <div className="flex items-center gap-3 px-2 py-2 mb-1 rounded-lg bg-gray-50 dark:bg-white/5">
-                            <button
-                                onClick={() => fileInputRef.current?.click()}
-                                disabled={isUploading}
-                                className="w-8 h-8 rounded-full bg-asecna-600 flex items-center justify-center text-white text-sm font-extrabold flex-shrink-0 overflow-hidden cursor-pointer hover:opacity-80 transition-opacity disabled:opacity-50 border-none outline-none"
-                                title="Changer la photo de profil"
-                            >
-                                {user?.photo
-                                    ? <img src={user.photo} alt="avatar" className="w-full h-full object-cover" />
-                                    : <span className="select-none">{initials}</span>
-                                }
-                            </button>
-                            <div className="min-w-0">
-                                <div className="text-xs font-semibold text-gray-900 dark:text-white truncate leading-tight">
-                                    {user.first_name} {user.last_name}
-                                </div>
-                                <div className="text-xs text-gray-400 truncate">{ROLE_LABELS[role]}</div>
-                            </div>
-                        </div>
-                    )}
-                    <button
-                        onClick={handleLogout}
-                        className="flex items-center gap-3 px-3 py-2 text-gray-500 hover:text-danger-600 hover:bg-danger-50 dark:hover:text-danger-400 dark:hover:bg-danger-950/30 rounded-lg w-full text-sm transition-colors"
-                        title="Déconnexion"
-                    >
-                        <LogOut size={16} className="flex-shrink-0" />
-                        {sidebarOpen && 'Déconnexion'}
-                    </button>
-                </div>
+                {/* Le pied de la barre latérale portait l'identité, le
+                    changement de photo et la déconnexion. Les trois sont
+                    désormais dans le menu « Mon compte » de l'en-tête, qui
+                    reste atteignable même barre latérale repliée — là où ce
+                    pied ne montrait plus qu'une icône muette. TailAdmin place
+                    d'ailleurs le compte dans l'en-tête, pas dans la barre. */}
             </aside>
 
             {/* ── Zone principale ────────────────────────────────────── */}
@@ -352,80 +483,88 @@ export default function Layout() {
                 {/* Topbar professionnelle */}
                 {/* `app-header` / `app-main` : repères pour les règles d'impression
                     (cf. le bloc @media print de src/index.css). */}
-                <header className="app-header h-16 bg-white border-b border-gray-100 flex items-center px-6 gap-4 flex-shrink-0 shadow-sm">
-                    {/* Bouton toggle sidebar */}
+                {/*
+                  En-tête : l'anatomie de TailAdmin — bascule de la barre
+                  latérale, recherche, puis à droite le thème, les
+                  notifications et le menu utilisateur. L'identité et la
+                  déconnexion étaient auparavant affichées en permanence,
+                  sans menu.
+                */}
+                <header className="app-header sticky top-0 z-40 h-16 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex items-center px-4 sm:px-6 gap-3 flex-shrink-0">
                     <button
                         onClick={() => setSidebarOpen(!sidebarOpen)}
-                        className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+                        aria-label={sidebarOpen ? 'Replier le menu' : 'Déplier le menu'}
+                        aria-expanded={sidebarOpen}
+                        className="w-11 h-11 flex items-center justify-center rounded-lg border border-gray-200 dark:border-gray-800 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors shrink-0"
                     >
-                        {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
+                        {sidebarOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
                     </button>
 
-                    {/* Fil d'ariane */}
-                    <div className="flex items-center gap-2 text-sm">
-                        <span className="text-gray-400 hidden sm:block">ASECNA</span>
-                        <span className="text-gray-300 hidden sm:block">/</span>
-                        <span className="font-semibold text-gray-700">{currentPage?.label ?? 'Tableau de bord'}</span>
-                    </div>
+                    <RechercheEcrans items={navItems} />
 
-                    {/* Spacer */}
                     <div className="flex-1" />
 
-                    {/* Date */}
-                    <span className="text-xs text-gray-400 hidden md:block">
-                        {new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-                    </span>
-
-                    {/* Décisions en attente.
-
-                        Cette cloche n'était qu'un décor : aucun gestionnaire, et
-                        une pastille rouge allumée en permanence qui annonçait des
-                        notifications inexistantes. Elle compte désormais ce qui
-                        attend réellement une décision de l'utilisateur et mène au
-                        registre ; sans décision à prendre, pas de pastille. */}
                     <BasculeTheme />
                     <DecisionsEnAttente />
 
-                    {/* Avatar utilisateur */}
-                    <div className="flex items-center gap-2.5 pl-2 border-l border-gray-100">
-                        <input 
-                            type="file" 
-                            ref={fileInputRef} 
-                            onChange={handlePhotoUpload} 
-                            accept="image/*" 
-                            className="hidden" 
-                        />
-                        <button
-                            onClick={() => fileInputRef.current?.click()}
-                            disabled={isUploading}
-                            className="w-9 h-9 rounded-xl bg-asecna-600 flex items-center justify-center text-white text-base font-extrabold overflow-hidden cursor-pointer hover:opacity-80 transition-opacity disabled:opacity-50 border-none outline-none"
-                            title="Changer la photo de profil"
-                        >
-                            {user?.photo
-                                ? <img src={user.photo} alt="avatar" className="w-full h-full object-cover" />
-                                : <span className="select-none">{initials}</span>
-                            }
-                        </button>
-                        {user && (
-                            <div className="hidden lg:block leading-tight">
-                                <div className="text-sm font-semibold text-gray-800">{user.first_name} {user.last_name}</div>
-                                <div className="text-xs text-gray-400">{ROLE_LABELS[role]}</div>
-                            </div>
-                        )}
-                        {/* Accès à « Mon profil » : c'est le seul endroit d'où un
-                            agent peut changer son mot de passe. */}
-                        <NavLink
-                            to="/profile"
-                            title="Mon profil et mon mot de passe"
-                            className={({ isActive }) =>
-                                `p-2 rounded-lg transition-colors ${isActive
-                                    ? 'text-asecna-600 bg-asecna-50'
-                                    : 'text-gray-400 hover:text-gray-700 hover:bg-gray-100'}`
-                            }
-                        >
-                            <UserCircle size={18} />
-                        </NavLink>
-                    </div>
+                    {/* Menu utilisateur */}
+                    <input
+                        type="file"
+                        ref={fileInputRef}
+                        onChange={handlePhotoUpload}
+                        accept="image/*"
+                        className="hidden"
+                    />
+                    <Dropdown
+                        libelle="Mon compte"
+                        largeur="md"
+                        classeDeclencheur="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-xl hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+                        declencheur={
+                            <>
+                                <span className="w-9 h-9 rounded-full bg-asecna-600 flex items-center justify-center text-white text-sm font-bold overflow-hidden shrink-0">
+                                    {user?.photo
+                                        ? <img src={user.photo} alt="" className="w-full h-full object-cover" />
+                                        : <span className="select-none">{initials}</span>}
+                                </span>
+                                {user && (
+                                    <span className="hidden lg:block leading-tight text-left">
+                                        <span className="block text-sm font-medium text-gray-800 dark:text-gray-100">
+                                            {user.first_name} {user.last_name}
+                                        </span>
+                                        <span className="block text-xs text-gray-400">{ROLE_LABELS[role]}</span>
+                                    </span>
+                                )}
+                                <ChevronDown size={15} className="text-gray-400 hidden lg:block" aria-hidden="true" />
+                            </>
+                        }
+                    >
+                        <DropdownHeader>
+                            {user ? `${user.first_name} ${user.last_name}` : 'Mon compte'}
+                        </DropdownHeader>
+                        <DropdownItem to="/profile">
+                            <UserCircle size={16} className="mt-0.5 shrink-0 text-gray-400" aria-hidden="true" />
+                            <span>
+                                Mon profil
+                                <span className="block text-xs text-gray-400">
+                                    Coordonnées et mot de passe
+                                </span>
+                            </span>
+                        </DropdownItem>
+                        <DropdownItem onSelect={() => fileInputRef.current?.click()}>
+                            <ImagePlus size={16} className="mt-0.5 shrink-0 text-gray-400" aria-hidden="true" />
+                            <span>
+                                Changer ma photo
+                                {isUploading && (
+                                    <span className="block text-xs text-gray-400">Envoi en cours…</span>
+                                )}
+                            </span>
+                        </DropdownItem>
+                        <DropdownSeparator />
+                        <DropdownItem danger onSelect={handleLogout}>
+                            <LogOut size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                            Déconnexion
+                        </DropdownItem>
+                    </Dropdown>
                 </header>
 
                 {/* Contenu de la page */}
