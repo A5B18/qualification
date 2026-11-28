@@ -7,7 +7,7 @@ export default function NotFoundPage() {
         <div className="min-h-screen flex items-center justify-center p-6">
             <div className="card max-w-md text-center">
                 <Compass size={44} className="mx-auto mb-4 text-asecna-500" />
-                <h1 className="text-2xl font-bold text-gray-900">Page introuvable</h1>
+                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Page introuvable</h1>
                 <p className="text-gray-500 text-sm mt-2">
                     L'adresse demandée n'existe pas ou n'est plus accessible.
                 </p>

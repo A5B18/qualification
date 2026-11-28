@@ -97,11 +97,11 @@ export default function Modal({
                 aria-labelledby={titreId}
                 tabIndex={-1}
                 onClick={(e) => e.stopPropagation()}
-                className={`bg-white rounded-2xl shadow-2xl w-full ${TAILLES[taille]} max-h-[90vh] overflow-y-auto focus:outline-none`}
+                className={`bg-white rounded-2xl shadow-2xl w-full dark:bg-gray-900 ${TAILLES[taille]} max-h-[90vh] overflow-y-auto focus:outline-none`}
             >
                 <div className="flex items-start justify-between gap-4 p-6 pb-4">
                     <div>
-                        <h3 id={titreId} className="text-lg font-bold text-gray-900">
+                        <h3 id={titreId} className="text-lg font-bold text-gray-900 dark:text-white">
                             {titre}
                         </h3>
                         {description && (
@@ -112,7 +112,7 @@ export default function Modal({
                         onClick={onClose}
                         data-fermeture
                         aria-label="Fermer la fenêtre"
-                        className="p-1 rounded-lg text-gray-400 hover:bg-gray-100 shrink-0"
+                        className="p-1 rounded-lg text-gray-400 hover:bg-gray-100 shrink-0 dark:hover:bg-white/10"
                     >
                         <X size={18} aria-hidden="true" />
                     </button>

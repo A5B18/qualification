@@ -14,15 +14,17 @@ import { hasAnyRole } from '../../utils/roles'
 import { useToast } from '../../components/ui/toastContext'
 import { telechargerFichier } from '../../utils/download'
 import Modal from '../../components/ui/Modal'
+import PageHeader from '../../components/ui/PageHeader'
+import Button from '../../components/ui/Button'
 
 const STATUS_LABELS: Record<string, string> = {
     DRAFT: 'Brouillon', SUBMITTED: 'Soumis', APPROVED: 'Approuvé ✓', REJECTED: 'Rejeté',
 }
 const STATUS_COLORS: Record<string, string> = {
-    DRAFT: 'bg-gray-100 text-gray-600',
-    SUBMITTED: 'bg-info-100 text-info-700',
-    APPROVED: 'bg-success-100 text-success-700',
-    REJECTED: 'bg-danger-100 text-danger-700',
+    DRAFT: 'bg-gray-100 text-gray-600 dark:bg-white/5',
+    SUBMITTED: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400',
+    APPROVED: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
+    REJECTED: 'bg-danger-100 text-danger-700 dark:bg-danger-500/20 dark:text-danger-400',
 }
 const TYPE_LABELS: Record<string, string> = {
     ASSESSMENT: 'Bilan', INCIDENT: 'Incident', PROGRESS: 'Avancement', OTHER: 'Autre',
@@ -95,20 +97,17 @@ export default function ReportsPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="content-title">
-                        <FileText size={24} className="text-info-600" /> Rapports
-                    </h1>
-                    <p className="content-subtitle">{reportsData?.count ?? 0} rapports · {pending} en attente</p>
-                </div>
-                {canCreate(user) && (
-                    <button onClick={() => setShowCreate(true)}
-                        className="flex items-center gap-2 px-4 py-2 bg-info-600 hover:bg-info-700 text-white rounded-xl text-sm font-medium transition-colors">
-                        <Plus size={16} /> Nouveau rapport
-                    </button>
+            <PageHeader
+                titre="Rapports"
+                icone={FileText}
+                fil={[{ label: 'Rapports' }]}
+                sousTitre={`${reportsData?.count ?? 0} rapports · ${pending} en attente`}
+                actions={canCreate(user) && (
+                    <Button variant="info" icon={Plus} onClick={() => setShowCreate(true)}>
+                        Nouveau rapport
+                    </Button>
                 )}
-            </div>
+            />
 
 
             {/* KPIs */}
@@ -137,9 +136,9 @@ export default function ReportsPage() {
 
             {/* Alerte rapports soumis */}
             {pending > 0 && canApprove(user) && (
-                <div className="flex items-center gap-3 p-3 bg-info-50 border-l-4 border-info-500 rounded-xl text-sm">
+                <div className="flex items-center gap-3 p-3 bg-info-50 border-l-4 border-info-500 rounded-xl text-sm dark:bg-info-500/15">
                     <AlertTriangle size={16} className="text-info-600" />
-                    <span className="text-info-800 font-medium">{pending} rapport(s) en attente d'approbation</span>
+                    <span className="text-info-800 font-medium dark:text-info-400">{pending} rapport(s) en attente d'approbation</span>
                 </div>
             )}
 
@@ -153,38 +152,38 @@ export default function ReportsPage() {
                         <p>Aucun rapport{statusFilter !== 'ALL' ? ` avec le statut "${STATUS_LABELS[statusFilter]}"` : ''}</p>
                     </div>
                 ) : (
-                    <table className="w-full text-sm">
-                        <thead className="bg-gray-50 border-b border-gray-100">
+                    <table className="table-admin">
+                        <thead>
                             <tr>
                                 {['Titre', 'Type', 'Agent', 'Créé par', 'Date', 'Statut', 'Actions'].map(h => (
-                                    <th key={h} className="text-left px-5 py-3 text-gray-500 font-medium text-xs uppercase tracking-wide">{h}</th>
+                                    <th key={h}>{h}</th>
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-50">
+                        <tbody>
                             {reports.map((r: Report) => (
-                                <tr key={r.id} className="hover:bg-gray-50">
-                                    <td className="px-5 py-3.5 font-medium text-gray-900 max-w-[200px] truncate">{r.title}</td>
-                                    <td className="px-5 py-3.5 text-gray-500 text-xs">{TYPE_LABELS[r.report_type] ?? r.report_type}</td>
-                                    <td className="px-5 py-3.5">
+                                <tr key={r.id}>
+                                    <td className="font-medium max-w-[200px] truncate">{r.title}</td>
+                                    <td className="text-gray-500 dark:text-gray-400 text-xs">{TYPE_LABELS[r.report_type] ?? r.report_type}</td>
+                                    <td>
                                         <Link to={`/agents/${r.agent}`} className="text-info-600 font-mono text-xs hover:underline">
                                             {r.agent_detail?.matricule ?? `#${r.agent}`}
                                         </Link>
                                     </td>
-                                    <td className="px-5 py-3.5 text-gray-500 text-sm">
+                                    <td className="text-gray-500 dark:text-gray-400 text-sm">
                                         {r.created_by_detail
                                             ? `${r.created_by_detail.first_name} ${r.created_by_detail.last_name}`
                                             : `#${r.created_by}`}
                                     </td>
-                                    <td className="px-5 py-3.5 text-gray-400 text-xs">
+                                    <td className="text-gray-400 dark:text-gray-500 text-xs">
                                         {new Date(r.created_at).toLocaleDateString('fr-FR')}
                                     </td>
-                                    <td className="px-5 py-3.5">
+                                    <td>
                                         <span className={`badge text-xs ${STATUS_COLORS[r.report_status]}`}>
                                             {STATUS_LABELS[r.report_status]}
                                         </span>
                                     </td>
-                                    <td className="px-5 py-3.5">
+                                    <td>
                                         <div className="flex items-center gap-2">
                                             {/* La pièce jointe du rapport : le champ
                                                 existait en base sans aucune commande
@@ -194,7 +193,7 @@ export default function ReportsPage() {
                                                     onClick={() => telecharger(r)}
                                                     disabled={enTelechargement === r.id}
                                                     title={r.file_name ?? 'Télécharger la pièce jointe'}
-                                                    className="text-xs flex items-center gap-1 px-2 py-1 bg-asecna-50 text-asecna-700 hover:bg-asecna-100 rounded-lg disabled:opacity-40"
+                                                    className="btn btn-soft-asecna btn-sm"
                                                 >
                                                     <Download size={10} aria-hidden="true" />
                                                     {enTelechargement === r.id ? '…' : 'Pièce'}
@@ -202,18 +201,18 @@ export default function ReportsPage() {
                                             )}
                                             {r.report_status === 'DRAFT' && (
                                                 <button onClick={() => submitMut.mutate(r.id)}
-                                                    className="text-xs flex items-center gap-1 px-2 py-1 bg-info-100 text-info-700 hover:bg-info-200 rounded-lg">
+                                                    className="btn btn-soft-info btn-sm">
                                                     <Send size={10} /> Soumettre
                                                 </button>
                                             )}
                                             {r.report_status === 'SUBMITTED' && canApprove(user) && (
                                                 <>
                                                     <button onClick={() => approveMut.mutate(r.id)}
-                                                        className="text-xs flex items-center gap-1 px-2 py-1 bg-success-100 text-success-700 hover:bg-success-200 rounded-lg">
+                                                        className="btn btn-soft-success btn-sm">
                                                         <CheckCircle size={10} /> Approuver
                                                     </button>
                                                     <button onClick={() => { setRejectId(r.id); setRejectReason('') }}
-                                                        className="text-xs flex items-center gap-1 px-2 py-1 bg-danger-100 text-danger-700 hover:bg-danger-200 rounded-lg">
+                                                        className="btn btn-soft-danger btn-sm">
                                                         <XCircle size={10} /> Rejeter
                                                     </button>
                                                 </>
@@ -236,9 +235,9 @@ export default function ReportsPage() {
                 >
                     <form onSubmit={e => { e.preventDefault(); createMut.mutate(form) }} className="space-y-4">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Agent concerné *</label>
+                            <label className="form-label">Agent concerné *</label>
                             <select required value={form.agent} onChange={e => setForm(f => ({ ...f, agent: e.target.value }))}
-                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-info-500">
+                                className="form-control">
                                 <option value="">— Choisir un agent —</option>
                                 {agents.map((a: User) => (
                                     <option key={a.id} value={a.id}>{a.first_name} {a.last_name} ({a.matricule})</option>
@@ -246,35 +245,35 @@ export default function ReportsPage() {
                             </select>
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Type de rapport *</label>
+                            <label className="form-label">Type de rapport *</label>
                             <select value={form.report_type} onChange={e => setForm(f => ({ ...f, report_type: e.target.value }))}
-                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-info-500">
+                                className="form-control">
                                 {Object.entries(TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                             </select>
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Titre *</label>
+                            <label className="form-label">Titre *</label>
                             <input required type="text" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
                                 placeholder="Ex: Bilan périodique — T1 2024"
-                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-info-500" />
+                                className="form-control" />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Contenu</label>
+                            <label className="form-label">Contenu</label>
                             <textarea value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))}
                                 rows={4} placeholder="Corps du rapport..."
-                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-info-500" />
+                                className="form-control resize-none" />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Conclusion</label>
+                            <label className="form-label">Conclusion</label>
                             <textarea value={form.conclusion} onChange={e => setForm(f => ({ ...f, conclusion: e.target.value }))}
                                 rows={2} placeholder="Conclusion et recommandations..."
-                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-info-500" />
+                                className="form-control resize-none" />
                         </div>
                         <div className="flex gap-3 justify-end pt-2">
-                            <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
+                            <button type="button" onClick={() => setShowCreate(false)} className="btn btn-ghost">Annuler</button>
                             <button type="submit" disabled={createMut.isPending}
                                 title="Créer le rapport"
-                                className="px-4 py-2 text-sm font-medium text-white bg-info-600 hover:bg-info-700 rounded-xl disabled:opacity-50">
+                                className="btn btn-info">
                                 {createMut.isPending ? 'Création...' : 'Créer le rapport'}
                             </button>
                         </div>
@@ -290,15 +289,15 @@ export default function ReportsPage() {
                 >
                     <textarea value={rejectReason} onChange={e => setRejectReason(e.target.value)}
                         rows={4} placeholder="Expliquer pourquoi ce rapport est rejeté..."
-                        className="w-full border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-danger-500" />
+                        className="form-control resize-none" />
                     <div className="flex gap-3 mt-4 justify-end">
-                        <button onClick={() => setRejectId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
+                        <button onClick={() => setRejectId(null)} className="btn btn-ghost">Annuler</button>
                         <button disabled={!rejectReason.trim() || rejectMut.isPending}
                             title={rejectReason.trim()
                                 ? 'Confirmer le rejet'
                                 : 'Le motif du rejet est obligatoire : il est transmis au rédacteur.'}
                             onClick={() => rejectMut.mutate({ id: rejectId!, reason: rejectReason })}
-                            className="px-4 py-2 text-sm text-white bg-danger-600 hover:bg-danger-700 rounded-xl disabled:opacity-40">Confirmer</button>
+                            className="btn btn-danger">Confirmer</button>
                     </div>
                 </Modal>
             )}

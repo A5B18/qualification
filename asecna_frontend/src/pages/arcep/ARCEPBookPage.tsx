@@ -128,7 +128,7 @@ export default function ARCEPBookPage() {
                     <button
                         onClick={exporter}
                         disabled={exportEnCours}
-                        className="flex items-center gap-2 px-4 py-2 border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-xl text-sm font-medium disabled:opacity-40"
+                        className="btn btn-secondary"
                         title={exportEnCours
                             ? 'Export en cours…'
                             : "Relevé d'activités au format tableur"}

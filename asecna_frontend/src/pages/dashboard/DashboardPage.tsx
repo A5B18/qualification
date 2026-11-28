@@ -32,6 +32,7 @@ import type {
     Internship, Training, ApprovalWorkflow, AgentStatus,
 } from '../../types'
 import { detectRole, type RoleKey } from '../../utils/roles'
+import PageHeader from '../../components/ui/PageHeader'
 
 // ─── Utilitaires communs ──────────────────────────────────────────────────────
 
@@ -44,7 +45,7 @@ function StatCard({ icon: Icon, label, value, color, to }: {
                 <Icon size={22} className="text-white" />
             </div>
             <div>
-                <div className="text-2xl font-bold text-gray-900">{value}</div>
+                <div className="text-2xl font-bold text-gray-900 dark:text-white">{value}</div>
                 <div className="text-sm text-gray-500">{label}</div>
             </div>
             {to && <ChevronRight size={16} className="ml-auto text-gray-300" />}
@@ -53,15 +54,15 @@ function StatCard({ icon: Icon, label, value, color, to }: {
     return to ? <Link to={to}>{inner}</Link> : inner
 }
 
-function AlertBanner({ count, label, to, color = 'border-warning-400 bg-warning-50' }: {
+function AlertBanner({ count, label, to, color = 'border-warning-400 bg-warning-50 dark:bg-warning-500/15' }: {
     count: number; label: string; to: string; color?: string
 }) {
     if (count === 0) return null
     return (
         <Link to={to} className={`flex items-center gap-3 p-3 rounded-xl border-l-4 ${color} hover:opacity-80 transition-opacity`}>
             <AlertTriangle size={18} className="text-warning-600 flex-shrink-0" />
-            <span className="text-sm font-medium text-gray-800">
-                <span className="font-bold text-warning-700">{count}</span> {label}
+            <span className="text-sm font-medium text-gray-800 dark:text-gray-100">
+                <span className="font-bold text-warning-700 dark:text-warning-400">{count}</span> {label}
             </span>
             <ChevronRight size={14} className="ml-auto text-gray-400" />
         </Link>
@@ -73,7 +74,7 @@ function SectionCard({ title, icon: Icon, iconColor, children }: {
 }) {
     return (
         <div className="card">
-            <h2 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+            <h2 className="card-title mb-3">
                 <Icon size={18} className={iconColor} />
                 {title}
             </h2>
@@ -128,7 +129,7 @@ function AdminDashboard() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="card">
-                    <h2 className="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <h2 className="card-title text-base mb-4">
                         <TrendingUp size={17} className="text-asecna-600" /> Répartition par statut
                     </h2>
                     <ResponsiveContainer width="100%" height={210}>
@@ -143,7 +144,7 @@ function AdminDashboard() {
                     </ResponsiveContainer>
                 </div>
                 <div className="card">
-                    <h2 className="text-base font-semibold text-gray-900 mb-4">Activité en attente</h2>
+                    <h2 className="card-title text-base mb-4">Activité en attente</h2>
                     <div className="space-y-3">
                         {[
                             { label: 'Agents qualifiés', value: profiles.filter((a: User) => a.status === 'QUALIFIED').length, color: 'bg-success-500' },
@@ -154,9 +155,9 @@ function AdminDashboard() {
                             <div key={label} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
                                 <div className="flex items-center gap-3">
                                     <div className={`w-2.5 h-2.5 rounded-full ${color}`} />
-                                    <span className="text-sm text-gray-600">{label}</span>
+                                    <span className="text-sm text-gray-600 dark:text-gray-300">{label}</span>
                                 </div>
-                                <span className="font-bold text-gray-900">{value}</span>
+                                <span className="font-bold text-gray-900 dark:text-white">{value}</span>
                             </div>
                         ))}
                     </div>
@@ -197,9 +198,9 @@ function UnitChiefDashboard() {
                 <SectionCard title="Corrections à approuver" icon={Award} iconColor="text-accent-600">
                     <div className="space-y-2">
                         {toApproveEval.slice(0, 5).map((s: ExamSession) => (
-                            <div key={s.id} className="flex items-center justify-between p-3 rounded-lg bg-accent-50">
+                            <div key={s.id} className="flex items-center justify-between p-3 rounded-lg bg-accent-50 dark:bg-accent-500/15">
                                 <div>
-                                    <div className="text-sm font-medium text-gray-900">
+                                    <div className="text-sm font-medium text-gray-900 dark:text-white">
                                         {s.agent_detail?.first_name} {s.agent_detail?.last_name}
                                         <span className="text-xs text-gray-500 ml-2">({s.agent_detail?.matricule})</span>
                                     </div>
@@ -218,9 +219,9 @@ function UnitChiefDashboard() {
                         {inProbation.slice(0, 5).map((p: ProbationPeriod) => {
                             const daysLeft = daysUntil(p.end_date, now)
                             return (
-                                <div key={p.id} className="flex items-center justify-between p-3 rounded-lg bg-warning-50">
-                                    <div className="text-sm font-medium text-gray-900">{p.agent_detail?.matricule ?? `Agent #${p.agent}`}</div>
-                                    <span className={`text-xs font-semibold ${daysLeft < 14 ? 'text-danger-600' : 'text-warning-700'}`}>
+                                <div key={p.id} className="flex items-center justify-between p-3 rounded-lg bg-warning-50 dark:bg-warning-500/15">
+                                    <div className="text-sm font-medium text-gray-900 dark:text-white">{p.agent_detail?.matricule ?? `Agent #${p.agent}`}</div>
+                                    <span className={`text-xs font-semibold ${daysLeft < 14 ? 'text-danger-600' : 'text-warning-700 dark:text-warning-400'}`}>
                                         {daysLeft > 0 ? `${daysLeft}j restants` : 'Délai dépassé ⚠️'}
                                     </span>
                                 </div>
@@ -274,10 +275,10 @@ function ApproverDashboard() {
                             <Link
                                 key={wf.id}
                                 to={wf.target?.route ?? '/workflows'}
-                                className="flex items-center justify-between p-3 rounded-lg bg-warning-50 hover:bg-warning-100 transition-colors"
+                                className="flex items-center justify-between p-3 rounded-lg bg-warning-50 hover:bg-warning-100 transition-colors dark:bg-warning-500/15 dark:hover:bg-warning-500/25"
                             >
                                 <div className="min-w-0">
-                                    <div className="text-sm font-medium text-gray-900">
+                                    <div className="text-sm font-medium text-gray-900 dark:text-white">
                                         {wf.target?.label ?? `Objet #${wf.object_id}`}
                                     </div>
                                     <div className="text-xs text-gray-500 mt-0.5">
@@ -297,9 +298,9 @@ function ApproverDashboard() {
                 <SectionCard title="Rapports soumis — à approuver" icon={FileText} iconColor="text-info-600">
                     <div className="space-y-2">
                         {pendingReports.slice(0, 6).map((r: Report) => (
-                            <div key={r.id} className="flex items-center justify-between p-3 rounded-lg bg-info-50">
+                            <div key={r.id} className="flex items-center justify-between p-3 rounded-lg bg-info-50 dark:bg-info-500/15">
                                 <div>
-                                    <div className="text-sm font-medium text-gray-900">{r.title}</div>
+                                    <div className="text-sm font-medium text-gray-900 dark:text-white">{r.title}</div>
                                     <div className="text-xs text-gray-500 mt-0.5">
                                         Soumis le {r.submitted_at ? new Date(r.submitted_at).toLocaleDateString('fr-FR') : '—'}
                                     </div>
@@ -343,15 +344,15 @@ function EvaluatorDashboard() {
                 <SectionCard title="Sessions soumises — à corriger" icon={Award} iconColor="text-warning-600">
                     <div className="space-y-2">
                         {submitted.slice(0, 6).map((s: ExamSession) => (
-                            <div key={s.id} className="flex items-center justify-between p-3 rounded-lg bg-warning-50">
+                            <div key={s.id} className="flex items-center justify-between p-3 rounded-lg bg-warning-50 dark:bg-warning-500/15">
                                 <div>
-                                    <div className="text-sm font-medium text-gray-900">
+                                    <div className="text-sm font-medium text-gray-900 dark:text-white">
                                         {s.agent_detail?.first_name} {s.agent_detail?.last_name}
                                         <span className="text-xs text-gray-500 ml-2">({s.agent_detail?.matricule})</span>
                                     </div>
                                     <div className="text-xs text-gray-500 mt-0.5">{s.exam_detail?.title}</div>
                                 </div>
-                                <Link to="/evaluations" className="text-xs text-warning-700 font-semibold hover:underline flex items-center gap-1">Corriger <ChevronRight size={12} /></Link>
+                                <Link to="/evaluations" className="text-xs text-warning-700 font-semibold hover:underline flex items-center gap-1 dark:text-warning-400">Corriger <ChevronRight size={12} /></Link>
                             </div>
                         ))}
                     </div>
@@ -362,8 +363,8 @@ function EvaluatorDashboard() {
                 <SectionCard title="Probations à évaluer — J-14" icon={ClipboardList} iconColor="text-warning-600">
                     <div className="space-y-2">
                         {dueProb.map((p: ProbationPeriod) => (
-                            <div key={p.id} className="flex items-center justify-between p-3 rounded-lg bg-warning-50">
-                                <div className="text-sm font-medium text-gray-900">{p.agent_detail?.matricule ?? `Agent #${p.agent}`}</div>
+                            <div key={p.id} className="flex items-center justify-between p-3 rounded-lg bg-warning-50 dark:bg-warning-500/15">
+                                <div className="text-sm font-medium text-gray-900 dark:text-white">{p.agent_detail?.matricule ?? `Agent #${p.agent}`}</div>
                                 <span className="text-xs text-danger-600 font-bold">⚠️ J-14</span>
                             </div>
                         ))}
@@ -403,9 +404,9 @@ function MentorDashboard({ user }: { user: User | null }) {
                 <SectionCard title="Fiches en brouillon — à soumettre" icon={FileText} iconColor="text-gray-500">
                     <div className="space-y-2">
                         {drafts.map((m: MentoringRecord) => (
-                            <div key={m.id} className="flex items-center justify-between p-3 rounded-lg bg-gray-50">
+                            <div key={m.id} className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-white/[0.03]">
                                 <div>
-                                    <div className="text-sm font-medium text-gray-900">
+                                    <div className="text-sm font-medium text-gray-900 dark:text-white">
                                         Agent : {m.agent_detail?.first_name} {m.agent_detail?.last_name}
                                         <span className="text-xs text-gray-500 ml-2">({m.agent_detail?.matricule})</span>
                                     </div>
@@ -424,14 +425,14 @@ function MentorDashboard({ user }: { user: User | null }) {
                 <SectionCard title="Mes mentorats actifs" icon={BookOpen} iconColor="text-info-600">
                     <div className="space-y-2">
                         {active.filter((m: MentoringRecord) => m.mentoring_status === 'APPROVED').slice(0, 5).map((m: MentoringRecord) => (
-                            <div key={m.id} className="flex items-center justify-between p-3 rounded-lg bg-info-50">
+                            <div key={m.id} className="flex items-center justify-between p-3 rounded-lg bg-info-50 dark:bg-info-500/15">
                                 <div>
-                                    <div className="text-sm font-medium text-gray-900">
+                                    <div className="text-sm font-medium text-gray-900 dark:text-white">
                                         {m.agent_detail?.first_name} {m.agent_detail?.last_name}
                                     </div>
                                     <div className="text-xs text-gray-500 mt-0.5 line-clamp-1">{m.objectives || '—'}</div>
                                 </div>
-                                <span className="badge bg-success-100 text-success-700 text-xs">Approuvé ✓</span>
+                                <span className="badge bg-success-100 text-success-700 text-xs dark:bg-success-500/20 dark:text-success-400">Approuvé ✓</span>
                             </div>
                         ))}
                     </div>
@@ -439,7 +440,7 @@ function MentorDashboard({ user }: { user: User | null }) {
             )}
 
             {submitted.length > 0 && (
-                <div className="p-3 bg-warning-50 border border-warning-200 rounded-xl text-warning-800 text-sm">
+                <div className="p-3 bg-warning-50 border border-warning-200 rounded-xl text-warning-800 text-sm dark:bg-warning-500/15 dark:text-warning-400 dark:border-warning-500/30">
                     <b>{submitted.length}</b> fiche(s) soumise(s) en attente de validation par le chef d'unité.
                 </div>
             )}
@@ -469,14 +470,14 @@ function InstructorDashboard() {
                 <SectionCard title="Formations disponibles" icon={GraduationCap} iconColor="text-accent-600">
                     <div className="space-y-2">
                         {allTrainings.slice(0, 6).map((t: Training) => (
-                            <div key={t.id} className="flex items-center justify-between p-3 rounded-lg bg-accent-50">
+                            <div key={t.id} className="flex items-center justify-between p-3 rounded-lg bg-accent-50 dark:bg-accent-500/15">
                                 <div>
-                                    <div className="text-sm font-medium text-gray-900">{t.title}</div>
+                                    <div className="text-sm font-medium text-gray-900 dark:text-white">{t.title}</div>
                                     <div className="text-xs text-gray-500 mt-0.5">
                                         {t.specialty_detail?.name ?? '—'} · Score min : {t.passing_score}%
                                     </div>
                                 </div>
-                                <span className={`badge text-xs ${t.training_type === 'QUALIFYING' ? 'bg-success-100 text-success-700' : 'bg-gray-100 text-gray-500'}`}>
+                                <span className={`badge text-xs ${t.training_type === 'QUALIFYING' ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' : 'bg-gray-100 text-gray-500 dark:bg-white/5'}`}>
                                     {t.training_type === 'QUALIFYING' ? 'Qualifiante' : 'Non qualifiante'}
                                 </span>
                             </div>
@@ -489,9 +490,9 @@ function InstructorDashboard() {
                 <SectionCard title="Stages en cours" icon={BookCheck} iconColor="text-warning-600">
                     <div className="space-y-2">
                         {activeIntern.slice(0, 5).map((i: Internship) => (
-                            <div key={i.id} className="flex items-center justify-between p-3 rounded-lg bg-warning-50">
+                            <div key={i.id} className="flex items-center justify-between p-3 rounded-lg bg-warning-50 dark:bg-warning-500/15">
                                 <div>
-                                    <div className="text-sm font-medium text-gray-900">
+                                    <div className="text-sm font-medium text-gray-900 dark:text-white">
                                         {i.agent_detail?.matricule ?? `Agent #${i.agent}`}
                                     </div>
                                     <div className="text-xs text-gray-500 mt-0.5">
@@ -525,9 +526,9 @@ function AgentDashboard({ user }: { user: User | null }) {
     const lastSess = mySessions[0]
 
     const STATUS_COLORS: Record<string, string> = {
-        NEW: 'bg-gray-100 text-gray-700', PROBATION: 'bg-warning-100 text-warning-700',
-        MENTORED: 'bg-info-100 text-info-700', TRAINEE: 'bg-accent-100 text-accent-700',
-        QUALIFIED: 'bg-success-100 text-success-700', SUSPENDED: 'bg-danger-100 text-danger-700', RETIRED: 'bg-gray-200 text-gray-500',
+        NEW: 'bg-gray-100 text-gray-700 dark:text-gray-200 dark:bg-white/5', PROBATION: 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400',
+        MENTORED: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400', TRAINEE: 'bg-accent-100 text-accent-700 dark:bg-accent-500/20 dark:text-accent-400',
+        QUALIFIED: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400', SUSPENDED: 'bg-danger-100 text-danger-700 dark:bg-danger-500/20 dark:text-danger-400', RETIRED: 'bg-gray-200 text-gray-500 dark:bg-white/10',
     }
     const STATUS_LABELS: Record<string, string> = {
         NEW: 'Nouveau', PROBATION: "Période d'essai", MENTORED: 'Mentorat',
@@ -545,7 +546,7 @@ function AgentDashboard({ user }: { user: User | null }) {
                         <h2 className="text-xl font-bold mt-1">{user?.first_name} {user?.last_name}</h2>
                         <p className="text-asecna-300 text-sm">{user?.matricule}</p>
                     </div>
-                    <span className={`px-3 py-1 rounded-full text-xs font-semibold ${STATUS_COLORS[myStatus] ?? 'bg-gray-100 text-gray-700'}`}>
+                    <span className={`px-3 py-1 rounded-full text-xs font-semibold ${STATUS_COLORS[myStatus] ?? 'bg-gray-100 text-gray-700 dark:text-gray-200 dark:bg-white/5'}`}>
                         {STATUS_LABELS[myStatus] ?? myStatus}
                     </span>
                 </div>
@@ -561,7 +562,7 @@ function AgentDashboard({ user }: { user: User | null }) {
             {lastProb && (
                 <SectionCard title="Ma période d'essai" icon={ClipboardList} iconColor="text-warning-500">
                     <div className="flex items-center justify-between">
-                        <div className="text-sm text-gray-600">
+                        <div className="text-sm text-gray-600 dark:text-gray-300">
                             Tentative #{lastProb.attempt_number} · {new Date(lastProb.start_date).toLocaleDateString('fr-FR')} → {new Date(lastProb.end_date).toLocaleDateString('fr-FR')}
                             {lastProb.score != null && (
                                 <div className="mt-1 font-semibold">
@@ -569,7 +570,7 @@ function AgentDashboard({ user }: { user: User | null }) {
                                 </div>
                             )}
                         </div>
-                        <span className={`badge ${lastProb.probation_status === 'IN_PROGRESS' ? 'bg-info-100 text-info-700' : lastProb.probation_status === 'PASSED' ? 'bg-success-100 text-success-700' : 'bg-danger-100 text-danger-700'}`}>
+                        <span className={`badge ${lastProb.probation_status === 'IN_PROGRESS' ? 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400' : lastProb.probation_status === 'PASSED' ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' : 'bg-danger-100 text-danger-700 dark:bg-danger-500/20 dark:text-danger-400'}`}>
                             {lastProb.probation_status === 'IN_PROGRESS' ? 'En cours' : lastProb.probation_status === 'PASSED' ? 'Réussi ✓' : 'Échoué'}
                         </span>
                     </div>
@@ -580,12 +581,12 @@ function AgentDashboard({ user }: { user: User | null }) {
                 <SectionCard title="Ma dernière évaluation" icon={Award} iconColor="text-accent-500">
                     <div className="flex items-center justify-between">
                         <div>
-                            <div className="text-sm font-medium text-gray-900">{lastSess.exam_detail?.title ?? 'Examen'}</div>
+                            <div className="text-sm font-medium text-gray-900 dark:text-white">{lastSess.exam_detail?.title ?? 'Examen'}</div>
                             <div className="text-xs text-gray-500 mt-0.5">
                                 {lastSess.score != null ? `Score : ${lastSess.score}/100` : 'En attente de correction'}
                             </div>
                         </div>
-                        <span className={`badge text-xs ${lastSess.session_status === 'GRADED' ? 'bg-success-100 text-success-700' : lastSess.session_status === 'PENDING_APPROVAL' ? 'bg-accent-100 text-accent-700' : 'bg-gray-100 text-gray-600'}`}>
+                        <span className={`badge text-xs ${lastSess.session_status === 'GRADED' ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' : lastSess.session_status === 'PENDING_APPROVAL' ? 'bg-accent-100 text-accent-700 dark:bg-accent-500/20 dark:text-accent-400' : 'bg-gray-100 text-gray-600 dark:bg-white/5'}`}>
                             {lastSess.session_status === 'GRADED' ? 'Validée ✓' : lastSess.session_status === 'PENDING_APPROVAL' ? 'En attente chef' : lastSess.session_status}
                         </span>
                     </div>
@@ -598,13 +599,13 @@ function AgentDashboard({ user }: { user: User | null }) {
 // ─── Logique de sélection du rôle ────────────────────────────────────────────
 
 const ROLE_META: Record<RoleKey, { label: string; color: string }> = {
-    admin: { label: '🛡️ Administrateur', color: 'bg-danger-100 text-danger-700' },
+    admin: { label: '🛡️ Administrateur', color: 'bg-danger-100 text-danger-700 dark:bg-danger-500/20 dark:text-danger-400' },
     unit_chief: { label: '👑 Chef d\'unité', color: 'bg-asecna-100 text-asecna-700' },
-    approver: { label: '✅ Approbateur', color: 'bg-info-100 text-info-700' },
-    evaluator: { label: '📋 Évaluateur', color: 'bg-warning-100 text-warning-700' },
-    mentor: { label: '🤝 Mentor', color: 'bg-info-100 text-info-700' },
-    instructor: { label: '🎓 Instructeur', color: 'bg-accent-100 text-accent-700' },
-    agent: { label: '👤 Agent', color: 'bg-gray-100 text-gray-700' },
+    approver: { label: '✅ Approbateur', color: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400' },
+    evaluator: { label: '📋 Évaluateur', color: 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400' },
+    mentor: { label: '🤝 Mentor', color: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400' },
+    instructor: { label: '🎓 Instructeur', color: 'bg-accent-100 text-accent-700 dark:bg-accent-500/20 dark:text-accent-400' },
+    agent: { label: '👤 Agent', color: 'bg-gray-100 text-gray-700 dark:text-gray-200 dark:bg-white/5' },
 }
 
 // ─── Composant principal ──────────────────────────────────────────────────────
@@ -617,18 +618,11 @@ export default function DashboardPage() {
 
     return (
         <div className="space-y-6">
-            {/* En-tête */}
-            <div className="flex items-start justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold text-gray-900">
-                        Bonjour, {user?.first_name || 'Utilisateur'} 👋
-                    </h1>
-                    <p className="text-gray-400 text-sm capitalize mt-0.5">{today}</p>
-                </div>
-                <span className={`px-3 py-1.5 rounded-full text-xs font-semibold ${meta.color}`}>
-                    {meta.label}
-                </span>
-            </div>
+            <PageHeader
+                titre={`Bonjour, ${user?.first_name || 'Utilisateur'} 👋`}
+                sousTitre={<span className="capitalize">{today}</span>}
+                actions={<span className={`badge ${meta.color}`}>{meta.label}</span>}
+            />
 
             {/* Vue selon le rôle */}
             {role === 'admin' && <AdminDashboard />}

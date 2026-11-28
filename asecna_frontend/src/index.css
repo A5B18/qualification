@@ -252,6 +252,21 @@ body {
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
+   Classes de composants — dans `@layer components`
+
+   La cascade en couches de Tailwind 4 veut que les classes de composants
+   soient déclarées dans cette couche : les utilitaires, qui vivent dans la
+   couche `utilities` déclarée après, peuvent alors les ajuster au cas par
+   cas. Hors couche, une règle l'emporte sur n'importe quelle couche quelle
+   que soit sa spécificité — c'est le défaut de la cascade en couches — et
+   les pages qui écrivent déjà « card p-0 » ou « card py-12 » n'obtenaient
+   donc pas ce qu'elles demandaient : la carte gardait son remplissage.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+@layer components {
+
+
+/* ───────────────────────────────────────────────────────────────────────────
    Cartes — `rounded-2xl`, bordure fine, pas d'ombre
    ─────────────────────────────────────────────────────────────────────────── */
 
@@ -430,6 +445,12 @@ button.small-box:hover { border-color: var(--border-strong); }
 .btn-warning { background-color: var(--color-warning-600); color: #fff; }
 .btn-warning:hover:not(:disabled) { background-color: var(--color-warning-700); }
 
+/* La famille « accent » sert les formations et les stages : elle avait sa
+   teinte dans la palette mais pas son bouton, d'ou des boutons dessines a la
+   main sur ces ecrans. */
+.btn-accent { background-color: var(--color-accent-600); color: #fff; }
+.btn-accent:hover:not(:disabled) { background-color: var(--color-accent-700); }
+
 .btn-ghost { background-color: transparent; color: var(--text-muted); box-shadow: none; }
 .btn-ghost:hover:not(:disabled) { background-color: var(--surface-sunken); color: var(--text); }
 
@@ -443,11 +464,19 @@ button.small-box:hover { border-color: var(--border-strong); }
 .btn-soft-info:hover:not(:disabled) { background-color: var(--color-info-100); }
 .btn-soft-asecna { background-color: var(--brand-50); color: var(--brand-700); box-shadow: none; }
 .btn-soft-asecna:hover:not(:disabled) { background-color: var(--brand-100); }
+.btn-soft-warning { background-color: var(--color-warning-50); color: var(--color-warning-700); box-shadow: none; }
+.btn-soft-warning:hover:not(:disabled) { background-color: var(--color-warning-100); }
+.btn-soft-accent { background-color: var(--color-accent-50); color: var(--color-accent-700); box-shadow: none; }
+.btn-soft-accent:hover:not(:disabled) { background-color: var(--color-accent-100); }
+.btn-soft-gray { background-color: var(--surface-muted); color: var(--text); box-shadow: none; }
+.btn-soft-gray:hover:not(:disabled) { background-color: var(--surface-sunken); }
 
 .dark .btn-soft-success,
 .dark .btn-soft-danger,
 .dark .btn-soft-info,
-.dark .btn-soft-asecna { background-color: var(--surface-muted); }
+.dark .btn-soft-asecna,
+.dark .btn-soft-warning,
+.dark .btn-soft-accent { background-color: var(--surface-muted); }
 
 /* Bouton réduit à une icône : la cible reste assez grande pour le doigt. */
 .btn-icon { padding: 0.625rem; width: 2.75rem; height: 2.75rem; }
@@ -558,6 +587,8 @@ button.small-box:hover { border-color: var(--border-strong); }
 
 .form-hint { font-size: 0.8125rem; color: var(--text-muted); margin-top: 0.375rem; }
 .form-error { font-size: 0.8125rem; color: var(--color-danger-600); margin-top: 0.375rem; }
+
+}  /* @layer components */
 
 
 /* ─────────────────────────────────────────────────────────────────────────────

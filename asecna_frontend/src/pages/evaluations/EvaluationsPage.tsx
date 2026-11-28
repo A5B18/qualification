@@ -24,12 +24,12 @@ const SESSION_STATUS_LABELS: Record<string, string> = {
     REJECTED: 'Rejetée',
 }
 const SESSION_STATUS_COLORS: Record<string, string> = {
-    IN_PROGRESS: 'bg-info-100 text-info-700',
-    SUBMITTED: 'bg-warning-100 text-warning-700',
-    CORRECTING: 'bg-warning-100 text-warning-700',
-    PENDING_APPROVAL: 'bg-accent-100 text-accent-700',
-    GRADED: 'bg-success-100 text-success-700',
-    REJECTED: 'bg-danger-100 text-danger-700',
+    IN_PROGRESS: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400',
+    SUBMITTED: 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400',
+    CORRECTING: 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400',
+    PENDING_APPROVAL: 'bg-accent-100 text-accent-700 dark:bg-accent-500/20 dark:text-accent-400',
+    GRADED: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
+    REJECTED: 'bg-danger-100 text-danger-700 dark:bg-danger-500/20 dark:text-danger-400',
 }
 
 /** Composition d'un examen — backend : `IsEvaluatorOrInstructor`. */
@@ -151,8 +151,8 @@ export default function EvaluationsPage() {
             {/* Notification */}
             {actionMsg && (
                 <div className={`p-3 rounded-xl text-sm font-medium border ${actionMsg.type === 'success'
-                        ? 'bg-success-50 border-success-200 text-success-800'
-                        : 'bg-danger-50 border-danger-200 text-danger-800'
+                        ? 'bg-success-50 border-success-200 text-success-800 dark:bg-success-500/15 dark:text-success-400 dark:border-success-500/30'
+                        : 'bg-danger-50 border-danger-200 text-danger-800 dark:bg-danger-500/15 dark:text-danger-400 dark:border-danger-500/30'
                     }`}>
                     {actionMsg.text}
                 </div>
@@ -161,10 +161,10 @@ export default function EvaluationsPage() {
             {/* KPIs */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
-                    { label: 'Examens', value: examsData?.count ?? 0, color: 'bg-asecna-50 border-asecna-200 text-asecna-700' },
-                    { label: 'Sessions', value: sessionsData?.count ?? 0, color: 'bg-info-50 border-info-200 text-info-700' },
-                    { label: 'En attente approbation', value: pendingApproval.length, color: pendingApproval.length > 0 ? 'bg-accent-50 border-accent-300 text-accent-700' : 'bg-gray-50 border-gray-200 text-gray-500' },
-                    { label: 'Score moyen validé', value: graded.length > 0 ? `${avgScore}%` : '—', color: avgScore >= 70 ? 'bg-success-50 border-success-200 text-success-700' : 'bg-gray-50 border-gray-200 text-gray-500' },
+                    { label: 'Examens', value: examsData?.count ?? 0, color: 'bg-asecna-50 border-asecna-200 text-asecna-700 dark:bg-asecna-500/15 dark:text-asecna-400 dark:border-asecna-500/30' },
+                    { label: 'Sessions', value: sessionsData?.count ?? 0, color: 'bg-info-50 border-info-200 text-info-700 dark:bg-info-500/15 dark:text-info-400 dark:border-info-500/30' },
+                    { label: 'En attente approbation', value: pendingApproval.length, color: pendingApproval.length > 0 ? 'bg-accent-50 border-accent-300 text-accent-700 dark:bg-accent-500/15 dark:text-accent-400' : 'bg-gray-50 border-gray-200 text-gray-500 dark:bg-white/[0.03] dark:border-gray-800' },
+                    { label: 'Score moyen validé', value: graded.length > 0 ? `${avgScore}%` : '—', color: avgScore >= 70 ? 'bg-success-50 border-success-200 text-success-700' : 'bg-gray-50 border-gray-200 text-gray-500 dark:bg-white/[0.03] dark:border-gray-800' },
                 ].map(({ label, value, color }) => (
                     <div key={label} className={`rounded-xl border p-5 ${color}`}>
                         <div className="text-2xl font-bold">{value}</div>
@@ -176,15 +176,15 @@ export default function EvaluationsPage() {
             {/* Corrections en attente (chef d'unité / approbateur) */}
             {canApprove(user) && pendingApproval.length > 0 && (
                 <div className="card border-l-4 border-accent-500">
-                    <h2 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <h2 className="card-title mb-3">
                         <AlertTriangle size={18} className="text-accent-600" />
                         Corrections à valider ({pendingApproval.length})
                     </h2>
                     <div className="space-y-3">
                         {pendingApproval.map((session: ExamSession) => (
-                            <div key={session.id} className="flex items-center justify-between p-3 rounded-xl bg-accent-50 border border-accent-100">
+                            <div key={session.id} className="flex items-center justify-between p-3 rounded-xl bg-accent-50 border border-accent-100 dark:bg-accent-500/15">
                                 <div>
-                                    <div className="text-sm font-medium text-gray-900">
+                                    <div className="text-sm font-medium text-gray-900 dark:text-white">
                                         {session.agent_detail?.first_name} {session.agent_detail?.last_name}
                                         <span className="ml-2 text-xs text-gray-500">({session.agent_detail?.matricule})</span>
                                     </div>
@@ -207,13 +207,13 @@ export default function EvaluationsPage() {
                                         title={approveMut.isPending
                                             ? 'Approbation en cours…'
                                             : 'Rendre le score officiel'}
-                                        className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-white bg-success-600 hover:bg-success-700 rounded-lg transition-colors"
+                                        className="btn btn-success btn-sm"
                                     >
                                         <ThumbsUp size={12} /> Approuver
                                     </button>
                                     <button
                                         onClick={() => { setRejectSessionId(session.id); setRejectReason('') }}
-                                        className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-white bg-danger-500 hover:bg-danger-600 rounded-lg transition-colors"
+                                        className="btn btn-danger btn-sm"
                                     >
                                         <ThumbsDown size={12} /> Rejeter
                                     </button>
@@ -227,7 +227,7 @@ export default function EvaluationsPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 {/* Examens */}
                 <div className="card">
-                    <h2 className="font-semibold text-gray-900 mb-4">Examens disponibles</h2>
+                    <h2 className="card-title mb-4">Examens disponibles</h2>
                     {loadingExams ? (
                         <div className="flex items-center justify-center h-24">
                             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-asecna-600" />
@@ -248,16 +248,16 @@ export default function EvaluationsPage() {
                     ) : (
                         <div className="space-y-2">
                             {exams.map((exam: Exam) => (
-                                <div key={exam.id} className="flex items-center justify-between gap-2 p-3 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors">
+                                <div key={exam.id} className="flex items-center justify-between gap-2 p-3 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors dark:bg-white/[0.03] dark:hover:bg-white/10">
                                     <div className="min-w-0">
-                                        <div className="text-sm font-medium text-gray-900">{exam.title}</div>
+                                        <div className="text-sm font-medium text-gray-900 dark:text-white">{exam.title}</div>
                                         <div className="text-xs text-gray-500">
                                             {exam.training_detail?.title ?? 'Sans formation'} · Seuil {exam.passing_score ?? 70}%
                                             {exam.questions_count !== undefined && ` · ${exam.questions_count} question${exam.questions_count > 1 ? 's' : ''}`}
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
-                                        <span className={`badge text-xs ${exam.exam_status === 'PUBLISHED' ? 'bg-success-100 text-success-700' : 'bg-gray-100 text-gray-500'}`}>
+                                        <span className={`badge text-xs ${exam.exam_status === 'PUBLISHED' ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' : 'bg-gray-100 text-gray-500 dark:bg-white/5'}`}>
                                             {exam.exam_status === 'PUBLISHED' ? 'Publié' : 'Brouillon'}
                                         </span>
                                         {/* Un évaluateur compose l'examen ; un agent le passe. */}
@@ -265,7 +265,7 @@ export default function EvaluationsPage() {
                                             <Link
                                                 to={`/evaluations/exams/${exam.id}`}
                                                 title="Composer l'examen (questions, publication)"
-                                                className="text-xs px-2 py-1 bg-asecna-50 text-asecna-700 hover:bg-asecna-100 rounded-lg transition-colors flex items-center gap-1"
+                                                className="text-xs px-2 py-1 bg-asecna-50 text-asecna-700 hover:bg-asecna-100 rounded-lg transition-colors flex items-center gap-1 dark:bg-asecna-500/15 dark:text-asecna-400 dark:hover:bg-asecna-500/25"
                                             >
                                                 <PenLine size={12} /> Composer
                                             </Link>
@@ -286,7 +286,7 @@ export default function EvaluationsPage() {
 
                 {/* Sessions */}
                 <div className="card">
-                    <h2 className="font-semibold text-gray-900 mb-4">Suivi des sessions</h2>
+                    <h2 className="card-title mb-4">Suivi des sessions</h2>
                     {loadingSessions ? (
                         <div className="flex items-center justify-center h-24">
                             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-asecna-600" />
@@ -313,10 +313,10 @@ export default function EvaluationsPage() {
                                             () => navigate(`/evaluations/sessions/${session.id}`),
                                             `Ouvrir la copie de ${session.agent_detail?.matricule ?? `l'agent #${session.agent}`}`,
                                         )}
-                                        className="flex items-center justify-between gap-2 p-3 rounded-xl bg-gray-50 hover:bg-gray-100 cursor-pointer transition-colors"
+                                        className="flex items-center justify-between gap-2 p-3 rounded-xl bg-gray-50 hover:bg-gray-100 cursor-pointer transition-colors dark:bg-white/[0.03] dark:hover:bg-white/10"
                                     >
                                         <div className="min-w-0">
-                                            <div className="text-sm font-medium text-gray-900">
+                                            <div className="text-sm font-medium text-gray-900 dark:text-white">
                                                 {session.agent_detail?.matricule ?? `Agent #${session.agent}`}
                                             </div>
                                             <div className="text-xs text-gray-500">
@@ -344,12 +344,12 @@ export default function EvaluationsPage() {
                                                     title={submitApprovalMut.isPending
                                                         ? 'Envoi en cours…'
                                                         : "Soumettre la correction au chef d'unité"}
-                                                    className="text-xs px-2 py-1 bg-accent-100 text-accent-700 hover:bg-accent-200 rounded-lg transition-colors"
+                                                    className="btn btn-soft-accent btn-sm"
                                                 >
                                                     Soumettre
                                                 </button>
                                             )}
-                                            <span className={`badge text-xs ${SESSION_STATUS_COLORS[st] ?? 'bg-gray-100 text-gray-600'}`}>
+                                            <span className={`badge text-xs ${SESSION_STATUS_COLORS[st] ?? 'bg-gray-100 text-gray-600 dark:bg-white/5'}`}>
                                                 {SESSION_STATUS_LABELS[st] ?? st}
                                             </span>
                                             <ChevronRight size={15} className="text-gray-300" />
@@ -370,19 +370,19 @@ export default function EvaluationsPage() {
                 >
                     <form onSubmit={handleCreateExam} className="space-y-4">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Titre *</label>
+                            <label className="form-label">Titre *</label>
                             <input
                                 type="text" required
-                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                                className="form-control"
                                 placeholder="Ex: QCM CNS/ATM — Niveau 1"
                                 value={examForm.title}
                                 onChange={e => setExamForm(f => ({ ...f, title: e.target.value }))}
                             />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Formation associée</label>
+                            <label className="form-label">Formation associée</label>
                             <select
-                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                                className="form-control"
                                 value={examForm.training}
                                 onChange={e => setExamForm(f => ({ ...f, training: e.target.value }))}
                             >
@@ -393,18 +393,18 @@ export default function EvaluationsPage() {
                             </select>
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Score minimal de réussite (%)</label>
+                            <label className="form-label">Score minimal de réussite (%)</label>
                             <input
                                 type="number" min="0" max="100"
-                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                                className="form-control"
                                 value={examForm.passing_score}
                                 onChange={e => setExamForm(f => ({ ...f, passing_score: Number(e.target.value) }))}
                             />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                            <label className="form-label">Description</label>
                             <textarea
-                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm min-h-[80px] focus:outline-none focus:ring-2 focus:ring-asecna-500 resize-none"
+                                className="form-control min-h-[80px] resize-none"
                                 placeholder="Description de l'examen..."
                                 value={examForm.description}
                                 onChange={e => setExamForm(f => ({ ...f, description: e.target.value }))}
@@ -414,13 +414,13 @@ export default function EvaluationsPage() {
                             <button
                                 type="button"
                                 onClick={() => setShowCreateExam(false)}
-                                className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl"
+                                className="btn btn-ghost"
                             >
                                 Annuler
                             </button>
                             <button
                                 type="submit"
-                                className="px-4 py-2 text-sm font-medium text-white bg-asecna-600 hover:bg-asecna-700 rounded-xl transition-colors"
+                                className="btn btn-primary"
                             >
                                 Créer l'examen
                             </button>
@@ -436,7 +436,7 @@ export default function EvaluationsPage() {
                     onClose={() => setRejectSessionId(null)}
                 >
                     <textarea
-                        className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-danger-500 min-h-[100px] resize-none"
+                        className="form-control min-h-[100px] resize-none"
                         placeholder="Expliquer pourquoi la correction est rejetée..."
                         value={rejectReason}
                         onChange={e => setRejectReason(e.target.value)}
@@ -444,7 +444,7 @@ export default function EvaluationsPage() {
                     <div className="flex gap-3 mt-4 justify-end">
                         <button
                             onClick={() => setRejectSessionId(null)}
-                            className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl"
+                            className="btn btn-ghost"
                         >
                             Annuler
                         </button>
@@ -454,7 +454,7 @@ export default function EvaluationsPage() {
                             title={rejectReason.trim()
                                 ? 'Confirmer le rejet'
                                 : "Le motif est obligatoire : il est transmis à l'évaluateur."}
-                            className="px-4 py-2 text-sm text-white bg-danger-600 hover:bg-danger-700 rounded-xl disabled:opacity-40"
+                            className="btn btn-danger"
                         >
                             Confirmer le rejet
                         </button>

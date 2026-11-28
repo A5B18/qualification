@@ -13,10 +13,10 @@
  */
 
 import { useMemo, useState } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-    ArrowLeft, Plus, X, Award, Check, Eye, EyeOff, Trash2, Search,
+    Plus, X, Award, Check, Eye, EyeOff, Trash2, Search,
     AlertTriangle, ListChecks,
 } from 'lucide-react'
 
@@ -32,6 +32,7 @@ import {
 import { hasAnyRole } from '../../utils/roles'
 import { useToast } from '../../components/ui/toastContext'
 import Button from '../../components/ui/Button'
+import PageHeader from '../../components/ui/PageHeader'
 
 /** Composition d'un examen — backend : `IsEvaluatorOrInstructor`. */
 const canCompose = (user: User | null) => hasAnyRole(user, 'EVALUATOR', 'INSTRUCTOR')
@@ -57,7 +58,6 @@ const EMPTY_QUESTION = {
 export default function ExamDetailPage() {
     const { id } = useParams<{ id: string }>()
     const examId = Number(id)
-    const navigate = useNavigate()
     const qc = useQueryClient()
     const { user } = useAuth()
     const editable = canCompose(user)
@@ -194,50 +194,40 @@ export default function ExamDetailPage() {
 
     return (
         <div className="space-y-5">
-            <div className="flex items-start justify-between gap-4 flex-wrap">
-                <div>
-                    <button
-                        onClick={() => navigate('/evaluations')}
-                        className="text-sm text-gray-500 hover:text-gray-800 flex items-center gap-1 mb-2"
-                    >
-                        <ArrowLeft size={15} /> Évaluations
-                    </button>
-                    <h1 className="content-title">
-                        <Award size={22} className="text-asecna-600" /> {exam.title}
-                    </h1>
-                    <p className="content-subtitle">
-                        {exam.training_detail?.title ?? 'Sans formation rattachée'}
-                        {' · '}Seuil {exam.passing_score}/100
-                        {' · '}{attached.length} question(s), barème {totalPoints} points
-                    </p>
-                </div>
-                <div className="flex items-center gap-2">
+            <PageHeader
+                titre={exam.title}
+                icone={Award}
+                fil={[{ label: 'Évaluations', to: '/evaluations' }, { label: exam.title }]}
+                sousTitre={<>
+                    {exam.training_detail?.title ?? 'Sans formation rattachée'}
+                    {' · '}Seuil {exam.passing_score}/100
+                    {' · '}{attached.length} question(s), barème {totalPoints} points
+                </>}
+                actions={<>
                     <span className={`badge ${ExamStatusColors[exam.exam_status]} text-sm px-3 py-1`}>
                         {ExamStatusLabels[exam.exam_status]}
                     </span>
                     {editable && (
                         exam.exam_status === 'PUBLISHED' ? (
-                            <button
-                                onClick={() => publishMut.mutate(false)}
-                                className="px-3 py-2 rounded-lg text-sm bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 flex items-center gap-1.5"
-                            >
-                                <EyeOff size={14} /> Dépublier
-                            </button>
+                            <Button variant="secondary" icon={EyeOff} onClick={() => publishMut.mutate(false)}>
+                                Dépublier
+                            </Button>
                         ) : (
-                            <button
+                            <Button
+                                variant="success"
+                                icon={Eye}
                                 onClick={() => publishMut.mutate(true)}
-                                disabled={attached.length === 0 || publishMut.isPending}
-                                title={attached.length === 0
-                                    ? 'Un examen sans question ne peut pas être publié'
-                                    : 'Rendre l\'examen composable par les agents'}
-                                className="px-3 py-2 rounded-lg text-sm bg-success-600 text-white hover:bg-success-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
+                                loading={publishMut.isPending}
+                                disabled={attached.length === 0}
+                                disabledReason="Un examen sans question ne peut pas être publié."
+                                title={"Rendre l'examen composable par les agents"}
                             >
-                                <Eye size={14} /> Publier
-                            </button>
+                                Publier
+                            </Button>
                         )
                     )}
-                </div>
-            </div>
+                </>}
+            />
 
 
             {!editable && (
@@ -256,7 +246,7 @@ export default function ExamDetailPage() {
                             </h2>
                             <button
                                 onClick={() => setShowForm(v => !v)}
-                                className="px-3 py-1.5 rounded-lg text-sm bg-asecna-600 text-white hover:bg-asecna-700 flex items-center gap-1.5"
+                                className="btn btn-primary"
                             >
                                 {showForm ? <X size={14} /> : <Plus size={14} />}
                                 {showForm ? 'Annuler' : 'Nouvelle question'}
@@ -269,22 +259,22 @@ export default function ExamDetailPage() {
                                 className="card p-5 space-y-3 mb-3"
                             >
                                 <div>
-                                    <label className="block text-xs font-medium text-gray-600 mb-1">Énoncé</label>
+                                    <label className="form-label">Énoncé</label>
                                     <textarea
                                         required rows={2} value={form.text}
                                         aria-label="Énoncé"
                                         onChange={(e) => setForm(f => ({ ...f, text: e.target.value }))}
-                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                                        className="form-control"
                                     />
                                 </div>
 
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-600 mb-1">Type</label>
+                                        <label className="form-label">Type</label>
                                         <select
                                             value={form.question_type}
                                             onChange={(e) => setForm(f => ({ ...f, question_type: e.target.value as QuestionType }))}
-                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                            className="form-control"
                                         >
                                             {Object.entries(QuestionTypeLabels).map(([k, v]) => (
                                                 <option key={k} value={k}>{v}</option>
@@ -292,31 +282,31 @@ export default function ExamDetailPage() {
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-600 mb-1">Format</label>
-                                        <div className="w-full px-3 py-2 border border-gray-100 bg-gray-50 rounded-lg text-sm text-gray-500 flex items-center gap-1.5">
+                                        <label className="form-label">Format</label>
+                                        <div className="w-full px-3 py-2 border border-gray-100 bg-gray-50 rounded-lg text-sm text-gray-500 flex items-center gap-1.5 dark:bg-white/[0.03] dark:border-gray-800">
                                             <ListChecks size={13} /> QCM
                                         </div>
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-600 mb-1">Difficulté (1-5)</label>
+                                        <label className="form-label">Difficulté (1-5)</label>
                                         <input
                                             type="number" min={1} max={5} value={form.difficulty}
                                             onChange={(e) => setForm(f => ({ ...f, difficulty: Number(e.target.value) }))}
-                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                            className="form-control"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-600 mb-1">Points</label>
+                                        <label className="form-label">Points</label>
                                         <input
                                             type="number" min={1} value={form.points}
                                             onChange={(e) => setForm(f => ({ ...f, points: Number(e.target.value) }))}
-                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                            className="form-control"
                                         />
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-medium text-gray-600 mb-1">
+                                    <label className="form-label">
                                         Options proposées — cochez la bonne réponse
                                     </label>
                                     <div className="space-y-2">
@@ -337,7 +327,7 @@ export default function ExamDetailPage() {
                                                         ...f,
                                                         options: f.options.map((o, oi) => oi === i ? e.target.value : o),
                                                     }))}
-                                                    className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                                    className="form-control flex-1"
                                                 />
                                                 {form.options.length > MCQ_MIN_OPTIONS && (
                                                     <button
@@ -364,7 +354,7 @@ export default function ExamDetailPage() {
                                         <button
                                             type="button"
                                             onClick={() => setForm(f => ({ ...f, options: [...f.options, ''] }))}
-                                            className="mt-2 text-xs text-asecna-700 hover:underline flex items-center gap-1"
+                                            className="mt-2 text-xs text-asecna-700 hover:underline flex items-center gap-1 dark:text-asecna-400"
                                         >
                                             <Plus size={12} /> Ajouter une option
                                         </button>
@@ -372,13 +362,13 @@ export default function ExamDetailPage() {
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-medium text-gray-600 mb-1">
+                                    <label className="form-label">
                                         Formation (facultatif)
                                     </label>
                                     <select
                                         value={form.training}
                                         onChange={(e) => setForm(f => ({ ...f, training: e.target.value }))}
-                                        className="w-full md:w-1/2 px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                        className="form-control md:w-1/2"
                                     >
                                         <option value="">—</option>
                                         {(trainingsData?.results ?? []).map(t => (
@@ -417,15 +407,15 @@ export default function ExamDetailPage() {
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2 mb-1 flex-wrap">
                                                 <span className="text-xs font-semibold text-gray-400">Q{i + 1}</span>
-                                                <span className="badge bg-gray-100 text-gray-600">
+                                                <span className="badge bg-gray-100 text-gray-600 dark:text-gray-300 dark:bg-white/5">
                                                     QCM · {q.options?.length ?? 0} options
                                                 </span>
-                                                <span className="badge bg-asecna-50 text-asecna-700">{q.points} pt</span>
-                                                <span className="badge bg-gray-100 text-gray-500">
+                                                <span className="badge bg-asecna-50 text-asecna-700 dark:bg-asecna-500/15 dark:text-asecna-400">{q.points} pt</span>
+                                                <span className="badge bg-gray-100 text-gray-500 dark:bg-white/5">
                                                     difficulté {q.difficulty}
                                                 </span>
                                             </div>
-                                            <p className="text-sm text-gray-900">{q.text}</p>
+                                            <p className="text-sm text-gray-900 dark:text-white">{q.text}</p>
                                             {/* Les propositions telles que l'agent les verra,
                                                 la bonne réponse mise en évidence. */}
                                             {(q.options?.length ?? 0) > 0 && (
@@ -474,7 +464,7 @@ export default function ExamDetailPage() {
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                     placeholder="Rechercher dans les énoncés…"
-                                    className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                                    className="form-control pl-9"
                                 />
                             </div>
                         </div>
@@ -488,7 +478,7 @@ export default function ExamDetailPage() {
                                 {available.map(q => (
                                     <div key={q.id} className="card p-3 flex items-center justify-between gap-3">
                                         <div className="min-w-0">
-                                            <p className="text-sm text-gray-800 truncate">{q.text}</p>
+                                            <p className="text-sm text-gray-800 truncate dark:text-gray-100">{q.text}</p>
                                             <p className="text-xs text-gray-400">
                                                 {QuestionTypeLabels[q.question_type]} · {q.points} pt
                                                 {' · '}QCM {q.options?.length ?? 0} options
@@ -500,7 +490,7 @@ export default function ExamDetailPage() {
                                             title={setQuestionsMut.isPending
                                                 ? 'Mise à jour en cours…'
                                                 : 'Rattacher cette question à l’examen'}
-                                            className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 flex items-center gap-1.5"
+                                            className="btn btn-soft-gray btn-sm shrink-0"
                                         >
                                             <Check size={13} /> Rattacher
                                         </button>

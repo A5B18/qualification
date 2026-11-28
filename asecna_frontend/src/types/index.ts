@@ -79,13 +79,13 @@ export const AgentStatusLabels: Record<AgentStatus, string> = {
 }
 
 export const AgentStatusColors: Record<AgentStatus, string> = {
-    NEW: 'bg-gray-100 text-gray-700',
-    PROBATION: 'bg-warning-100 text-warning-700',
-    MENTORED: 'bg-info-100 text-info-700',
-    TRAINEE: 'bg-accent-100 text-accent-700',
-    QUALIFIED: 'bg-success-100 text-success-700',
-    SUSPENDED: 'bg-danger-100 text-danger-700',
-    RETIRED: 'bg-gray-200 text-gray-600',
+    NEW: 'bg-gray-100 text-gray-700 dark:bg-white/5 dark:text-gray-200',
+    PROBATION: 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400',
+    MENTORED: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400',
+    TRAINEE: 'bg-accent-100 text-accent-700 dark:bg-accent-500/20 dark:text-accent-400',
+    QUALIFIED: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
+    SUSPENDED: 'bg-danger-100 text-danger-700 dark:bg-danger-500/20 dark:text-danger-400',
+    RETIRED: 'bg-gray-200 text-gray-600 dark:bg-white/10 dark:text-gray-300',
 }
 
 /**
@@ -221,10 +221,10 @@ export const ReportStatusLabels: Record<ReportStatus, string> = {
 }
 
 export const ReportStatusColors: Record<ReportStatus, string> = {
-    DRAFT: 'bg-gray-100 text-gray-700',
-    SUBMITTED: 'bg-warning-100 text-warning-700',
-    APPROVED: 'bg-success-100 text-success-700',
-    REJECTED: 'bg-danger-100 text-danger-700',
+    DRAFT: 'bg-gray-100 text-gray-700 dark:bg-white/5 dark:text-gray-200',
+    SUBMITTED: 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400',
+    APPROVED: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
+    REJECTED: 'bg-danger-100 text-danger-700 dark:bg-danger-500/20 dark:text-danger-400',
 }
 
 export interface Report {
@@ -265,15 +265,15 @@ export const QualificationStatusLabels: Record<QualificationStatus, string> = {
 }
 
 export const QualificationStatusColors: Record<QualificationStatus, string> = {
-    VALID: 'bg-success-100 text-success-700',
-    EXPIRING: 'bg-warning-100 text-warning-700',
-    EXPIRED: 'bg-danger-100 text-danger-700',
-    PENDING: 'bg-info-100 text-info-700',
-    OVERDUE: 'bg-danger-100 text-danger-700',
-    PASSED: 'bg-success-100 text-success-700',
-    FAILED: 'bg-danger-100 text-danger-700',
-    WAIVED: 'bg-gray-100 text-gray-600',
-    PERMANENT: 'bg-gray-100 text-gray-600',
+    VALID: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
+    EXPIRING: 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400',
+    EXPIRED: 'bg-danger-100 text-danger-700 dark:bg-danger-500/20 dark:text-danger-400',
+    PENDING: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400',
+    OVERDUE: 'bg-danger-100 text-danger-700 dark:bg-danger-500/20 dark:text-danger-400',
+    PASSED: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
+    FAILED: 'bg-danger-100 text-danger-700 dark:bg-danger-500/20 dark:text-danger-400',
+    WAIVED: 'bg-gray-100 text-gray-600 dark:bg-white/5 dark:text-gray-300',
+    PERMANENT: 'bg-gray-100 text-gray-600 dark:bg-white/5 dark:text-gray-300',
 }
 
 /** Origine d'une qualification dans le carnet. */
@@ -465,9 +465,9 @@ export const ExamStatusLabels: Record<ExamStatus, string> = {
 }
 
 export const ExamStatusColors: Record<ExamStatus, string> = {
-    DRAFT: 'bg-gray-100 text-gray-700',
-    PUBLISHED: 'bg-success-100 text-success-700',
-    CLOSED: 'bg-danger-100 text-danger-700',
+    DRAFT: 'bg-gray-100 text-gray-700 dark:bg-white/5 dark:text-gray-200',
+    PUBLISHED: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
+    CLOSED: 'bg-danger-100 text-danger-700 dark:bg-danger-500/20 dark:text-danger-400',
 }
 
 export interface Exam {
@@ -498,12 +498,12 @@ export const SessionStatusLabels: Record<SessionStatus, string> = {
 }
 
 export const SessionStatusColors: Record<SessionStatus, string> = {
-    IN_PROGRESS: 'bg-gray-100 text-gray-700',
-    SUBMITTED: 'bg-warning-100 text-warning-700',
-    CORRECTING: 'bg-info-100 text-info-700',
-    PENDING_APPROVAL: 'bg-accent-100 text-accent-700',
-    GRADED: 'bg-success-100 text-success-700',
-    REJECTED: 'bg-danger-100 text-danger-700',
+    IN_PROGRESS: 'bg-gray-100 text-gray-700 dark:bg-white/5 dark:text-gray-200',
+    SUBMITTED: 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400',
+    CORRECTING: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400',
+    PENDING_APPROVAL: 'bg-accent-100 text-accent-700 dark:bg-accent-500/20 dark:text-accent-400',
+    GRADED: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
+    REJECTED: 'bg-danger-100 text-danger-700 dark:bg-danger-500/20 dark:text-danger-400',
 }
 
 export interface ExamSession {

@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, Link } from 'react-router-dom'
 import { agentsApi, probationApi, mentoringApi, arcepApi, reportsApi } from '../../api'
 import { apiErrorMessage } from '../../api/client'
 import {
-    ArrowLeft, User, Briefcase, ClipboardList,
+    User, Briefcase, ClipboardList,
     BookOpen, BookMarked, FileText, ExternalLink,
     Wrench, BadgeCheck, TrendingUp, AlertTriangle,
     Download, Paperclip, Plus, Trash2,
@@ -32,6 +32,7 @@ import type {
     ProbationPeriod, MentoringRecord, Report,
 } from '../../types'
 import Button from '../../components/ui/Button'
+import PageHeader from '../../components/ui/PageHeader'
 
 type Tab =
     | 'profil' | 'probation' | 'mentorat' | 'arcep' | 'rapports'
@@ -53,7 +54,6 @@ const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
 
 export default function AgentDetailPage() {
     const { id } = useParams<{ id: string }>()
-    const navigate = useNavigate()
     const { user: courant } = useAuth()
 
     // Qui écrit dans ce dossier.
@@ -136,31 +136,19 @@ export default function AgentDetailPage() {
 
     return (
         <div className="space-y-6 max-w-5xl">
-            {/* En-tête */}
-            <div className="flex items-center gap-4">
-                <button onClick={() => navigate(-1)} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                    <ArrowLeft size={20} className="text-gray-600" />
-                </button>
-                <div className="w-12 h-12 rounded-full bg-info-100 flex items-center justify-center">
-                    <span className="text-info-700 font-bold text-lg">
-                        {userData.first_name?.[0]}{userData.last_name?.[0]}
-                    </span>
-                </div>
-                <div>
-                    <h1 className="text-xl font-bold text-gray-900">
-                        {userData.first_name} {userData.last_name}
-                    </h1>
-                    <p className="text-gray-500 font-mono text-sm">{userData.matricule}</p>
-                </div>
-                {status && (
-                    <span className={`badge ml-auto ${AgentStatusColors[status]}`}>
+            <PageHeader
+                titre={`${userData.first_name} ${userData.last_name}`}
+                fil={[{ label: 'Agents', to: '/agents' }, { label: userData.matricule }]}
+                sousTitre={<span className="font-mono">{userData.matricule}</span>}
+                actions={status && (
+                    <span className={`badge ${AgentStatusColors[status]}`}>
                         {AgentStatusLabels[status]}
                     </span>
                 )}
-            </div>
+            />
 
             {/* Onglets */}
-            <div className="border-b border-gray-200 flex gap-1">
+            <div className="border-b border-gray-200 flex gap-1 dark:border-gray-800">
                 {TABS.map(({ key, label, icon: Icon }) => (
                     <button
                         key={key}
@@ -269,7 +257,7 @@ function CompetencesTab({ skills, agentId, editable }: {
                 <div className="flex justify-end">
                     <button
                         onClick={() => setOuvert(true)}
-                        className="flex items-center gap-2 px-3 py-2 bg-info-600 hover:bg-info-700 text-white rounded-xl text-sm font-medium"
+                        className="btn btn-info"
                     >
                         <Plus size={15} aria-hidden="true" /> Ajouter une compétence
                     </button>
@@ -283,7 +271,7 @@ function CompetencesTab({ skills, agentId, editable }: {
                     {skills.map((skill: AgentSkill) => (
                         <div key={skill.id} className="card py-4 flex items-center justify-between gap-4">
                             <div className="min-w-0">
-                                <p className="font-medium text-gray-900">{skill.name}</p>
+                                <p className="font-medium text-gray-900 dark:text-white">{skill.name}</p>
                                 {skill.notes && <p className="text-sm text-gray-500 mt-0.5">{skill.notes}</p>}
                                 {skill.acquired_at && (
                                     <p className="text-xs text-gray-400 mt-1">
@@ -298,7 +286,7 @@ function CompetencesTab({ skills, agentId, editable }: {
                                         {[1, 2, 3, 4, 5].map(n => (
                                             <span
                                                 key={n}
-                                                className={`w-2.5 h-2.5 rounded-full ${n <= skill.level ? 'bg-info-600' : 'bg-gray-200'}`}
+                                                className={`w-2.5 h-2.5 rounded-full ${n <= skill.level ? 'bg-info-600' : 'bg-gray-200 dark:bg-white/10'}`}
                                             />
                                         ))}
                                     </div>
@@ -331,46 +319,46 @@ function CompetencesTab({ skills, agentId, editable }: {
                     className="space-y-3"
                 >
                     <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Intitulé</label>
+                        <label className="form-label">Intitulé</label>
                         <input
                             required value={form.name}
                             onChange={(e) => setForm(f => ({ ...f, name: e.target.value }))}
                             placeholder="Ex. Maintenance radar primaire"
-                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-info-500"
+                            className="form-control"
                         />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">Niveau</label>
+                            <label className="form-label">Niveau</label>
                             <input
                                 type="number" min={1} max={5} value={form.level}
                                 onChange={(e) => setForm(f => ({ ...f, level: Number(e.target.value) }))}
-                                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                className="form-control"
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label className="form-label">
                                 Acquise le (facultatif)
                             </label>
                             <input
                                 type="date" value={form.acquired_at}
                                 onChange={(e) => setForm(f => ({ ...f, acquired_at: e.target.value }))}
-                                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                className="form-control"
                             />
                         </div>
                     </div>
                     <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Notes</label>
+                        <label className="form-label">Notes</label>
                         <textarea
                             value={form.notes} rows={2}
                             onChange={(e) => setForm(f => ({ ...f, notes: e.target.value }))}
-                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm resize-none"
+                            className="form-control resize-none"
                         />
                     </div>
                     <ModalActions>
                         <button
                             type="button" onClick={() => setOuvert(false)}
-                            className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl"
+                            className="btn btn-ghost"
                         >
                             Annuler
                         </button>
@@ -460,7 +448,7 @@ function CertificationsTab({ certifications, agentId, editable }: {
                 <div className="flex justify-end">
                     <button
                         onClick={() => setOuvert(true)}
-                        className="flex items-center gap-2 px-3 py-2 bg-info-600 hover:bg-info-700 text-white rounded-xl text-sm font-medium"
+                        className="btn btn-info"
                     >
                         <Plus size={15} aria-hidden="true" /> Déclarer une certification
                     </button>
@@ -480,14 +468,14 @@ function CertificationsTab({ certifications, agentId, editable }: {
                             <div key={cert.id} className={`card py-4 ${expired ? 'border-l-4 border-l-danger-500' : ''}`}>
                                 <div className="flex items-start justify-between gap-4">
                                     <div className="min-w-0">
-                                        <p className="font-medium text-gray-900">{cert.name}</p>
+                                        <p className="font-medium text-gray-900 dark:text-white">{cert.name}</p>
                                         {cert.issuing_body && (
                                             <p className="text-sm text-gray-500 mt-0.5">{cert.issuing_body}</p>
                                         )}
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
                                         {expired && (
-                                            <span className="badge bg-danger-100 text-danger-700 flex items-center gap-1">
+                                            <span className="badge bg-danger-100 text-danger-700 flex items-center gap-1 dark:bg-danger-500/20 dark:text-danger-400">
                                                 <AlertTriangle size={11} aria-hidden="true" /> Expirée
                                             </span>
                                         )}
@@ -498,7 +486,7 @@ function CertificationsTab({ certifications, agentId, editable }: {
                                             <button
                                                 onClick={() => telecharger(cert)}
                                                 disabled={enTelechargement === cert.id}
-                                                className="text-xs flex items-center gap-1 px-2.5 py-1.5 bg-asecna-50 text-asecna-700 hover:bg-asecna-100 rounded-lg disabled:opacity-40"
+                                                className="btn btn-soft-asecna btn-sm"
                                                 title={cert.file_name ?? 'Télécharger le certificat'}
                                             >
                                                 <Download size={13} aria-hidden="true" />
@@ -547,54 +535,54 @@ function CertificationsTab({ certifications, agentId, editable }: {
                     className="space-y-3"
                 >
                     <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Intitulé</label>
+                        <label className="form-label">Intitulé</label>
                         <input
                             required value={form.name}
                             onChange={(e) => setForm(f => ({ ...f, name: e.target.value }))}
                             placeholder="Ex. Licence de contrôleur aérien"
-                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-info-500"
+                            className="form-control"
                         />
                     </div>
                     <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">
+                        <label className="form-label">
                             Organisme (facultatif)
                         </label>
                         <input
                             value={form.issuing_body}
                             onChange={(e) => setForm(f => ({ ...f, issuing_body: e.target.value }))}
                             placeholder="Ex. EAMAC"
-                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                            className="form-control"
                         />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">Obtenue le</label>
+                            <label className="form-label">Obtenue le</label>
                             <input
                                 required type="date" value={form.issue_date}
                                 onChange={(e) => setForm(f => ({ ...f, issue_date: e.target.value }))}
-                                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                className="form-control"
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label className="form-label">
                                 Expire le (facultatif)
                             </label>
                             <input
                                 type="date" value={form.expiry_date}
                                 onChange={(e) => setForm(f => ({ ...f, expiry_date: e.target.value }))}
-                                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                className="form-control"
                             />
                         </div>
                     </div>
                     <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">
+                        <label className="form-label">
                             Certificat (facultatif)
                         </label>
                         <input
                             type="file"
                             accept=".pdf,.jpg,.jpeg,.png"
                             onChange={(e) => setFichier(e.target.files?.[0] ?? null)}
-                            className="w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-sm file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"
+                            className="w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-sm file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 dark:text-gray-300"
                         />
                         {fichier && (
                             <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
@@ -605,7 +593,7 @@ function CertificationsTab({ certifications, agentId, editable }: {
                     <ModalActions>
                         <button
                             type="button" onClick={() => setOuvert(false)}
-                            className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl"
+                            className="btn btn-ghost"
                         >
                             Annuler
                         </button>
@@ -671,7 +659,7 @@ function PerformancesTab({ performances, agentId, editable }: {
                 <div className="flex justify-end">
                     <button
                         onClick={() => setOuvert(true)}
-                        className="flex items-center gap-2 px-3 py-2 bg-info-600 hover:bg-info-700 text-white rounded-xl text-sm font-medium"
+                        className="btn btn-info"
                     >
                         <Plus size={15} aria-hidden="true" /> Noter l'agent
                     </button>
@@ -687,13 +675,13 @@ function PerformancesTab({ performances, agentId, editable }: {
                         return (
                             <div key={perf.id} className="card py-4">
                                 <div className="flex items-center justify-between gap-4">
-                                    <span className="font-medium text-gray-900">{perf.year}</span>
+                                    <span className="font-medium text-gray-900 dark:text-white">{perf.year}</span>
                                     <span className={`text-lg font-bold ${valeur >= 70 ? 'text-success-600' : 'text-danger-600'}`}>
                                         {valeur}/100
                                     </span>
                                 </div>
                                 {/* Barre de lecture : la position vaut mieux qu'un nombre seul */}
-                                <div className="h-2 bg-gray-100 rounded-full mt-2 overflow-hidden">
+                                <div className="h-2 bg-gray-100 rounded-full mt-2 overflow-hidden dark:bg-white/5">
                                     <div
                                         className={`h-full rounded-full ${valeur >= 70 ? 'bg-success-500' : 'bg-danger-500'}`}
                                         style={{ width: `${Math.max(0, Math.min(100, valeur))}%` }}
@@ -720,37 +708,37 @@ function PerformancesTab({ performances, agentId, editable }: {
                 >
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">Année</label>
+                            <label className="form-label">Année</label>
                             <input
                                 required type="number" min={2000} max={2100} value={form.year}
                                 onChange={(e) => setForm(f => ({ ...f, year: Number(e.target.value) }))}
-                                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                className="form-control"
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                            <label className="form-label">
                                 Score (0 à 100)
                             </label>
                             <input
                                 required type="number" min={0} max={100} step="0.01" value={form.score}
                                 onChange={(e) => setForm(f => ({ ...f, score: e.target.value }))}
                                 placeholder="0"
-                                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                className="form-control"
                             />
                         </div>
                     </div>
                     <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Appréciation</label>
+                        <label className="form-label">Appréciation</label>
                         <textarea
                             value={form.comments} rows={3}
                             onChange={(e) => setForm(f => ({ ...f, comments: e.target.value }))}
-                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm resize-none"
+                            className="form-control resize-none"
                         />
                     </div>
                     <ModalActions>
                         <button
                             type="button" onClick={() => setOuvert(false)}
-                            className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl"
+                            className="btn btn-ghost"
                         >
                             Annuler
                         </button>
@@ -776,7 +764,7 @@ function ProfilTab({ user, profile }: { user: UserType; profile: AgentProfile | 
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="card space-y-4">
-                <h2 className="font-semibold text-gray-900 flex items-center gap-2 text-sm uppercase tracking-wide text-gray-500">
+                <h2 className="card-title text-sm uppercase tracking-wide text-gray-500">
                     <User size={14} /> Identité
                 </h2>
                 {[
@@ -788,14 +776,14 @@ function ProfilTab({ user, profile }: { user: UserType; profile: AgentProfile | 
                 ].map(({ label, value }) => (
                     <div key={label}>
                         <p className="text-xs text-gray-400">{label}</p>
-                        <p className="text-sm font-medium text-gray-900">{value || '—'}</p>
+                        <p className="text-sm font-medium text-gray-900 dark:text-white">{value || '—'}</p>
                     </div>
                 ))}
             </div>
 
             {profile && (
                 <div className="card space-y-4">
-                    <h2 className="font-semibold text-gray-900 flex items-center gap-2 text-sm uppercase tracking-wide text-gray-500">
+                    <h2 className="card-title text-sm uppercase tracking-wide text-gray-500">
                         <Briefcase size={14} /> Parcours
                     </h2>
                     {[
@@ -807,7 +795,7 @@ function ProfilTab({ user, profile }: { user: UserType; profile: AgentProfile | 
                     ].map(({ label, value }) => (
                         <div key={label}>
                             <p className="text-xs text-gray-400">{label}</p>
-                            <p className="text-sm font-medium text-gray-900">{value}</p>
+                            <p className="text-sm font-medium text-gray-900 dark:text-white">{value}</p>
                         </div>
                     ))}
                 </div>
@@ -831,7 +819,7 @@ function ProbationTab({ probations }: { probations: ProbationPeriod[]; agentId?:
     return (
         <div className="space-y-3">
             <div className="flex items-center justify-between">
-                <h2 className="font-semibold text-gray-900">{probations.length} période(s) d'essai</h2>
+                <h2 className="card-title">{probations.length} période(s) d'essai</h2>
                 <Link to="/probation" className="text-sm text-info-600 hover:underline flex items-center gap-1">
                     <ExternalLink size={13} /> Vue complète
                 </Link>
@@ -842,7 +830,7 @@ function ProbationTab({ probations }: { probations: ProbationPeriod[]; agentId?:
                 return (
                     <div key={p.id} className="card border-l-4 border-l-info-400 space-y-3">
                         <div className="flex items-center justify-between">
-                            <span className="font-medium text-gray-900">Tentative #{p.attempt_number}</span>
+                            <span className="font-medium text-gray-900 dark:text-white">Tentative #{p.attempt_number}</span>
                             <span className={`badge ${ProbationStatusColors[status]}`}>
                                 {ProbationStatusLabels[status]}
                             </span>
@@ -858,15 +846,15 @@ function ProbationTab({ probations }: { probations: ProbationPeriod[]; agentId?:
                             )}
                         </div>
                         {p.unit_chief_comment && (
-                            <div className="bg-gray-50 rounded-lg p-3">
+                            <div className="bg-gray-50 rounded-lg p-3 dark:bg-white/[0.03]">
                                 <p className="text-xs text-gray-400 mb-1">Commentaire chef d'unité</p>
-                                <p className="text-sm text-gray-700">{p.unit_chief_comment}</p>
+                                <p className="text-sm text-gray-700 dark:text-gray-200">{p.unit_chief_comment}</p>
                             </div>
                         )}
                         {p.mentor_comment && (
-                            <div className="bg-info-50 rounded-lg p-3">
+                            <div className="bg-info-50 rounded-lg p-3 dark:bg-info-500/15">
                                 <p className="text-xs text-info-400 mb-1">Commentaire mentor</p>
-                                <p className="text-sm text-gray-700">{p.mentor_comment}</p>
+                                <p className="text-sm text-gray-700 dark:text-gray-200">{p.mentor_comment}</p>
                             </div>
                         )}
                     </div>
@@ -890,7 +878,7 @@ function MentoratTab({ mentorings }: { mentorings: MentoringRecord[] }) {
     return (
         <div className="space-y-3">
             <div className="flex items-center justify-between">
-                <h2 className="font-semibold text-gray-900">{mentorings.length} fiche(s) de mentorat</h2>
+                <h2 className="card-title">{mentorings.length} fiche(s) de mentorat</h2>
                 <Link to="/mentoring" className="text-sm text-info-600 hover:underline flex items-center gap-1">
                     <ExternalLink size={13} /> Vue complète
                 </Link>
@@ -902,7 +890,7 @@ function MentoratTab({ mentorings }: { mentorings: MentoringRecord[] }) {
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-xs text-gray-400">Mentor</p>
-                                <p className="font-medium text-gray-900">
+                                <p className="font-medium text-gray-900 dark:text-white">
                                     {m.mentor_detail ? `${m.mentor_detail.first_name} ${m.mentor_detail.last_name}` : `#${m.mentor}`}
                                 </p>
                             </div>
@@ -912,12 +900,12 @@ function MentoratTab({ mentorings }: { mentorings: MentoringRecord[] }) {
                         </div>
                         <div>
                             <p className="text-xs text-gray-400 mb-1">Objectifs</p>
-                            <p className="text-sm text-gray-700">{m.objectives || '—'}</p>
+                            <p className="text-sm text-gray-700 dark:text-gray-200">{m.objectives || '—'}</p>
                         </div>
                         {m.mentor_observations && (
-                            <div className="bg-info-50 rounded-lg p-3">
+                            <div className="bg-info-50 rounded-lg p-3 dark:bg-info-500/15">
                                 <p className="text-xs text-info-400 mb-1">Observations du mentor</p>
-                                <p className="text-sm text-gray-700">{m.mentor_observations}</p>
+                                <p className="text-sm text-gray-700 dark:text-gray-200">{m.mentor_observations}</p>
                             </div>
                         )}
                         <div className="flex gap-4 text-xs text-gray-400">
@@ -963,7 +951,7 @@ function ARCEPBookDetail({ book }: { book: ARCEPBook }) {
         <div className="card space-y-4">
             <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div className="flex items-center gap-3 flex-wrap">
-                    <span className={`badge ${book.is_active ? 'bg-success-100 text-success-700' : 'bg-gray-100 text-gray-500'}`}>
+                    <span className={`badge ${book.is_active ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' : 'bg-gray-100 text-gray-500 dark:bg-white/5'}`}>
                         {book.is_active ? '● Actif' : '○ Inactif'}
                     </span>
                     <span className="text-sm text-gray-500">
@@ -974,13 +962,13 @@ function ARCEPBookDetail({ book }: { book: ARCEPBook }) {
                         visas fait partie du carnet et doit se lire ici aussi. */}
                     <QualificationAlertBadge summary={book.qualifications_summary} />
                     {(book.pending_signature_count ?? 0) > 0 && (
-                        <span className="badge bg-accent-100 text-accent-700 text-xs">
+                        <span className="badge bg-accent-100 text-accent-700 text-xs dark:bg-accent-500/20 dark:text-accent-400">
                             {book.pending_signature_count} entrée(s) sans visa
                         </span>
                     )}
                 </div>
                 <div className="text-right">
-                    <p className="text-2xl font-bold text-info-700">{totalHours}h</p>
+                    <p className="text-2xl font-bold text-info-700 dark:text-info-400">{totalHours}h</p>
                     <p className="text-xs text-gray-400">total enregistré</p>
                 </div>
             </div>
@@ -994,13 +982,13 @@ function ARCEPBookDetail({ book }: { book: ARCEPBook }) {
 
             {entries.length > 0 && (
                 <div>
-                    <p className="text-sm font-medium text-gray-700 mb-2">{entries.length} entrée(s)</p>
+                    <p className="text-sm font-medium text-gray-700 mb-2 dark:text-gray-200">{entries.length} entrée(s)</p>
                     <div className="space-y-2">
                         {entries.slice(0, 5).map((e: ARCEPEntry) => (
-                            <div key={e.id} className="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2 text-sm">
+                            <div key={e.id} className="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2 text-sm dark:bg-white/[0.03]">
                                 <div>
                                     <span className="text-gray-500 text-xs mr-2">{new Date(e.entry_date).toLocaleDateString('fr-FR')}</span>
-                                    <span className="text-gray-800">{e.activity}</span>
+                                    <span className="text-gray-800 dark:text-gray-100">{e.activity}</span>
                                 </div>
                                 <span className="font-medium text-info-600">{e.duration_hours}h</span>
                             </div>
@@ -1029,7 +1017,7 @@ function RapportsTab({ reports }: { reports: Report[] }) {
     return (
         <div className="space-y-3">
             <div className="flex items-center justify-between">
-                <h2 className="font-semibold text-gray-900">{reports.length} rapport(s)</h2>
+                <h2 className="card-title">{reports.length} rapport(s)</h2>
                 <Link to="/reports" className="text-sm text-info-600 hover:underline flex items-center gap-1">
                     <ExternalLink size={13} /> Vue complète
                 </Link>
@@ -1041,7 +1029,7 @@ function RapportsTab({ reports }: { reports: Report[] }) {
                     <div key={r.id} className="card border-l-4 border-l-accent-400 space-y-2">
                         <div className="flex items-start justify-between">
                             <div>
-                                <p className="font-medium text-gray-900">{r.title}</p>
+                                <p className="font-medium text-gray-900 dark:text-white">{r.title}</p>
                                 <p className="text-xs text-gray-400 mt-0.5">{ReportTypeLabels[type]}</p>
                             </div>
                             <span className={`badge ${ReportStatusColors[status]}`}>
@@ -1049,12 +1037,12 @@ function RapportsTab({ reports }: { reports: Report[] }) {
                             </span>
                         </div>
                         {r.content && (
-                            <p className="text-sm text-gray-600 line-clamp-2">{r.content}</p>
+                            <p className="text-sm text-gray-600 line-clamp-2 dark:text-gray-300">{r.content}</p>
                         )}
                         {r.conclusion && (
-                            <div className="bg-accent-50 rounded p-2">
+                            <div className="bg-accent-50 rounded p-2 dark:bg-accent-500/15">
                                 <p className="text-xs text-accent-400 mb-0.5">Conclusion</p>
-                                <p className="text-sm text-gray-700">{r.conclusion}</p>
+                                <p className="text-sm text-gray-700 dark:text-gray-200">{r.conclusion}</p>
                             </div>
                         )}
                         <p className="text-xs text-gray-400">

@@ -20,19 +20,20 @@ import { auditApi } from '../../api'
 import { useAuth } from '../../store/authContextValue'
 import type { AuditLog, LoginHistory } from '../../types'
 import { isAdmin } from '../../utils/roles'
+import PageHeader from '../../components/ui/PageHeader'
 
 /** Couleur par méthode HTTP, pour repérer les suppressions d'un coup d'œil. */
 const METHOD_COLORS: Record<string, string> = {
-    POST: 'bg-success-100 text-success-700',
-    PUT: 'bg-info-100 text-info-700',
-    PATCH: 'bg-info-100 text-info-700',
-    DELETE: 'bg-danger-100 text-danger-700',
+    POST: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
+    PUT: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400',
+    PATCH: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400',
+    DELETE: 'bg-danger-100 text-danger-700 dark:bg-danger-500/20 dark:text-danger-400',
 }
 
 function statusColor(code: number): string {
     if (code >= 500) return 'text-danger-700 font-semibold'
-    if (code >= 400) return 'text-warning-700'
-    return 'text-success-700'
+    if (code >= 400) return 'text-warning-700 dark:text-warning-400'
+    return 'text-success-700 dark:text-success-400'
 }
 
 function formatInstant(value: string): string {
@@ -92,7 +93,7 @@ export default function AuditPage() {
         return (
             <div className="card text-center py-12">
                 <Lock size={36} className="mx-auto text-gray-300 mb-3" />
-                <p className="text-gray-700 font-medium">Accès réservé à l'administrateur</p>
+                <p className="text-gray-700 font-medium dark:text-gray-200">Accès réservé à l'administrateur</p>
                 <p className="content-subtitle">
                     Le journal d'audit n'est consultable que par un compte administrateur.
                 </p>
@@ -102,21 +103,21 @@ export default function AuditPage() {
 
     return (
         <div className="space-y-5">
-            <div>
-                <h1 className="content-title">
-                    <ShieldAlert size={22} className="text-asecna-600" /> Journal d'audit
-                </h1>
-                <p className="content-subtitle">
+            <PageHeader
+                titre="Journal d'audit"
+                icone={ShieldAlert}
+                fil={[{ label: "Journal d'audit" }]}
+                sousTitre={<>
                     Traçabilité des actions sensibles et des connexions.
                     {failedLogins > 0 && (
                         <span className="text-danger-600 ml-2">
                             {failedLogins} tentative(s) de connexion échouée(s)
                         </span>
                     )}
-                </p>
-            </div>
+                </>}
+            />
 
-            <div className="flex gap-1 bg-gray-100 p-1 rounded-xl w-fit">
+            <div className="flex gap-1 bg-gray-100 p-1 rounded-xl w-fit dark:bg-white/5">
                 {([
                     ['actions', 'Actions', Activity],
                     ['logins', 'Connexions', LogIn],
@@ -140,7 +141,7 @@ export default function AuditPage() {
                         placeholder={tab === 'actions'
                             ? 'Filtrer par endpoint, méthode ou code…'
                             : 'Filtrer par matricule ou résultat…'}
-                        className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                        className="form-control pl-9"
                     />
                 </div>
             </div>
@@ -152,41 +153,41 @@ export default function AuditPage() {
                     </div>
                 ) : (
                     <div className="card p-0 overflow-hidden">
-                        <div className="px-5 py-3 border-b border-gray-100 text-sm text-gray-500">
+                        <div className="px-5 py-3 border-b border-gray-100 text-sm text-gray-500 dark:border-gray-800">
                             {filteredLogs.length} action(s) sur {logsData?.count ?? 0} enregistrée(s)
                         </div>
                         {filteredLogs.length === 0 ? (
                             <p className="text-center py-10 text-gray-400 text-sm">Aucune action à afficher.</p>
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead className="bg-gray-50 text-xs uppercase text-gray-400">
+                                <table className="table-admin">
+                                    <thead>
                                         <tr>
-                                            <th className="text-left px-5 py-2.5 font-medium">Horodatage</th>
-                                            <th className="text-left px-5 py-2.5 font-medium">Méthode</th>
-                                            <th className="text-left px-5 py-2.5 font-medium">Endpoint</th>
-                                            <th className="text-left px-5 py-2.5 font-medium">Code</th>
-                                            <th className="text-left px-5 py-2.5 font-medium">Adresse IP</th>
+                                            <th>Horodatage</th>
+                                            <th>Méthode</th>
+                                            <th>Endpoint</th>
+                                            <th>Code</th>
+                                            <th>Adresse IP</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-gray-50">
+                                    <tbody>
                                         {filteredLogs.map(log => (
-                                            <tr key={log.id} className="hover:bg-gray-50">
-                                                <td className="px-5 py-2.5 text-gray-500 whitespace-nowrap">
+                                            <tr key={log.id}>
+                                                <td className="text-gray-500 dark:text-gray-400 whitespace-nowrap">
                                                     {formatInstant(log.timestamp)}
                                                 </td>
-                                                <td className="px-5 py-2.5">
-                                                    <span className={`badge text-xs ${METHOD_COLORS[log.action] ?? 'bg-gray-100 text-gray-600'}`}>
+                                                <td>
+                                                    <span className={`badge text-xs ${METHOD_COLORS[log.action] ?? 'bg-gray-100 text-gray-600 dark:bg-white/5'}`}>
                                                         {log.action}
                                                     </span>
                                                 </td>
-                                                <td className="px-5 py-2.5 font-mono text-xs text-gray-700 max-w-xs truncate">
+                                                <td className="font-mono text-xs max-w-xs truncate">
                                                     {log.endpoint}
                                                 </td>
-                                                <td className={`px-5 py-2.5 ${statusColor(log.status_code)}`}>
+                                                <td className={statusColor(log.status_code)}>
                                                     {log.status_code}
                                                 </td>
-                                                <td className="px-5 py-2.5 text-gray-400 font-mono text-xs">
+                                                <td className="text-gray-400 dark:text-gray-500 font-mono text-xs">
                                                     {log.ip_address ?? '—'}
                                                 </td>
                                             </tr>
@@ -195,7 +196,7 @@ export default function AuditPage() {
                                 </table>
                             </div>
                         )}
-                        <p className="px-5 py-3 text-xs text-gray-400 border-t border-gray-100">
+                        <p className="px-5 py-3 text-xs text-gray-400 border-t border-gray-100 dark:border-gray-800">
                             Les champs de mot de passe sont retirés des données journalisées.
                         </p>
                     </div>
@@ -207,43 +208,43 @@ export default function AuditPage() {
                     </div>
                 ) : (
                     <div className="card p-0 overflow-hidden">
-                        <div className="px-5 py-3 border-b border-gray-100 text-sm text-gray-500">
+                        <div className="px-5 py-3 border-b border-gray-100 text-sm text-gray-500 dark:border-gray-800">
                             {filteredLogins.length} connexion(s) sur {loginsData?.count ?? 0} enregistrée(s)
                         </div>
                         {filteredLogins.length === 0 ? (
                             <p className="text-center py-10 text-gray-400 text-sm">Aucune connexion à afficher.</p>
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead className="bg-gray-50 text-xs uppercase text-gray-400">
+                                <table className="table-admin">
+                                    <thead>
                                         <tr>
-                                            <th className="text-left px-5 py-2.5 font-medium">Horodatage</th>
-                                            <th className="text-left px-5 py-2.5 font-medium">Matricule saisi</th>
-                                            <th className="text-left px-5 py-2.5 font-medium">Résultat</th>
-                                            <th className="text-left px-5 py-2.5 font-medium">Adresse IP</th>
+                                            <th>Horodatage</th>
+                                            <th>Matricule saisi</th>
+                                            <th>Résultat</th>
+                                            <th>Adresse IP</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-gray-50">
+                                    <tbody>
                                         {filteredLogins.map(entry => (
-                                            <tr key={entry.id} className="hover:bg-gray-50">
-                                                <td className="px-5 py-2.5 text-gray-500 whitespace-nowrap">
+                                            <tr key={entry.id}>
+                                                <td className="text-gray-500 dark:text-gray-400 whitespace-nowrap">
                                                     {formatInstant(entry.timestamp)}
                                                 </td>
-                                                <td className="px-5 py-2.5 font-mono text-xs text-gray-700">
+                                                <td className="font-mono text-xs">
                                                     {entry.matricule_attempted || '—'}
                                                 </td>
-                                                <td className="px-5 py-2.5">
+                                                <td>
                                                     {entry.result === 'SUCCESS' ? (
-                                                        <span className="text-success-700 flex items-center gap-1.5 text-xs">
+                                                        <span className="text-success-700 flex items-center gap-1.5 text-xs dark:text-success-400">
                                                             <CheckCircle2 size={13} /> Succès
                                                         </span>
                                                     ) : (
-                                                        <span className="text-danger-700 flex items-center gap-1.5 text-xs">
+                                                        <span className="text-danger-700 flex items-center gap-1.5 text-xs dark:text-danger-400">
                                                             <XCircle size={13} /> Échec
                                                         </span>
                                                     )}
                                                 </td>
-                                                <td className="px-5 py-2.5 text-gray-400 font-mono text-xs">
+                                                <td className="text-gray-400 dark:text-gray-500 font-mono text-xs">
                                                     {entry.ip_address ?? '—'}
                                                 </td>
                                             </tr>

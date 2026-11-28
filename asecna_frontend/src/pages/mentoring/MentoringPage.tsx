@@ -17,6 +17,7 @@ import { hasAnyRole } from '../../utils/roles'
 import { useToast } from '../../components/ui/toastContext'
 import Modal, { ModalActions } from '../../components/ui/Modal'
 import Button from '../../components/ui/Button'
+import PageHeader from '../../components/ui/PageHeader'
 
 /** Décision sur une fiche — backend : `IsApproverOrUnitChief`. */
 const canApprove = (user: User | null) => hasAnyRole(user, 'UNIT_CHIEF', 'APPROVER')
@@ -147,33 +148,28 @@ export default function MentoringPage() {
     return (
         <div className="space-y-6">
             {/* ── En-tête ── */}
-            <div className="flex items-start justify-between gap-4 flex-wrap">
-                <div>
-                    <h1 className="content-title">
-                        <BookOpen size={24} className="text-info-600" /> Fiches de Mentorat
-                    </h1>
-                    <p className="content-subtitle">
-                        {allData?.count ?? 0} fiche{(allData?.count ?? 0) > 1 ? 's' : ''} enregistrée{(allData?.count ?? 0) > 1 ? 's' : ''}
-                    </p>
-                </div>
-                {/* Ouvrir une fiche : le point d'entrée existait côté serveur
-                    (`POST /mentoring/`, réservé aux mentors) mais aucun écran
-                    ne l'appelait — un mentor ne pouvait pas commencer un
-                    suivi depuis l'application. */}
-                {canCreate(user) && (
-                    <button
-                        onClick={() => setShowCreate(true)}
-                        className="flex items-center gap-2 px-4 py-2 bg-info-600 hover:bg-info-700 text-white rounded-xl text-sm font-medium shadow-sm"
-                    >
-                        <Plus size={16} aria-hidden="true" /> Ouvrir une fiche
-                    </button>
-                )}
-            </div>
+            <PageHeader
+                titre="Fiches de mentorat"
+                icone={BookOpen}
+                fil={[{ label: 'Mentorat' }]}
+                sousTitre={`${allData?.count ?? 0} fiche${(allData?.count ?? 0) > 1 ? 's' : ''} enregistrée${(allData?.count ?? 0) > 1 ? 's' : ''}`}
+                actions={
+                    /* Ouvrir une fiche : le point d'entrée existait côté serveur
+                       (`POST /mentoring/`, réservé aux mentors) mais aucun écran
+                       ne l'appelait — un mentor ne pouvait pas commencer un
+                       suivi depuis l'application. */
+                    canCreate(user) && (
+                        <Button variant="info" icon={Plus} onClick={() => setShowCreate(true)}>
+                            Ouvrir une fiche
+                        </Button>
+                    )
+                }
+            />
 
             {/* ── Alerte : fiches en attente d'approbation ── */}
             {canApprove(user) && pending.length > 0 && (
-                <div className="card border-l-4 border-warning-400 bg-warning-50 py-3">
-                    <p className="text-warning-800 text-sm font-medium flex items-center gap-2">
+                <div className="card border-l-4 border-warning-400 bg-warning-50 py-3 dark:bg-warning-500/15">
+                    <p className="text-warning-800 text-sm font-medium flex items-center gap-2 dark:text-warning-400">
                         <AlertTriangle size={16} className="text-warning-500" />
                         {pending.length} fiche{pending.length > 1 ? 's' : ''} en attente de votre approbation
                     </p>
@@ -190,7 +186,7 @@ export default function MentoringPage() {
                             filterStatus === s ? 'ring-2 ring-info-400 ring-offset-1' : ''
                         }`}
                     >
-                        <div className="text-2xl font-bold text-gray-900">{counts[s] ?? 0}</div>
+                        <div className="text-2xl font-bold text-gray-900 dark:text-white">{counts[s] ?? 0}</div>
                         <span className={`badge mt-1.5 flex items-center justify-center gap-1 ${MentoringStatusColors[s]}`}>
                             {STATUS_ICONS[s]}{MentoringStatusLabels[s]}
                         </span>
@@ -223,25 +219,25 @@ export default function MentoringPage() {
                         <p className="text-sm">Aucune fiche de mentorat{filterStatus !== 'ALL' ? ' avec ce statut' : ''}</p>
                     </div>
                 ) : (
-                    <table className="w-full text-sm">
-                        <thead className="bg-gray-50 border-b border-gray-100">
+                    <table className="table-admin">
+                        <thead>
                             <tr>
                                 {['Agent mentoré','Mentor','Début','Fin','Objectifs','Statut','Actions'].map(h => (
-                                    <th key={h} className="text-left px-5 py-3 text-gray-500 font-medium text-xs uppercase tracking-wider">
+                                    <th key={h}>
                                         {h}
                                     </th>
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-50">
+                        <tbody>
                             {records.map((r: MentoringRecord) => {
                                 const st = r.mentoring_status as MentoringStatus
                                 const isPending = st === 'SUBMITTED'
                                 return (
-                                    <tr key={r.id} className={`hover:bg-gray-50 transition-colors ${isPending && canApprove(user) ? 'bg-warning-50/30' : ''}`}>
+                                    <tr key={r.id} className={isPending && canApprove(user) ? 'bg-warning-50/30' : ''}>
                                         {/* Agent */}
-                                        <td className="px-5 py-3.5">
-                                            <Link to={`/agents/${r.agent}`} className="flex items-center gap-1 font-medium text-info-700 hover:underline">
+                                        <td>
+                                            <Link to={`/agents/${r.agent}`} className="flex items-center gap-1 font-medium text-info-700 hover:underline dark:text-info-400">
                                                 {r.agent_detail?.first_name} {r.agent_detail?.last_name}
                                                 <ExternalLink size={11} />
                                             </Link>
@@ -249,32 +245,32 @@ export default function MentoringPage() {
                                         </td>
 
                                         {/* Mentor */}
-                                        <td className="px-5 py-3.5 text-gray-600">
+                                        <td className="text-gray-600 dark:text-gray-300">
                                             {r.mentor_detail
-                                                ? <Link to={`/agents/${r.mentor}`} className="hover:underline text-gray-700">
+                                                ? <Link to={`/agents/${r.mentor}`} className="hover:underline text-gray-700 dark:text-gray-200">
                                                     {r.mentor_detail.first_name} {r.mentor_detail.last_name}
                                                   </Link>
                                                 : <span className="text-gray-300">—</span>}
                                         </td>
 
                                         {/* Dates */}
-                                        <td className="px-5 py-3.5 text-gray-500">{fmt(r.start_date)}</td>
-                                        <td className="px-5 py-3.5 text-gray-500">{fmt(r.end_date)}</td>
+                                        <td className="text-gray-500 dark:text-gray-400">{fmt(r.start_date)}</td>
+                                        <td className="text-gray-500 dark:text-gray-400">{fmt(r.end_date)}</td>
 
                                         {/* Objectifs */}
-                                        <td className="px-5 py-3.5 text-gray-500 max-w-[200px]">
+                                        <td className="text-gray-500 dark:text-gray-400 max-w-[200px]">
                                             <p className="truncate" title={r.objectives}>{r.objectives || '—'}</p>
                                         </td>
 
                                         {/* Statut */}
-                                        <td className="px-5 py-3.5">
+                                        <td>
                                             <span className={`badge flex items-center gap-1 w-fit ${MentoringStatusColors[st]}`}>
                                                 {STATUS_ICONS[st]}{MentoringStatusLabels[st]}
                                             </span>
                                         </td>
 
                                         {/* Actions */}
-                                        <td className="px-5 py-3.5">
+                                        <td>
                                             <div className="flex items-center gap-2">
                                                 <button
                                                     onClick={() => setDetailId(r.id)}
@@ -326,14 +322,14 @@ export default function MentoringPage() {
                         className="space-y-4"
                     >
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                            <label className="form-label">
                                 Agent suivi *
                             </label>
                             <select
                                 required
                                 value={createForm.agent}
                                 onChange={(e) => setCreateForm(f => ({ ...f, agent: e.target.value }))}
-                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-info-500"
+                                className="form-control"
                             >
                                 <option value="">— Choisir un agent —</option>
                                 {agents.map((a) => (
@@ -345,28 +341,28 @@ export default function MentoringPage() {
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Début *</label>
+                                <label className="form-label">Début *</label>
                                 <input
                                     required type="date"
                                     value={createForm.start_date}
                                     onChange={(e) => setCreateForm(f => ({ ...f, start_date: e.target.value }))}
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm"
+                                    className="form-control"
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                <label className="form-label">
                                     Fin (facultatif)
                                 </label>
                                 <input
                                     type="date"
                                     value={createForm.end_date}
                                     onChange={(e) => setCreateForm(f => ({ ...f, end_date: e.target.value }))}
-                                    className="w-full border border-gray-200 rounded-xl p-2.5 text-sm"
+                                    className="form-control"
                                 />
                             </div>
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                            <label className="form-label">
                                 Objectifs du mentorat *
                             </label>
                             <textarea
@@ -374,14 +370,14 @@ export default function MentoringPage() {
                                 value={createForm.objectives}
                                 onChange={(e) => setCreateForm(f => ({ ...f, objectives: e.target.value }))}
                                 placeholder="Ce que l'agent doit maîtriser au terme du suivi…"
-                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-info-500"
+                                className="form-control resize-none"
                             />
                         </div>
                         <ModalActions>
                             <button
                                 type="button"
                                 onClick={() => setShowCreate(false)}
-                                className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl"
+                                className="btn btn-ghost"
                             >
                                 Annuler
                             </button>
@@ -419,23 +415,23 @@ export default function MentoringPage() {
                                     <div className="grid grid-cols-2 gap-4 mb-5 text-sm">
                                         <div>
                                             <p className="text-gray-400 text-xs mb-0.5">Mentor</p>
-                                            <p className="font-medium text-gray-900">
+                                            <p className="font-medium text-gray-900 dark:text-white">
                                                 {selectedRecord.mentor_detail?.first_name} {selectedRecord.mentor_detail?.last_name}
                                             </p>
                                         </div>
                                         <div>
                                             <p className="text-gray-400 text-xs mb-0.5">Chef d'unité</p>
-                                            <p className="font-medium text-gray-900">
+                                            <p className="font-medium text-gray-900 dark:text-white">
                                                 {selectedRecord.unit_chief_detail?.full_name ?? '—'}
                                             </p>
                                         </div>
                                         <div>
                                             <p className="text-gray-400 text-xs mb-0.5">Début</p>
-                                            <p className="font-medium text-gray-900">{fmt(selectedRecord.start_date)}</p>
+                                            <p className="font-medium text-gray-900 dark:text-white">{fmt(selectedRecord.start_date)}</p>
                                         </div>
                                         <div>
                                             <p className="text-gray-400 text-xs mb-0.5">Fin</p>
-                                            <p className="font-medium text-gray-900">{fmt(selectedRecord.end_date)}</p>
+                                            <p className="font-medium text-gray-900 dark:text-white">{fmt(selectedRecord.end_date)}</p>
                                         </div>
                                     </div>
 
@@ -448,26 +444,26 @@ export default function MentoringPage() {
                                     ].map(({ label, value }) => value ? (
                                         <div key={label} className="mb-4">
                                             <p className="text-xs text-gray-400 font-medium mb-1">{label}</p>
-                                            <div className="bg-gray-50 rounded-xl p-3 text-sm text-gray-700 whitespace-pre-wrap">{value}</div>
+                                            <div className="bg-gray-50 rounded-xl p-3 text-sm text-gray-700 whitespace-pre-wrap dark:text-gray-200 dark:bg-white/[0.03]">{value}</div>
                                         </div>
                                     ) : null)}
 
                                     {/* Actions pour chef d'unité */}
                                     {selectedRecord.mentoring_status === 'SUBMITTED' && canApprove(user) && (
-                                        <div className="flex gap-3 mt-5 pt-4 border-t border-gray-100">
+                                        <div className="flex gap-3 mt-5 pt-4 border-t border-gray-100 dark:border-gray-800">
                                             <button
                                                 onClick={() => approveMut.mutate({ id: selectedRecord.id, opinion: '' })}
                                                 disabled={approveMut.isPending}
                                                 title={approveMut.isPending
                                                     ? 'Approbation en cours…'
                                                     : 'Approuver la fiche de mentorat'}
-                                                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-success-600 hover:bg-success-700 rounded-xl transition-colors disabled:opacity-50"
+                                                className="btn btn-success"
                                             >
                                                 <ThumbsUp size={15} /> Approuver
                                             </button>
                                             <button
                                                 onClick={() => { setRejectId(selectedRecord.id); setDetailId(null); setRejectOpinion('') }}
-                                                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-danger-500 hover:bg-danger-600 rounded-xl transition-colors"
+                                                className="btn btn-danger"
                                             >
                                                 <ThumbsDown size={15} /> Rejeter
                                             </button>
@@ -476,11 +472,11 @@ export default function MentoringPage() {
 
                                     {/* Action soumettre (mentor / draft) */}
                                     {selectedRecord.mentoring_status === 'DRAFT' && (
-                                        <div className="mt-5 pt-4 border-t border-gray-100">
+                                        <div className="mt-5 pt-4 border-t border-gray-100 dark:border-gray-800">
                                             <button
                                                 onClick={() => submitMut.mutate({ id: selectedRecord.id, data: {} })}
                                                 disabled={submitMut.isPending}
-                                                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-info-600 hover:bg-info-700 rounded-xl transition-colors disabled:opacity-50"
+                                                className="btn btn-info"
                                             >
                                                 {submitMut.isPending ? 'Soumission…' : 'Soumettre au chef d\'unité'}
                                             </button>
@@ -496,13 +492,13 @@ export default function MentoringPage() {
                     onClose={() => setRejectId(null)}
                 >
                     <textarea
-                        className="w-full border border-gray-200 rounded-xl p-3 text-sm min-h-[100px] resize-none focus:outline-none focus:ring-2 focus:ring-danger-400"
+                        className="form-control min-h-[100px] resize-none"
                         placeholder="Expliquer pourquoi la fiche est rejetée (obligatoire)..."
                         value={rejectOpinion}
                         onChange={e => setRejectOpinion(e.target.value)}
                     />
                     <div className="flex gap-3 mt-4 justify-end">
-                        <button onClick={() => setRejectId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">
+                        <button onClick={() => setRejectId(null)} className="btn btn-ghost">
                             Annuler
                         </button>
                         <button
@@ -511,7 +507,7 @@ export default function MentoringPage() {
                             title={rejectOpinion.trim()
                                 ? 'Confirmer le rejet'
                                 : 'Le motif est obligatoire : il est transmis au mentor.'}
-                            className="px-4 py-2 text-sm text-white bg-danger-600 hover:bg-danger-700 rounded-xl disabled:opacity-40 transition-colors"
+                            className="btn btn-danger"
                         >
                             {rejectMut.isPending ? 'Rejet…' : 'Confirmer le rejet'}
                         </button>

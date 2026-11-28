@@ -261,7 +261,7 @@ function BasculeTheme() {
             onClick={toggleTheme}
             title={versSombre ? 'Passer en mode sombre' : 'Passer en mode clair'}
             aria-label={versSombre ? 'Passer en mode sombre' : 'Passer en mode clair'}
-            className="w-9 h-9 flex items-center justify-center rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 dark:hover:text-gray-100 dark:hover:bg-white/5 transition-colors"
+            className="w-9 h-9 flex items-center justify-center rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 dark:hover:text-gray-100 dark:hover:bg-white/5 transition-colors dark:hover:bg-white/10 dark:hover:text-gray-200"
         >
             {versSombre
                 ? <Moon size={18} aria-hidden="true" />
@@ -331,10 +331,10 @@ function RechercheEcrans({ items }: { items: NavItem[] }) {
                 }}
                 placeholder="Rechercher un écran…"
                 aria-label="Rechercher un écran"
-                className="w-full pl-9 pr-14 py-2.5 text-sm rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none"
+                className="form-control pl-9 pr-14"
             />
             <kbd
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-gray-400 border border-gray-200 dark:border-gray-700 rounded px-1.5 py-0.5 pointer-events-none"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-gray-400 border border-gray-200 dark:border-gray-700 rounded px-1.5 py-0.5 pointer-events-none dark:border-gray-800"
                 aria-hidden="true"
             >
                 Ctrl K

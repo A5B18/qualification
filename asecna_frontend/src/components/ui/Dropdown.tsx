@@ -168,5 +168,5 @@ export function DropdownItem({
 
 /** Trait de séparation entre deux groupes d'entrées. */
 export function DropdownSeparator() {
-    return <div role="separator" className="h-px bg-gray-100 dark:bg-gray-800" />
+    return <div role="separator" className="h-px bg-gray-100 dark:bg-gray-800 dark:bg-white/5" />
 }

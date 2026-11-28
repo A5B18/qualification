@@ -25,9 +25,9 @@ import { ToastContext, type Toast, type ToastTone } from './toastContext'
 const DISMISS_AFTER_MS = 5000
 
 const TONES: Record<ToastTone, { icon: typeof CheckCircle2; className: string }> = {
-    success: { icon: CheckCircle2, className: 'bg-success-50 border-success-200 text-success-800' },
-    error: { icon: AlertTriangle, className: 'bg-danger-50 border-danger-200 text-danger-800' },
-    info: { icon: Info, className: 'bg-info-50 border-info-200 text-info-800' },
+    success: { icon: CheckCircle2, className: 'bg-success-50 border-success-200 text-success-800 dark:bg-success-500/15 dark:text-success-400 dark:border-success-500/30' },
+    error: { icon: AlertTriangle, className: 'bg-danger-50 border-danger-200 text-danger-800 dark:bg-danger-500/15 dark:text-danger-400 dark:border-danger-500/30' },
+    info: { icon: Info, className: 'bg-info-50 border-info-200 text-info-800 dark:bg-info-500/15 dark:text-info-400 dark:border-info-500/30' },
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {

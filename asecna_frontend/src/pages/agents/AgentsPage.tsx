@@ -8,6 +8,7 @@ import {
     type AgentStatus, type User,
 } from '../../types'
 import { clickableRow } from '../../utils/clickableRow'
+import PageHeader from '../../components/ui/PageHeader'
 
 export default function AgentsPage() {
     const navigate = useNavigate()
@@ -40,17 +41,13 @@ export default function AgentsPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="content-title">
-                        <Users size={24} className="text-asecna-600" /> Agents
-                    </h1>
-                    <p className="text-gray-500 text-sm mt-1">
-                        {data?.count ?? 0} agent{(data?.count ?? 0) > 1 ? 's' : ''}
-                        {(debounced || statusFilter) ? ' trouvé(s)' : ' enregistré(s)'}
-                    </p>
-                </div>
-            </div>
+            <PageHeader
+                titre="Agents"
+                icone={Users}
+                fil={[{ label: 'Agents' }]}
+                sousTitre={`${data?.count ?? 0} agent${(data?.count ?? 0) > 1 ? 's' : ''}`
+                    + ((debounced || statusFilter) ? ' trouvé(s)' : ' enregistré(s)')}
+            />
 
             {/* Barre de recherche */}
             <div className="card p-4">
@@ -62,13 +59,13 @@ export default function AgentsPage() {
                             placeholder="Rechercher par matricule, nom, prénom, courriel..."
                             value={search}
                             onChange={e => setSearch(e.target.value)}
-                            className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                            className="form-control pl-9"
                         />
                     </div>
                     <select
                         value={statusFilter}
                         onChange={e => setStatusFilter(e.target.value)}
-                        className="px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                        className="form-control w-auto"
                     >
                         <option value="">Tous les statuts</option>
                         {Object.entries(AgentStatusLabels).map(([key, label]) => (
@@ -90,51 +87,51 @@ export default function AgentsPage() {
                         <p>Aucun agent trouvé</p>
                     </div>
                 ) : (
-                    <table className="w-full text-sm">
-                        <thead className="bg-gray-50 border-b border-gray-100">
+                    <table className="table-admin">
+                        <thead>
                             <tr>
-                                <th className="text-left px-6 py-3 text-gray-500 font-medium">Matricule</th>
-                                <th className="text-left px-6 py-3 text-gray-500 font-medium">Nom complet</th>
-                                <th className="text-left px-6 py-3 text-gray-500 font-medium">Statut</th>
-                                <th className="text-left px-6 py-3 text-gray-500 font-medium">Unité</th>
-                                <th className="text-left px-6 py-3 text-gray-500 font-medium">Recrutement</th>
-                                <th className="px-6 py-3" />
+                                <th>Matricule</th>
+                                <th>Nom complet</th>
+                                <th>Statut</th>
+                                <th>Unité</th>
+                                <th>Recrutement</th>
+                                <th />
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-50">
+                        <tbody>
                             {filtered.map((profile: User) => {
                                 const status = profile.status as AgentStatus
                                 return (
                                     <tr
                                         key={profile.id}
-                                        className="is-linked hover:bg-gray-50 transition-colors"
+                                        className="is-linked"
                                         {...clickableRow(
                                             () => navigate(`/agents/${profile.user}`),
                                             `Ouvrir la fiche de ${profile.user_detail?.full_name ?? profile.user_detail?.matricule ?? 'cet agent'}`,
                                         )}
                                     >
-                                        <td className="px-6 py-3.5 font-mono text-asecna-700 font-medium">
+                                        <td className="font-mono text-asecna-700 font-medium dark:text-asecna-400">
                                             {profile.user_detail?.matricule ?? `#${profile.user}`}
                                         </td>
-                                        <td className="px-6 py-3.5 text-gray-900">
+                                        <td>
                                             {profile.user_detail
                                                 ? `${profile.user_detail.first_name} ${profile.user_detail.last_name}`
                                                 : '—'}
                                         </td>
-                                        <td className="px-6 py-3.5">
-                                            <span className={`badge ${AgentStatusColors[status] ?? 'bg-gray-100 text-gray-600'}`}>
+                                        <td>
+                                            <span className={`badge ${AgentStatusColors[status] ?? 'bg-gray-100 text-gray-600 dark:bg-white/5'}`}>
                                                 {AgentStatusLabels[status] ?? status}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-3.5 text-gray-500">
+                                        <td className="text-gray-500 dark:text-gray-400">
                                             {profile.unit_detail?.code ?? '—'}
                                         </td>
-                                        <td className="px-6 py-3.5 text-gray-500">
+                                        <td className="text-gray-500 dark:text-gray-400">
                                             {profile.hire_date
                                                 ? new Date(profile.hire_date).toLocaleDateString('fr-FR')
                                                 : '—'}
                                         </td>
-                                        <td className="px-6 py-3.5 text-gray-400">
+                                        <td className="text-gray-400 dark:text-gray-500">
                                             <ChevronRight size={16} />
                                         </td>
                                     </tr>

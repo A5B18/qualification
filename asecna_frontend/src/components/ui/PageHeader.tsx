@@ -49,17 +49,27 @@ export default function PageHeader({
                 {/* Le fil part toujours du tableau de bord : c'est le point de
                     repère commun à tous les rôles. */}
                 <nav aria-label="Fil d'Ariane" className="breadcrumb mb-1.5">
-                    <Link to="/dashboard" className="flex items-center gap-1 hover:text-asecna-700">
-                        <Home size={11} aria-hidden="true" />
-                        <span className="sr-only sm:not-sr-only">Tableau de bord</span>
-                    </Link>
+                    {/* Sur le tableau de bord lui-meme, le premier maillon ne
+                        mene nulle part : un lien vers la page courante n'aide
+                        personne et trompe le lecteur d'ecran. */}
+                    {fil.length === 0 ? (
+                        <span aria-current="page" className="flex items-center gap-1 text-gray-600 dark:text-gray-300">
+                            <Home size={11} aria-hidden="true" />
+                            <span className="sr-only sm:not-sr-only">Tableau de bord</span>
+                        </span>
+                    ) : (
+                        <Link to="/dashboard" className="flex items-center gap-1 hover:text-asecna-700">
+                            <Home size={11} aria-hidden="true" />
+                            <span className="sr-only sm:not-sr-only">Tableau de bord</span>
+                        </Link>
+                    )}
                     {fil.map((maillon, i) => (
                         <span key={`${maillon.label}-${i}`} className="flex items-center gap-1.5">
                             <ChevronRight size={11} aria-hidden="true" className="opacity-60" />
                             {maillon.to ? (
                                 <Link to={maillon.to}>{maillon.label}</Link>
                             ) : (
-                                <span aria-current="page" className="text-gray-600">{maillon.label}</span>
+                                <span aria-current="page" className="text-gray-600 dark:text-gray-300">{maillon.label}</span>
                             )}
                         </span>
                     ))}

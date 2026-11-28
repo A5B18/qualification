@@ -14,7 +14,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-    ArrowLeft, Send, CheckCircle2, AlertTriangle, Clock, Save,
+    Send, CheckCircle2, AlertTriangle, Clock, Save,
 } from 'lucide-react'
 
 import { evaluationsApi } from '../../api'
@@ -23,6 +23,7 @@ import {
     type Question, type ExamSession, type SessionAnswers, type Exam,
 } from '../../types'
 import { useToast } from '../../components/ui/toastContext'
+import PageHeader from '../../components/ui/PageHeader'
 
 export default function TakeExamPage() {
     const { id } = useParams<{ id: string }>()
@@ -126,7 +127,7 @@ export default function TakeExamPage() {
         return (
             <div className="card text-center py-12">
                 <CheckCircle2 size={36} className="mx-auto text-success-500 mb-3" />
-                <p className="text-gray-700 font-medium">Votre copie a déjà été rendue.</p>
+                <p className="text-gray-700 font-medium dark:text-gray-200">Votre copie a déjà été rendue.</p>
                 <p className="content-subtitle">
                     Elle suit son cours : correction par un évaluateur, puis validation du
                     chef d'unité.
@@ -143,23 +144,18 @@ export default function TakeExamPage() {
 
     return (
         <div className="space-y-5">
-            <div>
-                <button
-                    onClick={() => navigate('/evaluations')}
-                    className="text-sm text-gray-500 hover:text-gray-800 flex items-center gap-1 mb-2"
-                >
-                    <ArrowLeft size={15} /> Évaluations
-                </button>
-                <h1 className="text-2xl font-bold text-gray-900">{exam?.title ?? 'Épreuve'}</h1>
-                <p className="text-sm text-gray-500 mt-1 flex items-center gap-3 flex-wrap">
+            <PageHeader
+                titre={exam?.title ?? 'Épreuve'}
+                fil={[{ label: 'Évaluations', to: '/evaluations' }, { label: 'Composer' }]}
+                sousTitre={<span className="flex items-center gap-3 flex-wrap">
                     {exam?.duration_minutes && (
                         <span className="flex items-center gap-1">
-                            <Clock size={13} /> Durée prévue : {exam.duration_minutes} min
+                            <Clock size={13} aria-hidden="true" /> Durée prévue : {exam.duration_minutes} min
                         </span>
                     )}
                     <span>Seuil de réussite : {exam?.passing_score ?? 70}/100</span>
-                </p>
-            </div>
+                </span>}
+            />
 
 
             <div className="card p-4 flex flex-wrap items-center justify-between gap-3">
@@ -178,18 +174,18 @@ export default function TakeExamPage() {
                     title={sessionId === null
                         ? "L'épreuve n'est pas encore démarrée."
                         : 'Rendre définitivement votre copie'}
-                    className="px-4 py-2 rounded-lg text-sm font-medium bg-asecna-600 text-white hover:bg-asecna-700 disabled:opacity-40 flex items-center gap-1.5"
+                    className="btn btn-primary"
                 >
                     <Send size={15} /> Rendre ma copie
                 </button>
             </div>
 
             {confirmFinalize && (
-                <div className="card p-5 border border-warning-200 bg-warning-50">
-                    <h3 className="font-semibold text-gray-900 flex items-center gap-2">
+                <div className="card p-5 border border-warning-200 bg-warning-50 dark:bg-warning-500/15 dark:border-warning-500/30">
+                    <h3 className="card-title">
                         <AlertTriangle size={16} className="text-warning-600" /> Rendre la copie ?
                     </h3>
-                    <p className="text-sm text-gray-700 mt-1">
+                    <p className="text-sm text-gray-700 mt-1 dark:text-gray-200">
                         Une fois rendue, la copie part en correction et ne peut plus être
                         modifiée.
                         {answeredCount < questions.length && (
@@ -202,13 +198,13 @@ export default function TakeExamPage() {
                             onClick={() => finalizeMut.mutate()}
                             disabled={finalizeMut.isPending}
                             title={finalizeMut.isPending ? 'Remise en cours…' : 'Confirmer la remise'}
-                            className="px-4 py-2 rounded-lg text-sm font-medium bg-asecna-600 text-white hover:bg-asecna-700 disabled:opacity-40"
+                            className="btn btn-primary"
                         >
                             Confirmer
                         </button>
                         <button
                             onClick={() => setConfirmFinalize(false)}
-                            className="px-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-white"
+                            className="px-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-white dark:text-gray-300"
                         >
                             Continuer à composer
                         </button>
@@ -230,11 +226,11 @@ export default function TakeExamPage() {
                                 <div>
                                     <div className="flex items-center gap-2 mb-1">
                                         <span className="text-xs font-semibold text-gray-400">Question {i + 1}</span>
-                                        <span className="badge bg-asecna-50 text-asecna-700">
+                                        <span className="badge bg-asecna-50 text-asecna-700 dark:bg-asecna-500/15 dark:text-asecna-400">
                                             {q.points} pt{q.points > 1 ? 's' : ''}
                                         </span>
                                     </div>
-                                    <p className="text-sm font-medium text-gray-900">{q.text}</p>
+                                    <p className="text-sm font-medium text-gray-900 dark:text-white">{q.text}</p>
                                 </div>
                                 {isSaved && (
                                     <span className="text-xs text-success-600 flex items-center gap-1 shrink-0">
@@ -265,7 +261,7 @@ export default function TakeExamPage() {
                                 /* Une question sans option ne peut pas être
                                    composée : le dire, plutôt que d'afficher un
                                    champ dont la réponse serait refusée. */
-                                <p className="text-sm text-warning-700 flex items-center gap-1.5">
+                                <p className="text-sm text-warning-700 flex items-center gap-1.5 dark:text-warning-400">
                                     <AlertTriangle size={13} />
                                     Cette question ne propose aucune option — signalez-la à
                                     l'évaluateur, elle ne peut pas être traitée.
@@ -281,7 +277,7 @@ export default function TakeExamPage() {
                                             : isSaved ? 'Cette réponse est déjà enregistrée.'
                                                 : 'Enregistrer cette réponse'
                                 }
-                                className="mt-3 px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
+                                className="btn btn-soft-gray btn-sm mt-3"
                             >
                                 <Save size={13} /> {isSaved ? 'Réponse enregistrée' : 'Enregistrer cette réponse'}
                             </button>

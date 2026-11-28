@@ -146,31 +146,31 @@ export default function ARCEPPage() {
                         createEntryMut.mutate({ ...entryForm, book: addEntryBookId, entry_date: new Date().toISOString().split('T')[0] })
                     }} className="space-y-4">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Activité *</label>
+                            <label className="form-label">Activité *</label>
                             <input required type="text" value={entryForm.activity}
                                 onChange={e => setEntryForm(f => ({ ...f, activity: e.target.value }))}
                                 placeholder="Ex: Maintenance système CNS, Test radar..."
-                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-success-500" />
+                                className="form-control" />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Durée (heures) *</label>
+                            <label className="form-label">Durée (heures) *</label>
                             <input required type="number" min="0.5" max="24" step="0.5"
                                 value={entryForm.duration_hours}
                                 onChange={e => setEntryForm(f => ({ ...f, duration_hours: Number(e.target.value) }))}
-                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-success-500" />
+                                className="form-control" />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                            <label className="form-label">Notes</label>
                             <textarea value={entryForm.notes}
                                 onChange={e => setEntryForm(f => ({ ...f, notes: e.target.value }))}
                                 rows={3} placeholder="Observations, remarques..."
-                                className="w-full border border-gray-200 rounded-xl p-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-success-500" />
+                                className="form-control resize-none" />
                         </div>
                         <div className="flex gap-3 justify-end pt-2">
-                            <button type="button" onClick={() => setAddEntryBookId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
+                            <button type="button" onClick={() => setAddEntryBookId(null)} className="btn btn-ghost">Annuler</button>
                             <button type="submit" disabled={createEntryMut.isPending}
                                 title="Ajouter l'entrée au carnet"
-                                className="px-4 py-2 text-sm font-medium text-white bg-success-600 hover:bg-success-700 rounded-xl disabled:opacity-50">
+                                className="btn btn-success">
                                 {createEntryMut.isPending ? 'Ajout...' : 'Ajouter'}
                             </button>
                         </div>
@@ -187,13 +187,13 @@ export default function ARCEPPage() {
                     <p className="text-sm text-gray-500 mb-4">La signature couvre toutes les entrées non encore signées.</p>
                     <textarea value={signNotes} onChange={e => setSignNotes(e.target.value)}
                         rows={3} placeholder="Observations du chef d'unité (optionnel)..."
-                        className="w-full border border-gray-200 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-info-500" />
+                        className="form-control resize-none" />
                     <div className="flex gap-3 mt-4 justify-end">
-                        <button onClick={() => setSignBookId(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Annuler</button>
+                        <button onClick={() => setSignBookId(null)} className="btn btn-ghost">Annuler</button>
                         <button disabled={signMut.isPending}
                             title="Viser toutes les entrées encore non couvertes"
                             onClick={() => signMut.mutate(signBookId!)}
-                            className="px-4 py-2 text-sm text-white bg-info-600 hover:bg-info-700 rounded-xl flex items-center gap-2 disabled:opacity-50">
+                            className="btn btn-info">
                             <CheckCircle size={14} /> Signer
                         </button>
                     </div>
@@ -230,14 +230,14 @@ function ARCEPBookRow({ book, onOpen, onAddEntry, onSign, canSign, isOwnBook }: 
                 type="button"
                 onClick={onOpen}
                 aria-label={`Ouvrir le carnet ARCEP de ${titulaire}`}
-                className="w-full text-left flex items-center justify-between p-4 hover:bg-gray-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-asecna-500"
+                className="w-full text-left flex items-center justify-between p-4 hover:bg-gray-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-asecna-500 dark:hover:bg-white/5"
             >
                 <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-success-100 flex items-center justify-center shrink-0">
-                        <BookMarked size={18} className="text-success-700" aria-hidden="true" />
+                    <div className="w-10 h-10 rounded-xl bg-success-100 flex items-center justify-center shrink-0 dark:bg-success-500/20">
+                        <BookMarked size={18} className="text-success-700 dark:text-success-400" aria-hidden="true" />
                     </div>
                     <div>
-                        <div className="font-semibold text-gray-900">{titulaire}</div>
+                        <div className="font-semibold text-gray-900 dark:text-white">{titulaire}</div>
                         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                             <span className="text-xs text-gray-400 font-mono">
                                 {identity?.matricule ?? book.agent_detail?.matricule}
@@ -258,7 +258,7 @@ function ARCEPBookRow({ book, onOpen, onAddEntry, onSign, canSign, isOwnBook }: 
 
                 <div className="flex items-center gap-4">
                     <div className="text-right hidden sm:block">
-                        <div className="text-sm font-semibold text-gray-700">
+                        <div className="text-sm font-semibold text-gray-700 dark:text-gray-200">
                             {book.total_hours ?? 0}h
                         </div>
                         <div className="text-xs text-gray-400">
@@ -270,18 +270,18 @@ function ARCEPBookRow({ book, onOpen, onAddEntry, onSign, canSign, isOwnBook }: 
                             l'état des échéances et les entrées sans visa. */}
                         <QualificationAlertBadge summary={summary} />
                         {(book.pending_signature_count ?? 0) > 0 && (
-                            <span className="badge text-xs bg-accent-100 text-accent-700 flex items-center gap-1"
+                            <span className="badge text-xs bg-accent-100 text-accent-700 flex items-center gap-1 dark:bg-accent-500/20 dark:text-accent-400"
                                 title="Entrées non couvertes par un visa du chef d'unité">
                                 <Hourglass size={10} aria-hidden="true" /> {book.pending_signature_count} sans visa
                             </span>
                         )}
                         {(book.signatures_count ?? 0) > 0 && (
-                            <span className="badge text-xs bg-success-100 text-success-700 flex items-center gap-1"
+                            <span className="badge text-xs bg-success-100 text-success-700 flex items-center gap-1 dark:bg-success-500/20 dark:text-success-400"
                                 title="Visas apposés par le chef d'unité">
                                 <CheckCircle size={10} aria-hidden="true" /> {book.signatures_count} visa(s)
                             </span>
                         )}
-                        <span className={`badge text-xs ${book.is_active ? 'bg-success-100 text-success-700' : 'bg-gray-100 text-gray-500'}`}>
+                        <span className={`badge text-xs ${book.is_active ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' : 'bg-gray-100 text-gray-500 dark:bg-white/5'}`}>
                             {book.is_active ? 'Actif' : 'Clôturé'}
                         </span>
                     </div>
@@ -295,11 +295,11 @@ function ARCEPBookRow({ book, onOpen, onAddEntry, onSign, canSign, isOwnBook }: 
               décide alors seul de ce qu'un clic déclenche.
             */}
             {(isOwnBook || canSign) && (
-                <div className="flex items-center gap-2 px-4 py-2 border-t border-gray-100 bg-gray-50/60">
+                <div className="flex items-center gap-2 px-4 py-2 border-t border-gray-100 bg-gray-50/60 dark:border-gray-800">
                     {(isOwnBook || canSign) && (
                         <button
                             onClick={onAddEntry}
-                            className="text-xs flex items-center gap-1 px-2.5 py-1.5 bg-success-100 text-success-700 hover:bg-success-200 rounded-lg"
+                            className="btn btn-soft-success btn-sm"
                         >
                             <Plus size={12} aria-hidden="true" /> Ajouter une entrée
                         </button>
@@ -307,7 +307,7 @@ function ARCEPBookRow({ book, onOpen, onAddEntry, onSign, canSign, isOwnBook }: 
                     {canSign && (
                         <button
                             onClick={onSign}
-                            className="text-xs flex items-center gap-1 px-2.5 py-1.5 bg-info-100 text-info-700 hover:bg-info-200 rounded-lg"
+                            className="btn btn-soft-info btn-sm"
                             title="Viser toutes les entrées encore non couvertes"
                         >
                             <PenLine size={12} aria-hidden="true" /> Viser le carnet
@@ -315,7 +315,7 @@ function ARCEPBookRow({ book, onOpen, onAddEntry, onSign, canSign, isOwnBook }: 
                     )}
                     <button
                         onClick={onOpen}
-                        className="text-xs ml-auto text-asecna-700 hover:underline"
+                        className="text-xs ml-auto text-asecna-700 hover:underline dark:text-asecna-400"
                     >
                         Ouvrir le carnet
                     </button>

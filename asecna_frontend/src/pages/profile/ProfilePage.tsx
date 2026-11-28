@@ -19,6 +19,7 @@ import {
 } from '../../types'
 import { formatDate } from '../../utils/dates'
 import { useToast } from '../../components/ui/toastContext'
+import PageHeader from '../../components/ui/PageHeader'
 
 const MIN_PASSWORD_LENGTH = 8
 
@@ -76,19 +77,17 @@ export default function ProfilePage() {
 
     return (
         <div className="space-y-5 max-w-3xl">
-            <div>
-                <h1 className="content-title">
-                    <UserCircle size={22} className="text-asecna-600" /> Mon profil
-                </h1>
-                <p className="content-subtitle">
-                    {user?.full_name} · <span className="font-mono">{user?.matricule}</span>
-                </p>
-            </div>
+            <PageHeader
+                titre="Mon profil"
+                icone={UserCircle}
+                fil={[{ label: 'Mon profil' }]}
+                sousTitre={<>{user?.full_name} · <span className="font-mono">{user?.matricule}</span></>}
+            />
 
 
             {/* Parcours — lecture seule : seul un administrateur le fait évoluer */}
             <div className="card">
-                <h2 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                <h2 className="card-title mb-3">
                     <ShieldCheck size={16} className="text-asecna-600" /> Mon parcours
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
@@ -102,18 +101,18 @@ export default function ProfilePage() {
                     </div>
                     <div>
                         <p className="text-xs uppercase tracking-wide text-gray-400 mb-1">Unité</p>
-                        <p className="text-gray-800 flex items-center gap-1.5">
+                        <p className="text-gray-800 flex items-center gap-1.5 dark:text-gray-100">
                             <Building2 size={13} className="text-gray-400" />
                             {user?.unit_detail?.name ?? '—'}
                         </p>
                     </div>
                     <div>
                         <p className="text-xs uppercase tracking-wide text-gray-400 mb-1">Recrutement</p>
-                        <p className="text-gray-800">{formatDate(user?.hire_date)}</p>
+                        <p className="text-gray-800 dark:text-gray-100">{formatDate(user?.hire_date)}</p>
                     </div>
                     <div>
                         <p className="text-xs uppercase tracking-wide text-gray-400 mb-1">Qualification</p>
-                        <p className="text-gray-800">{formatDate(user?.qualification_date)}</p>
+                        <p className="text-gray-800 dark:text-gray-100">{formatDate(user?.qualification_date)}</p>
                     </div>
                 </div>
                 <div className="mt-4 pt-3 border-t border-gray-50">
@@ -122,7 +121,7 @@ export default function ProfilePage() {
                         {roles.length === 0 ? (
                             <span className="text-sm text-gray-400">Agent (aucun rôle d'encadrement)</span>
                         ) : roles.map(role => (
-                            <span key={role} className="badge bg-asecna-50 text-asecna-700">
+                            <span key={role} className="badge bg-asecna-50 text-asecna-700 dark:bg-asecna-500/15 dark:text-asecna-400">
                                 {FunctionalRoleLabels[role] ?? role}
                             </span>
                         ))}
@@ -135,26 +134,26 @@ export default function ProfilePage() {
                 onSubmit={(e) => { e.preventDefault(); coordsMut.mutate() }}
                 className="card space-y-3"
             >
-                <h2 className="font-semibold text-gray-900 flex items-center gap-2">
+                <h2 className="card-title">
                     <Mail size={16} className="text-asecna-600" /> Mes coordonnées
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Courriel</label>
+                        <label className="form-label">Courriel</label>
                         <input
                             type="email" value={coords.email}
                             onChange={e => setCoords(c => ({ ...c, email: e.target.value }))}
-                            className="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                            className="form-control"
                         />
                     </div>
                     <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">
+                        <label className="form-label">
                             <Phone size={11} className="inline mr-1" />Téléphone
                         </label>
                         <input
                             value={coords.phone}
                             onChange={e => setCoords(c => ({ ...c, phone: e.target.value }))}
-                            className="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                            className="form-control"
                         />
                     </div>
                 </div>
@@ -162,7 +161,7 @@ export default function ProfilePage() {
                     type="submit"
                     disabled={coordsMut.isPending}
                     title="Enregistrer les coordonnées"
-                    className="px-4 py-2 rounded-lg text-sm font-medium bg-asecna-600 text-white hover:bg-asecna-700 disabled:opacity-40 flex items-center gap-1.5"
+                    className="btn btn-primary"
                 >
                     <Save size={14} /> Enregistrer
                 </button>
@@ -173,34 +172,34 @@ export default function ProfilePage() {
                 onSubmit={(e) => { e.preventDefault(); passwordMut.mutate() }}
                 className="card space-y-3"
             >
-                <h2 className="font-semibold text-gray-900 flex items-center gap-2">
+                <h2 className="card-title">
                     <KeyRound size={16} className="text-asecna-600" /> Changer mon mot de passe
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Mot de passe actuel</label>
+                        <label className="form-label">Mot de passe actuel</label>
                         <input
                             type="password" value={passwords.old_password}
                             onChange={e => setPasswords(p => ({ ...p, old_password: e.target.value }))}
-                            className="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                            className="form-control"
                         />
                     </div>
                     <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">
+                        <label className="form-label">
                             Nouveau ({MIN_PASSWORD_LENGTH} caractères min.)
                         </label>
                         <input
                             type="password" value={passwords.new_password}
                             onChange={e => setPasswords(p => ({ ...p, new_password: e.target.value }))}
-                            className="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                            className="form-control"
                         />
                     </div>
                     <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Confirmation</label>
+                        <label className="form-label">Confirmation</label>
                         <input
                             type="password" value={passwords.confirm}
                             onChange={e => setPasswords(p => ({ ...p, confirm: e.target.value }))}
-                            className="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                            className="form-control"
                         />
                     </div>
                 </div>
@@ -218,7 +217,7 @@ export default function ProfilePage() {
                     title={canSubmitPassword
                         ? 'Changer le mot de passe'
                         : 'Saisir le mot de passe actuel, puis deux fois un nouveau mot de passe de 8 caractères au moins.'}
-                    className="px-4 py-2 rounded-lg text-sm font-medium bg-asecna-600 text-white hover:bg-asecna-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="btn btn-primary"
                 >
                     Changer le mot de passe
                 </button>

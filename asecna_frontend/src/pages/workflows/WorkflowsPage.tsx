@@ -35,6 +35,7 @@ import {
 } from '../../types'
 import { formatDate } from '../../utils/dates'
 import { hasAnyRole } from '../../utils/roles'
+import PageHeader from '../../components/ui/PageHeader'
 
 /** Seuls les décideurs consultent l'ensemble du registre. */
 const canDecide = (user: User | null) => hasAnyRole(user, 'APPROVER', 'UNIT_CHIEF')
@@ -79,19 +80,19 @@ function WorkflowRow({ entry, decider, onApprove, onReject, enCours }: {
     const body = (
         <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3 min-w-0">
-                <span className="mt-0.5 p-2 rounded-lg bg-gray-50 text-gray-500 shrink-0">
+                <span className="mt-0.5 p-2 rounded-lg bg-gray-50 text-gray-500 shrink-0 dark:bg-white/[0.03]">
                     <Icon size={16} />
                 </span>
                 <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-medium text-gray-900">
+                        <span className="text-sm font-medium text-gray-900 dark:text-white">
                             {target?.label ?? `Objet #${entry.object_id}`}
                         </span>
-                        <span className="badge bg-gray-100 text-gray-600 text-xs">
+                        <span className="badge bg-gray-100 text-gray-600 text-xs dark:text-gray-300 dark:bg-white/5">
                             {entry.module_label ?? '—'}
                         </span>
                         {target?.deleted && (
-                            <span className="badge bg-danger-50 text-danger-600 text-xs flex items-center gap-1">
+                            <span className="badge bg-danger-50 text-danger-600 text-xs flex items-center gap-1 dark:bg-danger-500/15">
                                 <AlertTriangle size={10} /> objet supprimé
                             </span>
                         )}
@@ -128,7 +129,7 @@ function WorkflowRow({ entry, decider, onApprove, onReject, enCours }: {
                     </p>
 
                     {comment && (
-                        <p className="text-xs text-gray-600 mt-1.5 italic">« {comment} »</p>
+                        <p className="text-xs text-gray-600 mt-1.5 italic dark:text-gray-300">« {comment} »</p>
                     )}
                 </div>
             </div>
@@ -150,12 +151,12 @@ function WorkflowRow({ entry, decider, onApprove, onReject, enCours }: {
     const decidable = decider && status === 'SUBMITTED'
 
     const actions = decidable && (
-        <div className="flex items-center gap-2 px-4 py-2 border-t border-gray-100 bg-gray-50/60">
+        <div className="flex items-center gap-2 px-4 py-2 border-t border-gray-100 bg-gray-50/60 dark:border-gray-800">
             <button
                 onClick={() => onApprove(entry)}
                 disabled={enCours}
                 title={enCours ? 'Décision en cours…' : 'Approuver cette soumission'}
-                className="text-xs flex items-center gap-1 px-2.5 py-1.5 bg-success-100 text-success-700 hover:bg-success-200 rounded-lg disabled:opacity-40"
+                className="btn btn-soft-success btn-sm"
             >
                 <CheckCircle2 size={12} aria-hidden="true" /> Approuver
             </button>
@@ -163,14 +164,14 @@ function WorkflowRow({ entry, decider, onApprove, onReject, enCours }: {
                 onClick={() => onReject(entry)}
                 disabled={enCours}
                 title={enCours ? 'Décision en cours…' : 'Rejeter avec un motif'}
-                className="text-xs flex items-center gap-1 px-2.5 py-1.5 bg-danger-100 text-danger-700 hover:bg-danger-200 rounded-lg disabled:opacity-40"
+                className="btn btn-soft-danger btn-sm"
             >
                 <XCircle size={12} aria-hidden="true" /> Rejeter
             </button>
             {navigable && (
                 <Link
                     to={target.route as string}
-                    className="text-xs ml-auto text-asecna-700 hover:underline"
+                    className="text-xs ml-auto text-asecna-700 hover:underline dark:text-asecna-400"
                 >
                     Ouvrir la pièce
                 </Link>
@@ -183,7 +184,7 @@ function WorkflowRow({ entry, decider, onApprove, onReject, enCours }: {
             {navigable ? (
                 <Link
                     to={target.route as string}
-                    className="block py-4 px-4 hover:bg-gray-50 transition-colors"
+                    className="block py-4 px-4 hover:bg-gray-50 transition-colors dark:hover:bg-white/5"
                     title="Ouvrir la pièce soumise"
                 >
                     {body}
@@ -253,17 +254,14 @@ export default function WorkflowsPage() {
 
     return (
         <div className="space-y-5">
-            <div>
-                <h1 className="content-title">
-                    <GitPullRequestArrow size={22} className="text-asecna-600" />
-                    Registre d'approbation
-                </h1>
-                <p className="content-subtitle">
-                    {decider
-                        ? "Rapports, fiches de mentorat et corrections d'examen soumis à décision."
-                        : 'Vos soumissions et leur suite.'}
-                </p>
-            </div>
+            <PageHeader
+                titre="Registre d'approbation"
+                icone={GitPullRequestArrow}
+                fil={[{ label: 'Approbations' }]}
+                sousTitre={decider
+                    ? "Rapports, fiches de mentorat et corrections d'examen soumis à décision."
+                    : 'Vos soumissions et leur suite.'}
+            />
 
             {!decider && (
                 <div className="card flex items-start gap-2 text-sm text-gray-500">
@@ -276,7 +274,7 @@ export default function WorkflowsPage() {
             )}
 
             <div className="card p-4 space-y-3">
-                <div className="flex gap-1 bg-gray-100 p-1 rounded-xl w-fit">
+                <div className="flex gap-1 bg-gray-100 p-1 rounded-xl w-fit dark:bg-white/5">
                     {FILTERS.map(({ key, label }) => (
                         <button
                             key={key || 'all'}
@@ -290,7 +288,7 @@ export default function WorkflowsPage() {
                 <select
                     value={moduleFilter}
                     onChange={(e) => setModuleFilter(e.target.value)}
-                    className="px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-asecna-500"
+                    className="form-control w-auto"
                 >
                     {MODULES.map(({ key, label }) => (
                         <option key={key || 'all'} value={key}>{label}</option>
@@ -344,12 +342,12 @@ export default function WorkflowsPage() {
                         onChange={(e) => setMotif(e.target.value)}
                         rows={3}
                         placeholder="Motif du rejet (obligatoire)…"
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-danger-500"
+                        className="form-control resize-none"
                     />
                     <ModalActions>
                         <button
                             onClick={() => { setRejet(null); setMotif('') }}
-                            className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl"
+                            className="btn btn-ghost"
                         >
                             Annuler
                         </button>
@@ -359,7 +357,7 @@ export default function WorkflowsPage() {
                             title={motif.trim()
                                 ? 'Confirmer le rejet'
                                 : "Le motif est obligatoire : il est transmis à l'auteur."}
-                            className="px-4 py-2 text-sm text-white bg-danger-600 hover:bg-danger-700 rounded-xl disabled:opacity-40"
+                            className="btn btn-danger"
                         >
                             Confirmer le rejet
                         </button>
