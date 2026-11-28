@@ -143,7 +143,7 @@ export default function ReportsPage() {
             )}
 
             {/* Table */}
-            <div className="card p-0 overflow-hidden">
+            <div className="card card-flush">
                 {isLoading ? (
                     <div className="flex items-center justify-center h-40"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-info-600" /></div>
                 ) : reports.length === 0 ? (

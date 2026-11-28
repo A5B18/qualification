@@ -219,7 +219,7 @@ function ARCEPBookRow({ book, onOpen, onAddEntry, onSign, canSign, isOwnBook }: 
             : `Agent #${book.agent}`)
 
     return (
-        <div className="card p-0 overflow-hidden">
+        <div className="card card-flush">
             {/*
               La ligne entière ouvre le carnet. C'est un `button` et non un
               `div` cliquable : le clavier l'atteint, l'entrée l'active, et un

@@ -199,7 +199,7 @@ export default function QualificationMaintenancePage() {
             )}
 
             {/* Tableau complet */}
-            <div className="card p-0 overflow-hidden">
+            <div className="card card-flush">
                 <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-800">
                     <h2 className="card-title">Tous les contrôles de qualification</h2>
                 </div>

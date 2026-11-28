@@ -429,7 +429,7 @@ export default function TrainingPage() {
                         )}
                     </div>
                 ) : (
-                    <div className="card p-0 overflow-hidden">
+                    <div className="card card-flush">
                         <table className="table-admin">
                             <thead>
                                 <tr>

@@ -180,7 +180,7 @@ function WorkflowRow({ entry, decider, onApprove, onReject, enCours }: {
     )
 
     return (
-        <div className="card p-0 overflow-hidden">
+        <div className="card card-flush">
             {navigable ? (
                 <Link
                     to={target.route as string}

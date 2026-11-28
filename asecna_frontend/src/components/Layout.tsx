@@ -463,7 +463,12 @@ export default function Layout() {
                             title={!sidebarOpen ? label : undefined}
                         >
                             <Icon size={17} className="flex-shrink-0" aria-hidden="true" />
-                            {sidebarOpen && <span className="truncate">{label}</span>}
+                            {/* Barre repliee : l'intitule reste dans le document
+                                plutot que d'etre retire. Sans lui, le nom
+                                accessible du lien ne tenait qu'a l'infobulle,
+                                que le lecteur d'ecran n'annonce qu'en dernier
+                                recours et que le clavier seul n'ouvre pas. */}
+                            <span className={sidebarOpen ? 'truncate' : 'sr-only'}>{label}</span>
                         </NavLink>
                     ))}
                 </nav>

@@ -152,7 +152,7 @@ export default function AuditPage() {
                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-asecna-600" />
                     </div>
                 ) : (
-                    <div className="card p-0 overflow-hidden">
+                    <div className="card card-flush">
                         <div className="px-5 py-3 border-b border-gray-100 text-sm text-gray-500 dark:border-gray-800">
                             {filteredLogs.length} action(s) sur {logsData?.count ?? 0} enregistrée(s)
                         </div>
@@ -207,7 +207,7 @@ export default function AuditPage() {
                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-asecna-600" />
                     </div>
                 ) : (
-                    <div className="card p-0 overflow-hidden">
+                    <div className="card card-flush">
                         <div className="px-5 py-3 border-b border-gray-100 text-sm text-gray-500 dark:border-gray-800">
                             {filteredLogins.length} connexion(s) sur {loginsData?.count ?? 0} enregistrée(s)
                         </div>

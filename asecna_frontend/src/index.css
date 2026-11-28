@@ -281,15 +281,6 @@ body {
   .card { padding: 1.5rem; }
 }
 
-.card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--border);
-}
-
 .card-title {
   font-size: 1rem;
   font-weight: 600;
@@ -299,8 +290,6 @@ body {
   gap: 0.5rem;
 }
 
-.card-tools { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
-.card-body { padding: 1.25rem; }
 .card-flush { padding: 0; overflow: hidden; }
 
 /* ───────────────────────────────────────────────────────────────────────────

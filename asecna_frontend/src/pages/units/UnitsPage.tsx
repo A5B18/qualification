@@ -103,7 +103,7 @@ function UnitRow({ unit, agents }: { unit: Unit; agents: AgentUser[] }) {
     }).length
 
     return (
-        <div className="card p-0 overflow-hidden hover:shadow-md transition-shadow">
+        <div className="card card-flush hover:shadow-md transition-shadow">
             {/* Dépliage de l'unité : un vrai bouton, donc atteignable au
                 clavier, et qui annonce son état. */}
             <button
