@@ -24,11 +24,9 @@ services:
       - .:/app
     environment:
       # Reglages de DEVELOPPEMENT : on surcharge le defaut production de l'image.
-      # USE_POSTGRES active la base PostgreSQL du service `db` ci-dessus ; sans
-      # cette variable, development.py retombe sur SQLite et le conteneur
-      # PostgreSQL n'etait jamais utilise.
+      # Le service `db` ci-dessus est utilise tel quel : development.py parle
+      # PostgreSQL par defaut, il n'y a plus de variable a poser pour cela.
       - DJANGO_SETTINGS_MODULE=config.settings.development
-      - USE_POSTGRES=True
       - SECRET_KEY=django-insecure-docker-dev-key-asecna
       - DB_NAME=asecna_dev
       - DB_USER=postgres

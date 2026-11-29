@@ -14,15 +14,22 @@ CORS_ALLOW_ALL_ORIGINS = True
 # =============================================================================
 # Base de données
 #
-# Par défaut : SQLite (aucune configuration requise, idéal pour la démo).
+# PostgreSQL, comme en production : la configuration de `base.py` s'applique
+# telle quelle, et les variables DB_* du `.env` suffisent.
 #
-# Pour développer sur PostgreSQL à la place, poser USE_POSTGRES=True dans .env
-# et renseigner les variables DB_* : la configuration PostgreSQL de base.py est
-# alors conservée. Cela évite d'avoir à modifier ce fichier, et permet au
-# service `db` de docker-compose d'être réellement utilisé.
-USE_POSTGRES = config('USE_POSTGRES', default=False, cast=bool)  # noqa
+# Le développement tournait auparavant sur SQLite par défaut. C'est commode,
+# mais les deux moteurs ne sont pas d'accord sur ce qui compte ici : SQLite
+# ne vérifie pas les clés étrangères de la même manière, accepte des
+# `DISTINCT` que PostgreSQL refuse, compare les chaînes sans tenir compte de
+# la collation et n'a ni type `JSONB` ni contraintes nommées. Un écart ne se
+# voyait donc qu'une fois en production — l'endroit le plus coûteux pour
+# l'apprendre.
+#
+# `USE_SQLITE=True` dans le `.env` retombe sur SQLite, pour une démonstration
+# sur un poste où aucun serveur n'est installé.
+USE_SQLITE = config('USE_SQLITE', default=False, cast=bool)  # noqa
 
-if not USE_POSTGRES:
+if USE_SQLITE:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',

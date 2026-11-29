@@ -13,6 +13,10 @@ build/
 *.log
 local_settings.py
 db.sqlite3
+
+# Transfert ponctuel de la base de developpement : contient des comptes
+# reels et leurs empreintes de mot de passe.
+fixtures/transfert-sqlite.json
 media/
 
 # Environment

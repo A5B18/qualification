@@ -60,10 +60,27 @@ npm run dev
 
 ### 1.3 Quel SGBD ?
 
-- **Développement : SQLite** (`asecna_backend/db.sqlite3`), aucune configuration.
-- **Production : PostgreSQL**, via les variables `DB_*` du fichier `.env`.
-- Pour développer sur PostgreSQL : poser `USE_POSTGRES=True` dans `.env` et
-  renseigner les `DB_*`, puis `python manage.py migrate` et `seed_demo`.
+**PostgreSQL partout** : développement, tests et production. Les variables
+`DB_*` du `.env` suffisent ; seul `DB_PASSWORD` est à renseigner.
+
+Premier démarrage :
+
+```powershell
+cd asecna_backend
+python manage.py creer_base --settings=config.settings.development
+python manage.py migrate    --settings=config.settings.development
+python manage.py seed_demo  --settings=config.settings.development
+```
+
+`creer_base` crée la base nommée par `DB_NAME` sans client `psql` (l'installateur
+Windows ne le met pas dans le PATH) et ne fait rien si elle existe déjà.
+
+Si le poste héberge plusieurs serveurs, vérifier le port : `DB_PORT` doit
+désigner celui qu'on veut. La commande dit toujours quel serveur elle a visé
+quand la connexion échoue.
+
+Pour une démonstration sur un poste sans serveur PostgreSQL, poser
+`USE_SQLITE=True` dans le `.env`.
 
 ---
 
@@ -528,7 +545,9 @@ cd asecna_backend
 python manage.py seed_demo --reset --settings=config.settings.development
 
 # Repartir d'une base totalement vierge
-Remove-Item db.sqlite3
+# (`flush` vide les tables sans toucher au schéma ; sur SQLite, supprimer
+#  db.sqlite3 revient au même)
+python manage.py flush --no-input --settings=config.settings.development
 python manage.py migrate --settings=config.settings.development
 python manage.py loaddata fixtures/initial_data.json --settings=config.settings.development
 python manage.py seed_demo --settings=config.settings.development

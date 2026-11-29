@@ -27,21 +27,26 @@ python -m venv venv
 pip install -r requirements/development.txt
 
 # 4. Créer les variables d'environnement
+#    Renseigner au minimum DB_PASSWORD : le développement tourne sur
+#    PostgreSQL, comme la production.
 copy .env.example .env
 
-# 5. Appliquer les migrations (SQLite en développement)
+# 5. Créer la base de développement (ne fait rien si elle existe)
+python manage.py creer_base --settings=config.settings.development
+
+# 6. Appliquer les migrations
 python manage.py migrate --settings=config.settings.development
 
-# 6. Charger les données initiales (unités, spécialités, rôles)
+# 7. Charger les données initiales (unités, spécialités, rôles)
 python manage.py loaddata fixtures/initial_data.json --settings=config.settings.development
 
-# 7. Créer un superutilisateur admin
+# 8. Créer un superutilisateur admin
 python manage.py createsuperuser --settings=config.settings.development
 
-# 8. Charger le jeu de données de démonstration (tous les modules)
+# 9. Charger le jeu de données de démonstration (tous les modules)
 python manage.py seed_demo --settings=config.settings.development
 
-# 9. Lancer le serveur
+# 10. Lancer le serveur
 python manage.py runserver --settings=config.settings.development
 ```
 
@@ -77,7 +82,7 @@ asecna_backend/
 ├── config/
 │   ├── settings/
 │   │   ├── base.py         ← Paramètres communs
-│   │   └── development.py  ← SQLite + DEBUG
+│   │   └── development.py  ← PostgreSQL + DEBUG
 │   └── urls.py             ← Routeur principal API
 └── fixtures/
     └── initial_data.json   ← Données initiales (unités, spécialités, rôles)
@@ -467,8 +472,8 @@ configure via les variables `DB_*`.)
 SECRET_KEY=votre_cle_secrete_django
 ALLOWED_HOSTS=localhost,127.0.0.1
 
-# PostgreSQL — utilisé par config.settings.production uniquement.
-# En développement, config.settings.development force SQLite (aucune config requise).
+# PostgreSQL — développement, tests et production.
+# `USE_SQLITE=True` retombe sur SQLite pour une démonstration sans serveur.
 DB_NAME=asecna_dev
 DB_USER=postgres
 DB_PASSWORD=
@@ -502,24 +507,53 @@ VITE_API_BASE_URL=http://127.0.0.1:8000
 
 ## 📁 Base de données
 
-**Développement :** SQLite (`db.sqlite3`) — aucune configuration requise.
+**PostgreSQL partout** — développement, tests et production. Les variables
+`DB_*` du `.env` suffisent ; `docker/postgres/init.sql` décrit la création
+initiale côté production.
 
-**Production :** PostgreSQL (voir `docker/postgres/init.sql` pour la création initiale).
+Le développement tournait auparavant sur SQLite par défaut. C'est commode,
+mais les deux moteurs ne sont pas d'accord sur ce qui compte ici : vérification
+des clés étrangères, `DISTINCT` sur colonne, collation des comparaisons de
+chaînes, type `JSONB`, contraintes nommées. Un écart ne se voyait donc qu'une
+fois en production — l'endroit le plus coûteux pour l'apprendre.
 
-Pour développer sur PostgreSQL sans passer en configuration de production,
-poser dans `.env` :
+Premier démarrage :
 
-```env
-USE_POSTGRES=True
-DB_NAME=asecna_dev
-DB_USER=postgres
-DB_PASSWORD=...
-DB_HOST=localhost
-DB_PORT=5432
+```powershell
+python manage.py creer_base --settings=config.settings.development
+python manage.py migrate   --settings=config.settings.development
+python manage.py seed_demo --settings=config.settings.development
 ```
 
-puis `python manage.py migrate` et `python manage.py seed_demo`.
-Sans cette variable, le développement reste sur SQLite.
+`creer_base` crée la base nommée par `DB_NAME` en se connectant à la base
+d'administration `postgres` : aucun client `psql` n'est nécessaire (l'installateur
+Windows ne le met pas dans le PATH). La commande est idempotente.
+
+Pour une démonstration sur un poste sans serveur PostgreSQL, poser
+`USE_SQLITE=True` dans le `.env` : le développement retombe sur
+`db.sqlite3`.
+
+### Transférer une base SQLite existante
+
+```powershell
+# Depuis l'ancienne base
+$env:USE_SQLITE="True"
+python manage.py dumpdata --natural-foreign --natural-primary `
+    --exclude contenttypes --exclude auth.permission --exclude admin.logentry `
+    --exclude sessions.session --exclude token_blacklist `
+    --indent 1 -o fixtures/transfert-sqlite.json --settings=config.settings.development
+
+# Vers PostgreSQL
+Remove-Item Env:USE_SQLITE
+python manage.py creer_base --settings=config.settings.development
+python manage.py migrate   --settings=config.settings.development
+python manage.py loaddata fixtures/transfert-sqlite.json --settings=config.settings.development
+```
+
+Les exclusions évitent les collisions : `contenttypes` et `auth.permission`
+sont recréés par les migrations, et les jetons JWT de l'ancienne base n'ont
+aucun intérêt dans la nouvelle. Le fichier de transfert contient des comptes
+et leurs empreintes de mot de passe : il est exclu du dépôt.
 
 ---
 

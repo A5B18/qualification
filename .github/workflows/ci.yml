@@ -31,6 +31,37 @@ jobs:
         # vers Django 5.2 tient sur la série suivante.
         python-version: ['3.12', '3.13']
 
+    # La suite tourne sur PostgreSQL, comme le développement et la production.
+    # Elle tournait auparavant sur SQLite en mémoire : l'intégration continue
+    # validait alors un moteur que personne ne sert.
+    #
+    # L'image suit celle de `docker-compose.yml`, donc celle du déploiement.
+    # Un poste de développement peut héberger une version plus récente ; c'est
+    # la version servie qui doit être vérifiée ici.
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: asecna_dev
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        # Sans attente de disponibilité, les premières migrations tombent sur
+        # un serveur qui n'écoute pas encore.
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DB_NAME: asecna_dev
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_HOST: localhost
+      DB_PORT: 5432
+
     steps:
       - uses: actions/checkout@v4
 

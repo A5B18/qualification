@@ -115,7 +115,7 @@ d'approbation.
 
 `config/settings/test.py`, `.coveragerc`, cibles `make test` / `make coverage` / `make check`, et intégration
 continue enrichie de `check --deploy --fail-level WARNING` et de la mesure de couverture. `.env.example`
-complété (`USE_POSTGRES`, `LOG_SQL`, quotas, CORS / CSRF, courriel).
+complété (`USE_SQLITE`, `TEST_SQLITE`, `LOG_SQL`, quotas, CORS / CSRF, courriel).
 
 ---
 

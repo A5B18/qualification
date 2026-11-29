@@ -1,9 +1,10 @@
-.PHONY: help install shell run migrations migrate superuser test coverage check fixtures demo clean
+.PHONY: help install shell run migrations migrate superuser test test-keepdb coverage check fixtures demo createdb clean
 
 SETTINGS = config.settings.development
-# Les tests ont leur propre module de settings (base en memoire, hachage
-# rapide, journalisation reduite) : la suite passe de plusieurs minutes a
-# quelques secondes, sans changer une seule regle metier.
+# Les tests ont leur propre module de settings (hachage rapide, pas de barre
+# de debogage, journalisation reduite). Ils tournent sur PostgreSQL, comme le
+# developpement et la production : une base de test sur un autre moteur
+# validait du code que le moteur servi refuse.
 TEST_SETTINGS = config.settings.test
 PYTHON   = .\venv\Scripts\python
 PIP      = .\venv\Scripts\pip
@@ -11,13 +12,15 @@ PIP      = .\venv\Scripts\pip
 help:
 	@echo "Commandes disponibles (sans Docker) :"
 	@echo "  install     Installe les dependances de developpement"
-	@echo "  run         Lance le serveur (SQLite, DEBUG=True)"
+	@echo "  createdb    Cree la base PostgreSQL de developpement"
+	@echo "  run         Lance le serveur (PostgreSQL, DEBUG=True)"
 	@echo "  migrations  Genere les fichiers de migration"
-	@echo "  migrate     Applique les migrations sur SQLite"
+	@echo "  migrate     Applique les migrations"
 	@echo "  superuser   Cree un superutilisateur admin"
 	@echo "  fixtures    Charge les donnees initiales (unites, specialites)"
 	@echo "  demo        Charge le jeu de donnees de demonstration"
 	@echo "  test        Lance tous les tests unitaires"
+	@echo "  test-keepdb Idem, en gardant la base de test (boucle courte)"
 	@echo "  coverage    Lance les tests avec mesure de couverture"
 	@echo "  check       Verifie le projet, les migrations et le schema OpenAPI"
 	@echo "  shell       Lance le shell Django interactif"
@@ -28,6 +31,12 @@ install:
 
 run:
 	$(PYTHON) manage.py runserver --settings=$(SETTINGS)
+
+# La base n'existe pas au premier demarrage : `migrate` echouerait sur
+# « database "asecna_dev" does not exist ». On la cree par le serveur, sans
+# client psql a installer.
+createdb:
+	$(PYTHON) manage.py creer_base --settings=$(SETTINGS)
 
 migrations:
 	$(PYTHON) manage.py makemigrations --settings=$(SETTINGS)
@@ -50,6 +59,11 @@ demo:
 
 test:
 	$(PYTHON) manage.py test --settings=$(TEST_SETTINGS) --verbosity=2
+
+# Boucle courte : la base de test est conservee d'un lancement a l'autre, ce
+# qui epargne la creation du schema (une trentaine de migrations).
+test-keepdb:
+	$(PYTHON) manage.py test --settings=$(TEST_SETTINGS) --keepdb --verbosity=2
 
 coverage:
 	$(PYTHON) -m coverage run manage.py test --settings=$(TEST_SETTINGS)
