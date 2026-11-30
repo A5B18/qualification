@@ -1,0 +1,5140 @@
+[
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$qMptmKlAvPb9IdswIMoeys$/MqOzbxWIfZJ9ECPbb6m/NlgQUgZbGkbFs7P4G9GE+E=",
+  "is_superuser": true,
+  "matricule": "ASE-2024-0001",
+  "email": "ase-2024-0001@asecna.sn",
+  "first_name": "Directeur",
+  "last_name": "GENERAL",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": true,
+  "date_joined": "2026-11-12T11:39:03.030Z",
+  "last_login": "2026-11-18T17:13:40.257Z",
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$DeV4v4IlUT8kKiJxy4hjch$fvbuzjzdXasvmG6ocHq5GMVXDytqmaCVo7MGvS8wiyE=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0010",
+  "email": "ase-2024-0010@asecna.sn",
+  "first_name": "Amadou",
+  "last_name": "DIALLO",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:03.734Z",
+  "last_login": "2026-11-20T23:44:16.228Z",
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$cqDyMc0qwwIv2gGlXixwNb$uMw2VoffFgucE3KhcQt1585Pk2ELbasiw9at3KiOkiI=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0011",
+  "email": "ase-2024-0011@asecna.sn",
+  "first_name": "Ousmane",
+  "last_name": "NDIAYE",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:04.394Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$orE4fUBYF8H2ezRmFp8MvN$cHnpEAnbIrjcSlt7hvKF23MDcDtV6v+VI1y0Y1LHpPU=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0012",
+  "email": "ase-2024-0012@asecna.sn",
+  "first_name": "Fatou",
+  "last_name": "SARR",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:05.069Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$kJOAiKp18jNAw8SHSCt6Tg$h9HqukOeLcICP8/ZbkJ9kGyERe7mdXiCd/jHuCbjRq4=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0013",
+  "email": "ase-2024-0013@asecna.sn",
+  "first_name": "Ibrahima",
+  "last_name": "FALL",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:05.783Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$ln3esWrvnUy0yKvewHR6Cs$yNZMdEVKKbUemfrWrjmCupQUdCjSjukL3PTHnT7wWPo=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0020",
+  "email": "ase-2024-0020@asecna.sn",
+  "first_name": "Moussa",
+  "last_name": "TRAORE",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:06.427Z",
+  "last_login": "2026-11-26T10:23:15.794Z",
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$3WRN8Kbtw7y3csEpQG1ohj$FUe7OuzA8/vfSx+CE5rFtYrlgYIPZhBR8TTN1fP/HF4=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0021",
+  "email": "ase-2024-0021@asecna.sn",
+  "first_name": "Aminata",
+  "last_name": "CISSE",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:06.925Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$jWDUwqnE1yWAILBiEUXGFL$k/GTyjo4xsgulT+un8St1yRuXrMM7cuJvVOIxHAPfyo=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0030",
+  "email": "ase-2024-0030@asecna.sn",
+  "first_name": "Kofi",
+  "last_name": "MENSAH",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:07.389Z",
+  "last_login": "2026-11-12T12:11:22.895Z",
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$5nxhs1Yf2eg0MmliuO4GNu$we90piDDPySXA44EYIL9XKF+qjXPLRlOedlGXFoDz8s=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0040",
+  "email": "ase-2024-0040@asecna.sn",
+  "first_name": "Awa",
+  "last_name": "SECK",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:07.998Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$r8THsL01tKdK7BxTjZPl26$/LcAW6pJXzuI8IHNnz4XR/oSNzGUQtG2x3vEIXkORyM=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0050",
+  "email": "ase-2024-0050@asecna.sn",
+  "first_name": "Cheikh",
+  "last_name": "BA",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:08.794Z",
+  "last_login": "2026-11-12T12:11:19.365Z",
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$eLbhAXOUmgGBIXcQUELepQ$umDGJVCJ8MZ0cO36OFZV0bsro5s31iV7H8IkTtCR9c4=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0031",
+  "email": "ase-2024-0031@asecna.sn",
+  "first_name": "Mariama",
+  "last_name": "KANE",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:09.711Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$Sj5UnnKXICx9Qrgol4eKyT$fkNDRJlVRiQghR88ajn8d9OT7V5ZOiCTrxnnaA3j+6s=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0100",
+  "email": "ase-2024-0100@asecna.sn",
+  "first_name": "Seydou",
+  "last_name": "KEITA",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:10.642Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$ENEbmlBaBoWNEwthSPMTnS$CGALwcASf04daJ9BF1LmNo55ejDUhruIumI+VkxfNw0=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0101",
+  "email": "ase-2024-0101@asecna.sn",
+  "first_name": "Khadija",
+  "last_name": "MBAYE",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:11.175Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$IVAaVZboeEu8G4EbEKAz7y$vtmlCKyK8CGDpzEkeG60y3FOSBhlVUL0rrXNJyISo1c=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0102",
+  "email": "ase-2024-0102@asecna.sn",
+  "first_name": "Lamine",
+  "last_name": "GUEYE",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:11.725Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$DMIl1dY6XWoPL7YRk5XiNq$aW9Jqs1POcN4imED5JRNlXScexK3DobLlRZlzb6+I6Y=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0103",
+  "email": "ase-2024-0103@asecna.sn",
+  "first_name": "Ndeye",
+  "last_name": "DIOP",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:12.273Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$fNNX7KzCzLgn3sam5Co7VC$LcrQiRP+UMi6P0MHfwgj6Nv5YNPwAhYzFVJJde7aRHA=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0104",
+  "email": "ase-2024-0104@asecna.sn",
+  "first_name": "Babacar",
+  "last_name": "SOW",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:13.023Z",
+  "last_login": "2026-11-26T10:14:26.423Z",
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$ryRy7dO1zASk8ETP2WhQFh$N38p9vpvDydu3MUC/73bSmWe6VxaMSaAjthniffwfww=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0105",
+  "email": "ase-2024-0105@asecna.sn",
+  "first_name": "Rokhaya",
+  "last_name": "THIAM",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:13.598Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$iglIkavehK0LOK9PLwOyBK$RdhlQKuQ+Rq7LZCsOOsdPJGpK4Z2yaIznp3EPD0GIec=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0106",
+  "email": "ase-2024-0106@asecna.sn",
+  "first_name": "Malick",
+  "last_name": "SY",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:14.067Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$SXfTgmalPAPK7jgcPp8qjf$oOdtS1RrLeru/aR++5K0DsaEaq7DlUR3qNax65gi5SQ=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0107",
+  "email": "ase-2024-0107@asecna.sn",
+  "first_name": "Aissatou",
+  "last_name": "BARRY",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:14.553Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$NyQ6PYfbuYUvktgdftCsTX$a5yriU1jP30MHVh/MLbaNJrzAu1JUWkjeywb+fhouek=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0110",
+  "email": "ase-2024-0110@asecna.sn",
+  "first_name": "Oumar",
+  "last_name": "CAMARA",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:15.079Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$A0CSqBEwvONLb2RXzqubVM$p6TMcmRuEYbX7Bo41zkVIaOhHwHSg3st39drSQUErIU=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0111",
+  "email": "ase-2024-0111@asecna.sn",
+  "first_name": "Sokhna",
+  "last_name": "LO",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:15.546Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$0yuu0YtxP1U8VfMTdo2zsi$hqEnkhRTR2NUfFMzCIMqB2d5oEUnwVMlj5S6GcqQco8=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0112",
+  "email": "ase-2024-0112@asecna.sn",
+  "first_name": "Alioune",
+  "last_name": "DIAGNE",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:16.311Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.user",
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$At3BANYHFoLlxotyV7Gpzg$jh++q0D3xaUVaXhBmXIe+CvXpxF3a+GKKsSAgt/p1KM=",
+  "is_superuser": false,
+  "matricule": "ASE-2024-0113",
+  "email": "ase-2024-0113@asecna.sn",
+  "first_name": "Bineta",
+  "last_name": "NIANG",
+  "phone": "",
+  "photo": "",
+  "is_active": true,
+  "is_staff": false,
+  "date_joined": "2026-11-12T11:39:17.109Z",
+  "last_login": null,
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 1,
+ "fields": {
+  "user": [
+   "ASE-2024-0001"
+  ],
+  "role": "ADMIN",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:03.733Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 2,
+ "fields": {
+  "user": [
+   "ASE-2024-0010"
+  ],
+  "role": "UNIT_CHIEF",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:04.393Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 3,
+ "fields": {
+  "user": [
+   "ASE-2024-0011"
+  ],
+  "role": "UNIT_CHIEF",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:05.068Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 4,
+ "fields": {
+  "user": [
+   "ASE-2024-0012"
+  ],
+  "role": "UNIT_CHIEF",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:05.782Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 5,
+ "fields": {
+  "user": [
+   "ASE-2024-0013"
+  ],
+  "role": "UNIT_CHIEF",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:06.426Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 6,
+ "fields": {
+  "user": [
+   "ASE-2024-0020"
+  ],
+  "role": "MENTOR",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:06.924Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 7,
+ "fields": {
+  "user": [
+   "ASE-2024-0021"
+  ],
+  "role": "MENTOR",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:07.389Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 8,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "role": "EVALUATOR",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:07.996Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 9,
+ "fields": {
+  "user": [
+   "ASE-2024-0040"
+  ],
+  "role": "INSTRUCTOR",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:08.793Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 10,
+ "fields": {
+  "user": [
+   "ASE-2024-0050"
+  ],
+  "role": "APPROVER",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:09.710Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 11,
+ "fields": {
+  "user": [
+   "ASE-2024-0031"
+  ],
+  "role": "EVALUATOR",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:10.590Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 12,
+ "fields": {
+  "user": [
+   "ASE-2024-0031"
+  ],
+  "role": "MENTOR",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:10.592Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 13,
+ "fields": {
+  "user": [
+   "ASE-2024-0100"
+  ],
+  "role": "AGENT",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:11.171Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 14,
+ "fields": {
+  "user": [
+   "ASE-2024-0101"
+  ],
+  "role": "AGENT",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:11.722Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 15,
+ "fields": {
+  "user": [
+   "ASE-2024-0102"
+  ],
+  "role": "AGENT",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:12.270Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 16,
+ "fields": {
+  "user": [
+   "ASE-2024-0103"
+  ],
+  "role": "AGENT",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:13.019Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 17,
+ "fields": {
+  "user": [
+   "ASE-2024-0104"
+  ],
+  "role": "AGENT",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:13.594Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 18,
+ "fields": {
+  "user": [
+   "ASE-2024-0105"
+  ],
+  "role": "AGENT",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:14.064Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 19,
+ "fields": {
+  "user": [
+   "ASE-2024-0106"
+  ],
+  "role": "AGENT",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:14.548Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 20,
+ "fields": {
+  "user": [
+   "ASE-2024-0107"
+  ],
+  "role": "AGENT",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:15.077Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 21,
+ "fields": {
+  "user": [
+   "ASE-2024-0110"
+  ],
+  "role": "AGENT",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:15.544Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 22,
+ "fields": {
+  "user": [
+   "ASE-2024-0111"
+  ],
+  "role": "AGENT",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:16.307Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 23,
+ "fields": {
+  "user": [
+   "ASE-2024-0112"
+  ],
+  "role": "AGENT",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:17.106Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.userrole",
+ "pk": 24,
+ "fields": {
+  "user": [
+   "ASE-2024-0113"
+  ],
+  "role": "AGENT",
+  "assigned_by": null,
+  "assigned_at": "2026-11-12T11:39:17.781Z",
+  "revoked_at": null,
+  "is_active": true,
+  "notes": "Attribué par seed_demo"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 1,
+ "fields": {
+  "user": [
+   "ASE-2024-0010"
+  ],
+  "status": "QUALIFIED",
+  "unit": 1,
+  "hire_date": "2015-12-08",
+  "qualification_date": "2017-01-11",
+  "specialty": 3,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:10.596Z",
+  "updated_at": "2026-11-20T23:33:18.997Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 2,
+ "fields": {
+  "user": [
+   "ASE-2024-0011"
+  ],
+  "status": "QUALIFIED",
+  "unit": 2,
+  "hire_date": "2016-06-25",
+  "qualification_date": null,
+  "specialty": 5,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:10.606Z",
+  "updated_at": "2026-11-20T23:33:18.998Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 3,
+ "fields": {
+  "user": [
+   "ASE-2024-0012"
+  ],
+  "status": "QUALIFIED",
+  "unit": 3,
+  "hire_date": "2016-10-03",
+  "qualification_date": null,
+  "specialty": 1,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:10.610Z",
+  "updated_at": "2026-11-20T23:33:18.999Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 4,
+ "fields": {
+  "user": [
+   "ASE-2024-0013"
+  ],
+  "status": "QUALIFIED",
+  "unit": 4,
+  "hire_date": "2017-04-21",
+  "qualification_date": null,
+  "specialty": 4,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:10.614Z",
+  "updated_at": "2026-11-20T23:33:19.000Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 5,
+ "fields": {
+  "user": [
+   "ASE-2024-0020"
+  ],
+  "status": "QUALIFIED",
+  "unit": 1,
+  "hire_date": "2018-09-03",
+  "qualification_date": null,
+  "specialty": 3,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:10.619Z",
+  "updated_at": "2026-11-20T23:33:19.001Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 6,
+ "fields": {
+  "user": [
+   "ASE-2024-0021"
+  ],
+  "status": "QUALIFIED",
+  "unit": 2,
+  "hire_date": "2018-12-12",
+  "qualification_date": null,
+  "specialty": 5,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:10.624Z",
+  "updated_at": "2026-11-20T23:33:19.002Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 7,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "status": "QUALIFIED",
+  "unit": 3,
+  "hire_date": "2019-03-22",
+  "qualification_date": null,
+  "specialty": 1,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:10.628Z",
+  "updated_at": "2026-11-20T23:33:19.003Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 8,
+ "fields": {
+  "user": [
+   "ASE-2024-0031"
+  ],
+  "status": "QUALIFIED",
+  "unit": 1,
+  "hire_date": "2019-06-30",
+  "qualification_date": null,
+  "specialty": 3,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:10.631Z",
+  "updated_at": "2026-11-20T23:33:19.003Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 9,
+ "fields": {
+  "user": [
+   "ASE-2024-0040"
+  ],
+  "status": "QUALIFIED",
+  "unit": 2,
+  "hire_date": "2019-10-08",
+  "qualification_date": null,
+  "specialty": 5,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:10.635Z",
+  "updated_at": "2026-11-20T23:33:19.004Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 10,
+ "fields": {
+  "user": [
+   "ASE-2024-0050"
+  ],
+  "status": "QUALIFIED",
+  "unit": 3,
+  "hire_date": "2020-01-16",
+  "qualification_date": null,
+  "specialty": 1,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:10.639Z",
+  "updated_at": "2026-11-20T23:33:19.005Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 11,
+ "fields": {
+  "user": [
+   "ASE-2024-0100"
+  ],
+  "status": "NEW",
+  "unit": 1,
+  "hire_date": "2026-10-31",
+  "qualification_date": null,
+  "specialty": 3,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:11.173Z",
+  "updated_at": "2026-11-20T23:33:19.486Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 12,
+ "fields": {
+  "user": [
+   "ASE-2024-0101"
+  ],
+  "status": "PROBATION",
+  "unit": 2,
+  "hire_date": "2026-08-27",
+  "qualification_date": null,
+  "specialty": 5,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:11.723Z",
+  "updated_at": "2026-11-20T23:33:19.990Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 13,
+ "fields": {
+  "user": [
+   "ASE-2024-0102"
+  ],
+  "status": "MENTORED",
+  "unit": 3,
+  "hire_date": "2026-05-04",
+  "qualification_date": null,
+  "specialty": 1,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:12.272Z",
+  "updated_at": "2026-11-20T23:33:20.463Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 14,
+ "fields": {
+  "user": [
+   "ASE-2024-0103"
+  ],
+  "status": "TRAINEE",
+  "unit": 4,
+  "hire_date": "2025-10-16",
+  "qualification_date": null,
+  "specialty": 4,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:13.021Z",
+  "updated_at": "2026-11-20T23:33:20.933Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 15,
+ "fields": {
+  "user": [
+   "ASE-2024-0104"
+  ],
+  "status": "QUALIFIED",
+  "unit": 1,
+  "hire_date": "2024-06-03",
+  "qualification_date": "2025-07-08",
+  "specialty": 3,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:13.595Z",
+  "updated_at": "2026-11-20T23:33:21.439Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 16,
+ "fields": {
+  "user": [
+   "ASE-2024-0105"
+  ],
+  "status": "QUALIFIED",
+  "unit": 2,
+  "hire_date": "2023-11-16",
+  "qualification_date": "2024-09-11",
+  "specialty": 2,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:14.065Z",
+  "updated_at": "2026-11-20T23:33:21.916Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 17,
+ "fields": {
+  "user": [
+   "ASE-2024-0106"
+  ],
+  "status": "SUSPENDED",
+  "unit": 3,
+  "hire_date": "2022-10-12",
+  "qualification_date": "2023-08-08",
+  "specialty": 1,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:14.550Z",
+  "updated_at": "2026-11-20T23:33:22.368Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 18,
+ "fields": {
+  "user": [
+   "ASE-2024-0107"
+  ],
+  "status": "RETIRED",
+  "unit": 4,
+  "hire_date": "2002-03-31",
+  "qualification_date": "2004-12-25",
+  "specialty": 4,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:15.077Z",
+  "updated_at": "2026-11-20T23:33:22.852Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 19,
+ "fields": {
+  "user": [
+   "ASE-2024-0110"
+  ],
+  "status": "PROBATION",
+  "unit": 1,
+  "hire_date": "2026-09-01",
+  "qualification_date": null,
+  "specialty": 3,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:15.545Z",
+  "updated_at": "2026-11-20T23:33:23.292Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 20,
+ "fields": {
+  "user": [
+   "ASE-2024-0111"
+  ],
+  "status": "MENTORED",
+  "unit": 2,
+  "hire_date": "2026-06-23",
+  "qualification_date": null,
+  "specialty": 5,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:16.309Z",
+  "updated_at": "2026-11-20T23:33:23.783Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 21,
+ "fields": {
+  "user": [
+   "ASE-2024-0112"
+  ],
+  "status": "PROBATION",
+  "unit": 3,
+  "hire_date": "2026-05-04",
+  "qualification_date": null,
+  "specialty": 1,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:17.107Z",
+  "updated_at": "2026-11-20T23:33:24.230Z"
+ }
+},
+{
+ "model": "accounts.agentprofile",
+ "pk": 22,
+ "fields": {
+  "user": [
+   "ASE-2024-0113"
+  ],
+  "status": "RETIRED",
+  "unit": 4,
+  "hire_date": "2026-01-24",
+  "qualification_date": null,
+  "specialty": 4,
+  "notes": "",
+  "created_at": "2026-11-12T11:39:17.783Z",
+  "updated_at": "2026-11-20T23:33:24.686Z"
+ }
+},
+{
+ "model": "units.unit",
+ "pk": 1,
+ "fields": {
+  "code": "MIRE-CNS",
+  "name": "CNS (Communication, Navigation, Surveillance)",
+  "unit_type": "COM",
+  "location": "Section MIRE-Informatique",
+  "country": "Sénégal",
+  "description": "Unité CNS — gestion des systèmes de communication, navigation et surveillance aéronautique",
+  "is_active": true,
+  "created_at": "2024-01-01T00:00:00Z",
+  "updated_at": "2024-01-01T00:00:00Z"
+ }
+},
+{
+ "model": "units.unit",
+ "pk": 2,
+ "fields": {
+  "code": "MIRE-RSI-MTO",
+  "name": "RSI/MTO (Réseaux et Systèmes d'Information / Météorologie)",
+  "unit_type": "OTHER",
+  "location": "Section MIRE-Informatique",
+  "country": "Sénégal",
+  "description": "Unité RSI/MTO — gestion des réseaux informatiques et systèmes météorologiques",
+  "is_active": true,
+  "created_at": "2024-01-01T00:00:00Z",
+  "updated_at": "2024-01-01T00:00:00Z"
+ }
+},
+{
+ "model": "units.unit",
+ "pk": 3,
+ "fields": {
+  "code": "MIRE-QIP",
+  "name": "QIP (Qualification et Intégration du Personnel)",
+  "unit_type": "OTHER",
+  "location": "Section MIRE-Informatique",
+  "country": "Sénégal",
+  "description": "Unité QIP — qualification et intégration du personnel technique ASECNA",
+  "is_active": true,
+  "created_at": "2024-01-01T00:00:00Z",
+  "updated_at": "2024-01-01T00:00:00Z"
+ }
+},
+{
+ "model": "units.unit",
+ "pk": 4,
+ "fields": {
+  "code": "MIRE-ELB",
+  "name": "ELB (Énergie et Balisage)",
+  "unit_type": "OTHER",
+  "location": "Section MIRE-Informatique",
+  "country": "Sénégal",
+  "description": "Unité ELB — gestion de l'énergie et des systèmes de balisage lumineux aéronautique",
+  "is_active": true,
+  "created_at": "2024-01-01T00:00:00Z",
+  "updated_at": "2024-01-01T00:00:00Z"
+ }
+},
+{
+ "model": "units.unit",
+ "pk": 5,
+ "fields": {
+  "code": "TWR-DKR",
+  "name": "Tour de contrôle de Dakar",
+  "unit_type": "TWR",
+  "location": "Dakar",
+  "country": "Sénégal",
+  "description": "",
+  "is_active": true,
+  "created_at": "2026-11-12T11:39:03.023Z",
+  "updated_at": "2026-11-12T11:39:03.023Z"
+ }
+},
+{
+ "model": "agents.agentskill",
+ "pk": 97,
+ "fields": {
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "name": "Maintenance VOR/DME",
+  "level": 4,
+  "acquired_at": "2026-01-22",
+  "notes": "Évaluée en situation de travail."
+ }
+},
+{
+ "model": "agents.agentskill",
+ "pk": 98,
+ "fields": {
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "name": "Supervision réseau AFTN",
+  "level": 3,
+  "acquired_at": "2026-01-22",
+  "notes": "Évaluée en situation de travail."
+ }
+},
+{
+ "model": "agents.agentskill",
+ "pk": 99,
+ "fields": {
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "name": "Radar primaire et secondaire",
+  "level": 5,
+  "acquired_at": "2026-01-22",
+  "notes": "Évaluée en situation de travail."
+ }
+},
+{
+ "model": "agents.agentskill",
+ "pk": 100,
+ "fields": {
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "name": "Groupes électrogènes",
+  "level": 2,
+  "acquired_at": "2026-01-22",
+  "notes": "Évaluée en situation de travail."
+ }
+},
+{
+ "model": "agents.agentskill",
+ "pk": 101,
+ "fields": {
+  "agent": [
+   "ASE-2024-0105"
+  ],
+  "name": "Maintenance VOR/DME",
+  "level": 4,
+  "acquired_at": "2026-01-22",
+  "notes": "Évaluée en situation de travail."
+ }
+},
+{
+ "model": "agents.agentskill",
+ "pk": 102,
+ "fields": {
+  "agent": [
+   "ASE-2024-0105"
+  ],
+  "name": "Supervision réseau AFTN",
+  "level": 3,
+  "acquired_at": "2026-01-22",
+  "notes": "Évaluée en situation de travail."
+ }
+},
+{
+ "model": "agents.agentskill",
+ "pk": 103,
+ "fields": {
+  "agent": [
+   "ASE-2024-0105"
+  ],
+  "name": "Radar primaire et secondaire",
+  "level": 5,
+  "acquired_at": "2026-01-22",
+  "notes": "Évaluée en situation de travail."
+ }
+},
+{
+ "model": "agents.agentskill",
+ "pk": 104,
+ "fields": {
+  "agent": [
+   "ASE-2024-0105"
+  ],
+  "name": "Groupes électrogènes",
+  "level": 2,
+  "acquired_at": "2026-01-22",
+  "notes": "Évaluée en situation de travail."
+ }
+},
+{
+ "model": "agents.agentskill",
+ "pk": 105,
+ "fields": {
+  "agent": [
+   "ASE-2024-0010"
+  ],
+  "name": "Maintenance VOR/DME",
+  "level": 4,
+  "acquired_at": "2026-01-22",
+  "notes": "Évaluée en situation de travail."
+ }
+},
+{
+ "model": "agents.agentskill",
+ "pk": 106,
+ "fields": {
+  "agent": [
+   "ASE-2024-0010"
+  ],
+  "name": "Supervision réseau AFTN",
+  "level": 3,
+  "acquired_at": "2026-01-22",
+  "notes": "Évaluée en situation de travail."
+ }
+},
+{
+ "model": "agents.agentskill",
+ "pk": 107,
+ "fields": {
+  "agent": [
+   "ASE-2024-0010"
+  ],
+  "name": "Radar primaire et secondaire",
+  "level": 5,
+  "acquired_at": "2026-01-22",
+  "notes": "Évaluée en situation de travail."
+ }
+},
+{
+ "model": "agents.agentskill",
+ "pk": 108,
+ "fields": {
+  "agent": [
+   "ASE-2024-0010"
+  ],
+  "name": "Groupes électrogènes",
+  "level": 2,
+  "acquired_at": "2026-01-22",
+  "notes": "Évaluée en situation de travail."
+ }
+},
+{
+ "model": "agents.agentskill",
+ "pk": 109,
+ "fields": {
+  "agent": [
+   "ASE-2024-0102"
+  ],
+  "name": "Maintenance VOR/DME",
+  "level": 4,
+  "acquired_at": "2026-01-22",
+  "notes": "Évaluée en situation de travail."
+ }
+},
+{
+ "model": "agents.agentskill",
+ "pk": 110,
+ "fields": {
+  "agent": [
+   "ASE-2024-0102"
+  ],
+  "name": "Supervision réseau AFTN",
+  "level": 3,
+  "acquired_at": "2026-01-22",
+  "notes": "Évaluée en situation de travail."
+ }
+},
+{
+ "model": "agents.agentskill",
+ "pk": 111,
+ "fields": {
+  "agent": [
+   "ASE-2024-0102"
+  ],
+  "name": "Radar primaire et secondaire",
+  "level": 5,
+  "acquired_at": "2026-01-22",
+  "notes": "Évaluée en situation de travail."
+ }
+},
+{
+ "model": "agents.agentskill",
+ "pk": 112,
+ "fields": {
+  "agent": [
+   "ASE-2024-0102"
+  ],
+  "name": "Groupes électrogènes",
+  "level": 2,
+  "acquired_at": "2026-01-22",
+  "notes": "Évaluée en situation de travail."
+ }
+},
+{
+ "model": "agents.agentcertification",
+ "pk": 37,
+ "fields": {
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "name": "Habilitation électrique BR",
+  "issuing_body": "ASECNA",
+  "issue_date": "2025-07-06",
+  "expiry_date": "2027-12-23",
+  "certificate_file": "",
+  "created_at": "2026-11-18T16:25:42.310Z"
+ }
+},
+{
+ "model": "agents.agentcertification",
+ "pk": 38,
+ "fields": {
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "name": "Certificat ICAO English Level 4",
+  "issuing_body": "OACI",
+  "issue_date": "2024-06-01",
+  "expiry_date": "2026-10-19",
+  "certificate_file": "",
+  "created_at": "2026-11-18T16:25:42.315Z"
+ }
+},
+{
+ "model": "agents.agentcertification",
+ "pk": 39,
+ "fields": {
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "name": "Sécurité aéroportuaire",
+  "issuing_body": "ANACIM",
+  "issue_date": "2026-05-02",
+  "expiry_date": "2029-05-06",
+  "certificate_file": "",
+  "created_at": "2026-11-18T16:25:42.318Z"
+ }
+},
+{
+ "model": "agents.agentcertification",
+ "pk": 40,
+ "fields": {
+  "agent": [
+   "ASE-2024-0010"
+  ],
+  "name": "Habilitation électrique BR",
+  "issuing_body": "ASECNA",
+  "issue_date": "2025-07-06",
+  "expiry_date": "2027-12-23",
+  "certificate_file": "",
+  "created_at": "2026-11-18T16:25:42.320Z"
+ }
+},
+{
+ "model": "agents.agentcertification",
+ "pk": 41,
+ "fields": {
+  "agent": [
+   "ASE-2024-0010"
+  ],
+  "name": "Certificat ICAO English Level 4",
+  "issuing_body": "OACI",
+  "issue_date": "2024-06-01",
+  "expiry_date": "2026-10-19",
+  "certificate_file": "",
+  "created_at": "2026-11-18T16:25:42.322Z"
+ }
+},
+{
+ "model": "agents.agentcertification",
+ "pk": 42,
+ "fields": {
+  "agent": [
+   "ASE-2024-0010"
+  ],
+  "name": "Sécurité aéroportuaire",
+  "issuing_body": "ANACIM",
+  "issue_date": "2026-05-02",
+  "expiry_date": "2029-05-06",
+  "certificate_file": "",
+  "created_at": "2026-11-18T16:25:42.324Z"
+ }
+},
+{
+ "model": "agents.performanceindicator",
+ "pk": 73,
+ "fields": {
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "year": 2024,
+  "score": "78.00",
+  "evaluator": [
+   "ASE-2024-0010"
+  ],
+  "comments": "Évaluation annuelle de performance.",
+  "created_at": "2026-11-18T16:25:42.329Z"
+ }
+},
+{
+ "model": "agents.performanceindicator",
+ "pk": 74,
+ "fields": {
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "year": 2025,
+  "score": "84.00",
+  "evaluator": [
+   "ASE-2024-0010"
+  ],
+  "comments": "Évaluation annuelle de performance.",
+  "created_at": "2026-11-18T16:25:42.339Z"
+ }
+},
+{
+ "model": "agents.performanceindicator",
+ "pk": 75,
+ "fields": {
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "year": 2026,
+  "score": "91.00",
+  "evaluator": [
+   "ASE-2024-0010"
+  ],
+  "comments": "Évaluation annuelle de performance.",
+  "created_at": "2026-11-18T16:25:42.399Z"
+ }
+},
+{
+ "model": "agents.performanceindicator",
+ "pk": 76,
+ "fields": {
+  "agent": [
+   "ASE-2024-0105"
+  ],
+  "year": 2024,
+  "score": "70.00",
+  "evaluator": [
+   "ASE-2024-0010"
+  ],
+  "comments": "Évaluation annuelle de performance.",
+  "created_at": "2026-11-18T16:25:42.402Z"
+ }
+},
+{
+ "model": "agents.performanceindicator",
+ "pk": 77,
+ "fields": {
+  "agent": [
+   "ASE-2024-0105"
+  ],
+  "year": 2025,
+  "score": "75.00",
+  "evaluator": [
+   "ASE-2024-0010"
+  ],
+  "comments": "Évaluation annuelle de performance.",
+  "created_at": "2026-11-18T16:25:42.405Z"
+ }
+},
+{
+ "model": "agents.performanceindicator",
+ "pk": 78,
+ "fields": {
+  "agent": [
+   "ASE-2024-0105"
+  ],
+  "year": 2026,
+  "score": "80.00",
+  "evaluator": [
+   "ASE-2024-0010"
+  ],
+  "comments": "Évaluation annuelle de performance.",
+  "created_at": "2026-11-18T16:25:42.408Z"
+ }
+},
+{
+ "model": "agents.performanceindicator",
+ "pk": 79,
+ "fields": {
+  "agent": [
+   "ASE-2024-0010"
+  ],
+  "year": 2024,
+  "score": "88.00",
+  "evaluator": [
+   "ASE-2024-0010"
+  ],
+  "comments": "Évaluation annuelle de performance.",
+  "created_at": "2026-11-18T16:25:42.427Z"
+ }
+},
+{
+ "model": "agents.performanceindicator",
+ "pk": 80,
+ "fields": {
+  "agent": [
+   "ASE-2024-0010"
+  ],
+  "year": 2025,
+  "score": "90.00",
+  "evaluator": [
+   "ASE-2024-0010"
+  ],
+  "comments": "Évaluation annuelle de performance.",
+  "created_at": "2026-11-18T16:25:42.431Z"
+ }
+},
+{
+ "model": "agents.performanceindicator",
+ "pk": 81,
+ "fields": {
+  "agent": [
+   "ASE-2024-0010"
+  ],
+  "year": 2026,
+  "score": "93.00",
+  "evaluator": [
+   "ASE-2024-0010"
+  ],
+  "comments": "Évaluation annuelle de performance.",
+  "created_at": "2026-11-18T16:25:42.433Z"
+ }
+},
+{
+ "model": "agents.performanceindicator",
+ "pk": 82,
+ "fields": {
+  "agent": [
+   "ASE-2024-0106"
+  ],
+  "year": 2024,
+  "score": "65.00",
+  "evaluator": [
+   "ASE-2024-0010"
+  ],
+  "comments": "Évaluation annuelle de performance.",
+  "created_at": "2026-11-18T16:25:42.435Z"
+ }
+},
+{
+ "model": "agents.performanceindicator",
+ "pk": 83,
+ "fields": {
+  "agent": [
+   "ASE-2024-0106"
+  ],
+  "year": 2025,
+  "score": "58.00",
+  "evaluator": [
+   "ASE-2024-0010"
+  ],
+  "comments": "Évaluation annuelle de performance.",
+  "created_at": "2026-11-18T16:25:42.438Z"
+ }
+},
+{
+ "model": "agents.performanceindicator",
+ "pk": 84,
+ "fields": {
+  "agent": [
+   "ASE-2024-0106"
+  ],
+  "year": 2026,
+  "score": "52.00",
+  "evaluator": [
+   "ASE-2024-0010"
+  ],
+  "comments": "Évaluation annuelle de performance.",
+  "created_at": "2026-11-18T16:25:42.440Z"
+ }
+},
+{
+ "model": "probation.probationperiod",
+ "pk": 43,
+ "fields": {
+  "agent": [
+   "ASE-2024-0110"
+  ],
+  "attempt_number": 1,
+  "start_date": "2026-08-30",
+  "end_date": "2026-11-28",
+  "actual_end_date": null,
+  "probation_status": "IN_PROGRESS",
+  "score": null,
+  "unit_chief_comment": "",
+  "mentor_comment": "",
+  "evaluated_by": null,
+  "created_at": "2026-11-18T16:25:41.846Z",
+  "updated_at": "2026-11-18T16:25:41.846Z"
+ }
+},
+{
+ "model": "probation.probationperiod",
+ "pk": 44,
+ "fields": {
+  "agent": [
+   "ASE-2024-0101"
+  ],
+  "attempt_number": 1,
+  "start_date": "2026-10-29",
+  "end_date": "2027-01-27",
+  "actual_end_date": null,
+  "probation_status": "IN_PROGRESS",
+  "score": null,
+  "unit_chief_comment": "",
+  "mentor_comment": "",
+  "evaluated_by": null,
+  "created_at": "2026-11-18T16:25:41.851Z",
+  "updated_at": "2026-11-18T16:25:41.851Z"
+ }
+},
+{
+ "model": "probation.probationperiod",
+ "pk": 45,
+ "fields": {
+  "agent": [
+   "ASE-2024-0111"
+  ],
+  "attempt_number": 1,
+  "start_date": "2026-06-21",
+  "end_date": "2026-09-19",
+  "actual_end_date": "2026-09-19",
+  "probation_status": "PASSED",
+  "score": "85.00",
+  "unit_chief_comment": "Très bonne intégration, aptitudes confirmées.",
+  "mentor_comment": "",
+  "evaluated_by": [
+   "ASE-2024-0030"
+  ],
+  "created_at": "2026-11-18T16:25:41.857Z",
+  "updated_at": "2026-11-18T16:25:41.857Z"
+ }
+},
+{
+ "model": "probation.probationperiod",
+ "pk": 46,
+ "fields": {
+  "agent": [
+   "ASE-2024-0112"
+  ],
+  "attempt_number": 1,
+  "start_date": "2026-05-02",
+  "end_date": "2026-07-31",
+  "actual_end_date": "2026-07-31",
+  "probation_status": "FAILED",
+  "score": "55.00",
+  "unit_chief_comment": "Résultats insuffisants, une seconde tentative est accordée.",
+  "mentor_comment": "",
+  "evaluated_by": [
+   "ASE-2024-0030"
+  ],
+  "created_at": "2026-11-18T16:25:41.867Z",
+  "updated_at": "2026-11-18T16:25:41.867Z"
+ }
+},
+{
+ "model": "probation.probationperiod",
+ "pk": 47,
+ "fields": {
+  "agent": [
+   "ASE-2024-0112"
+  ],
+  "attempt_number": 2,
+  "start_date": "2026-08-25",
+  "end_date": "2026-11-23",
+  "actual_end_date": null,
+  "probation_status": "IN_PROGRESS",
+  "score": null,
+  "unit_chief_comment": "",
+  "mentor_comment": "",
+  "evaluated_by": null,
+  "created_at": "2026-11-18T16:25:41.878Z",
+  "updated_at": "2026-11-18T16:25:41.878Z"
+ }
+},
+{
+ "model": "probation.probationperiod",
+ "pk": 48,
+ "fields": {
+  "agent": [
+   "ASE-2024-0113"
+  ],
+  "attempt_number": 1,
+  "start_date": "2026-01-22",
+  "end_date": "2026-04-22",
+  "actual_end_date": "2026-04-22",
+  "probation_status": "FAILED",
+  "score": "48.00",
+  "unit_chief_comment": "Échec de la 1re tentative.",
+  "mentor_comment": "",
+  "evaluated_by": [
+   "ASE-2024-0030"
+  ],
+  "created_at": "2026-11-18T16:25:41.886Z",
+  "updated_at": "2026-11-18T16:25:41.886Z"
+ }
+},
+{
+ "model": "probation.probationperiod",
+ "pk": 49,
+ "fields": {
+  "agent": [
+   "ASE-2024-0113"
+  ],
+  "attempt_number": 2,
+  "start_date": "2026-05-02",
+  "end_date": "2026-07-31",
+  "actual_end_date": "2026-07-31",
+  "probation_status": "FAILED",
+  "score": "61.00",
+  "unit_chief_comment": "Échec de la 2e et dernière tentative — agent non retenu.",
+  "mentor_comment": "",
+  "evaluated_by": [
+   "ASE-2024-0030"
+  ],
+  "created_at": "2026-11-18T16:25:41.964Z",
+  "updated_at": "2026-11-18T16:25:41.964Z"
+ }
+},
+{
+ "model": "mentoring.mentoringrecord",
+ "pk": 31,
+ "fields": {
+  "agent": [
+   "ASE-2024-0102"
+  ],
+  "mentor": [
+   "ASE-2024-0020"
+  ],
+  "unit_chief": [
+   "ASE-2024-0012"
+  ],
+  "start_date": "2026-07-21",
+  "end_date": null,
+  "objectives": "Prise en main des équipements CNS.",
+  "mentor_observations": "",
+  "mentor_opinion": "",
+  "unit_chief_opinion": "",
+  "mentoring_status": "DRAFT",
+  "submitted_at": null,
+  "approved_at": null,
+  "created_at": "2026-11-18T16:25:41.971Z",
+  "updated_at": "2026-11-18T16:25:41.971Z"
+ }
+},
+{
+ "model": "mentoring.mentoringrecord",
+ "pk": 32,
+ "fields": {
+  "agent": [
+   "ASE-2024-0101"
+  ],
+  "mentor": [
+   "ASE-2024-0021"
+  ],
+  "unit_chief": [
+   "ASE-2024-0011"
+  ],
+  "start_date": "2026-07-21",
+  "end_date": null,
+  "objectives": "Autonomie sur la supervision réseau.",
+  "mentor_observations": "Progression régulière, bonne implication.",
+  "mentor_opinion": "Avis du mentor renseigné.",
+  "unit_chief_opinion": "",
+  "mentoring_status": "SUBMITTED",
+  "submitted_at": "2026-11-18T16:25:41.984Z",
+  "approved_at": null,
+  "created_at": "2026-11-18T16:25:41.990Z",
+  "updated_at": "2026-11-18T16:25:41.990Z"
+ }
+},
+{
+ "model": "mentoring.mentoringrecord",
+ "pk": 33,
+ "fields": {
+  "agent": [
+   "ASE-2024-0111"
+  ],
+  "mentor": [
+   "ASE-2024-0020"
+  ],
+  "unit_chief": [
+   "ASE-2024-0011"
+  ],
+  "start_date": "2026-07-21",
+  "end_date": "2026-11-08",
+  "objectives": "Maîtrise des procédures d'exploitation.",
+  "mentor_observations": "Objectifs atteints.",
+  "mentor_opinion": "Avis du mentor renseigné.",
+  "unit_chief_opinion": "Avis favorable du chef d'unité.",
+  "mentoring_status": "APPROVED",
+  "submitted_at": "2026-11-18T16:25:41.991Z",
+  "approved_at": "2026-11-18T16:25:41.991Z",
+  "created_at": "2026-11-18T16:25:41.999Z",
+  "updated_at": "2026-11-18T16:25:41.999Z"
+ }
+},
+{
+ "model": "mentoring.mentoringrecord",
+ "pk": 34,
+ "fields": {
+  "agent": [
+   "ASE-2024-0103"
+  ],
+  "mentor": [
+   "ASE-2024-0021"
+  ],
+  "unit_chief": [
+   "ASE-2024-0013"
+  ],
+  "start_date": "2026-07-21",
+  "end_date": null,
+  "objectives": "Habilitation énergie et groupes électrogènes.",
+  "mentor_observations": "Observations incomplètes.",
+  "mentor_opinion": "Avis du mentor renseigné.",
+  "unit_chief_opinion": "Fiche à compléter : objectifs non mesurables.",
+  "mentoring_status": "REJECTED",
+  "submitted_at": "2026-11-18T16:25:41.999Z",
+  "approved_at": null,
+  "created_at": "2026-11-18T16:25:42.005Z",
+  "updated_at": "2026-11-18T16:25:42.005Z"
+ }
+},
+{
+ "model": "mentoring.mentoringrecord",
+ "pk": 35,
+ "fields": {
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "mentor": [
+   "ASE-2024-0020"
+  ],
+  "unit_chief": [
+   "ASE-2024-0010"
+  ],
+  "start_date": "2026-07-21",
+  "end_date": "2026-11-08",
+  "objectives": "Mentorat de fin de parcours.",
+  "mentor_observations": "Agent pleinement opérationnel.",
+  "mentor_opinion": "Avis du mentor renseigné.",
+  "unit_chief_opinion": "Mentorat clôturé.",
+  "mentoring_status": "COMPLETED",
+  "submitted_at": "2026-11-18T16:25:42.006Z",
+  "approved_at": "2026-11-18T16:25:42.006Z",
+  "created_at": "2026-11-18T16:25:42.011Z",
+  "updated_at": "2026-11-18T16:25:42.011Z"
+ }
+},
+{
+ "model": "training.specialty",
+ "pk": 1,
+ "fields": {
+  "code": "ATC",
+  "name": "Contrôle de la circulation aérienne",
+  "description": "Spécialité controllers aériens (TWR, APP, ACC)",
+  "is_active": true
+ }
+},
+{
+ "model": "training.specialty",
+ "pk": 2,
+ "fields": {
+  "code": "MET",
+  "name": "Météorologie aéronautique",
+  "description": "Spécialité météorologistes",
+  "is_active": true
+ }
+},
+{
+ "model": "training.specialty",
+ "pk": 3,
+ "fields": {
+  "code": "COM",
+  "name": "Télécommunications aéronautiques",
+  "description": "Spécialité techniciens télécom",
+  "is_active": true
+ }
+},
+{
+ "model": "training.specialty",
+ "pk": 4,
+ "fields": {
+  "code": "ELEC",
+  "name": "Électronique et maintenance",
+  "description": "Spécialité maintenance des équipements",
+  "is_active": true
+ }
+},
+{
+ "model": "training.specialty",
+ "pk": 5,
+ "fields": {
+  "code": "INFO",
+  "name": "Informatique aéronautique",
+  "description": "Spécialité systèmes d'information ATC",
+  "is_active": true
+ }
+},
+{
+ "model": "training.training",
+ "pk": 1,
+ "fields": {
+  "specialty": 3,
+  "title": "Qualification initiale CNS (EAMAC)",
+  "training_type": "QUALIFYING",
+  "description": "Formation QUALIFYING — seuil de réussite 80/100.",
+  "duration_days": 120,
+  "passing_score": 80,
+  "is_active": true,
+  "created_at": "2026-11-12T11:39:17.798Z"
+ }
+},
+{
+ "model": "training.training",
+ "pk": 2,
+ "fields": {
+  "specialty": 5,
+  "title": "Qualification initiale RSI (EAMAC)",
+  "training_type": "QUALIFYING",
+  "description": "Formation QUALIFYING — seuil de réussite 80/100.",
+  "duration_days": 120,
+  "passing_score": 80,
+  "is_active": true,
+  "created_at": "2026-11-12T11:39:17.802Z"
+ }
+},
+{
+ "model": "training.training",
+ "pk": 3,
+ "fields": {
+  "specialty": 3,
+  "title": "Maintien de compétences CNS",
+  "training_type": "NON_QUALIFYING",
+  "description": "Formation NON_QUALIFYING — seuil de réussite 70/100.",
+  "duration_days": 10,
+  "passing_score": 70,
+  "is_active": true,
+  "created_at": "2026-11-12T11:39:17.803Z"
+ }
+},
+{
+ "model": "training.training",
+ "pk": 4,
+ "fields": {
+  "specialty": 1,
+  "title": "E-learning : sécurité aéronautique",
+  "training_type": "ELEARNING",
+  "description": "Formation ELEARNING — seuil de réussite 70/100.",
+  "duration_days": 5,
+  "passing_score": 70,
+  "is_active": true,
+  "created_at": "2026-11-12T11:39:17.804Z"
+ }
+},
+{
+ "model": "training.training",
+ "pk": 5,
+ "fields": {
+  "specialty": 2,
+  "title": "Atelier météorologie aéronautique",
+  "training_type": "WORKSHOP",
+  "description": "Formation WORKSHOP — seuil de réussite 70/100.",
+  "duration_days": 3,
+  "passing_score": 70,
+  "is_active": true,
+  "created_at": "2026-11-12T11:39:17.806Z"
+ }
+},
+{
+ "model": "training.course",
+ "pk": 25,
+ "fields": {
+  "training": 4,
+  "instructor": [
+   "ASE-2024-0040"
+  ],
+  "title": "Module 1 — Principes de sécurité",
+  "content": "Contenu pédagogique du Module 1 — Principes de sécurité.",
+  "file": "",
+  "order": 1,
+  "is_published": true,
+  "created_at": "2026-11-18T16:25:41.826Z",
+  "updated_at": "2026-11-18T16:25:41.826Z"
+ }
+},
+{
+ "model": "training.course",
+ "pk": 26,
+ "fields": {
+  "training": 4,
+  "instructor": [
+   "ASE-2024-0040"
+  ],
+  "title": "Module 2 — Gestion des incidents",
+  "content": "Contenu pédagogique du Module 2 — Gestion des incidents.",
+  "file": "",
+  "order": 2,
+  "is_published": true,
+  "created_at": "2026-11-18T16:25:41.829Z",
+  "updated_at": "2026-11-18T16:25:41.829Z"
+ }
+},
+{
+ "model": "training.course",
+ "pk": 27,
+ "fields": {
+  "training": 4,
+  "instructor": [
+   "ASE-2024-0040"
+  ],
+  "title": "Module 3 — Facteurs humains",
+  "content": "Contenu pédagogique du Module 3 — Facteurs humains.",
+  "file": "",
+  "order": 3,
+  "is_published": true,
+  "created_at": "2026-11-18T16:25:41.830Z",
+  "updated_at": "2026-11-18T16:25:41.830Z"
+ }
+},
+{
+ "model": "training.course",
+ "pk": 28,
+ "fields": {
+  "training": 4,
+  "instructor": [
+   "ASE-2024-0040"
+  ],
+  "title": "Module 4 — Brouillon non publié",
+  "content": "Contenu pédagogique du Module 4 — Brouillon non publié.",
+  "file": "",
+  "order": 4,
+  "is_published": false,
+  "created_at": "2026-11-18T16:25:41.832Z",
+  "updated_at": "2026-11-18T16:25:41.832Z"
+ }
+},
+{
+ "model": "training.internship",
+ "pk": 25,
+ "fields": {
+  "agent": [
+   "ASE-2024-0103"
+  ],
+  "training": 2,
+  "internship_type": "QUALIFYING",
+  "location": "EAMAC Niamey",
+  "start_date": "2026-09-19",
+  "end_date": "2027-01-17",
+  "is_passed": null,
+  "report": "",
+  "created_at": "2026-11-18T16:25:41.835Z"
+ }
+},
+{
+ "model": "training.internship",
+ "pk": 26,
+ "fields": {
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "training": 1,
+  "internship_type": "QUALIFYING",
+  "location": "EAMAC Niamey",
+  "start_date": "2024-09-09",
+  "end_date": "2025-01-07",
+  "is_passed": true,
+  "report": "Rapport de stage renseigné.",
+  "created_at": "2026-11-18T16:25:41.837Z"
+ }
+},
+{
+ "model": "training.internship",
+ "pk": 27,
+ "fields": {
+  "agent": [
+   "ASE-2024-0102"
+  ],
+  "training": 5,
+  "internship_type": "NON_QUALIFYING",
+  "location": "ASECNA Dakar",
+  "start_date": "2026-10-19",
+  "end_date": "2026-10-22",
+  "is_passed": true,
+  "report": "Rapport de stage renseigné.",
+  "created_at": "2026-11-18T16:25:41.838Z"
+ }
+},
+{
+ "model": "training.internship",
+ "pk": 28,
+ "fields": {
+  "agent": [
+   "ASE-2024-0106"
+  ],
+  "training": 1,
+  "internship_type": "QUALIFYING",
+  "location": "EAMAC Niamey",
+  "start_date": "2023-04-28",
+  "end_date": "2023-08-26",
+  "is_passed": false,
+  "report": "Rapport de stage renseigné.",
+  "created_at": "2026-11-18T16:25:41.840Z"
+ }
+},
+{
+ "model": "training.internship",
+ "pk": 29,
+ "fields": {
+  "agent": [
+   "ASE-2024-0103"
+  ],
+  "training": 2,
+  "internship_type": "QUALIFYING",
+  "location": "EAMAC Niamey",
+  "start_date": "2026-09-21",
+  "end_date": "2027-01-19",
+  "is_passed": null,
+  "report": "",
+  "created_at": "2026-11-20T23:33:24.693Z"
+ }
+},
+{
+ "model": "training.internship",
+ "pk": 30,
+ "fields": {
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "training": 1,
+  "internship_type": "QUALIFYING",
+  "location": "EAMAC Niamey",
+  "start_date": "2024-09-11",
+  "end_date": "2025-01-09",
+  "is_passed": true,
+  "report": "Rapport de stage renseigné.",
+  "created_at": "2026-11-20T23:33:24.694Z"
+ }
+},
+{
+ "model": "training.internship",
+ "pk": 31,
+ "fields": {
+  "agent": [
+   "ASE-2024-0102"
+  ],
+  "training": 5,
+  "internship_type": "NON_QUALIFYING",
+  "location": "ASECNA Dakar",
+  "start_date": "2026-10-21",
+  "end_date": "2026-10-24",
+  "is_passed": true,
+  "report": "Rapport de stage renseigné.",
+  "created_at": "2026-11-20T23:33:24.695Z"
+ }
+},
+{
+ "model": "training.internship",
+ "pk": 32,
+ "fields": {
+  "agent": [
+   "ASE-2024-0106"
+  ],
+  "training": 1,
+  "internship_type": "QUALIFYING",
+  "location": "EAMAC Niamey",
+  "start_date": "2023-04-30",
+  "end_date": "2023-08-28",
+  "is_passed": false,
+  "report": "Rapport de stage renseigné.",
+  "created_at": "2026-11-20T23:33:24.696Z"
+ }
+},
+{
+ "model": "training.qualificationmaintenance",
+ "pk": 31,
+ "fields": {
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "training": 3,
+  "due_date": "2026-12-13",
+  "score": null,
+  "maintenance_status": "PENDING",
+  "evaluated_by": null,
+  "evaluated_at": null,
+  "notes": "Contrôle biennal programmé.",
+  "created_at": "2026-11-18T16:25:42.183Z",
+  "updated_at": "2026-11-18T16:25:42.183Z"
+ }
+},
+{
+ "model": "training.qualificationmaintenance",
+ "pk": 32,
+ "fields": {
+  "agent": [
+   "ASE-2024-0105"
+  ],
+  "training": 3,
+  "due_date": "2026-10-29",
+  "score": null,
+  "maintenance_status": "PENDING",
+  "evaluated_by": null,
+  "evaluated_at": null,
+  "notes": "ÉCHÉANCE DÉPASSÉE — contrôle à planifier d'urgence.",
+  "created_at": "2026-11-18T16:25:42.185Z",
+  "updated_at": "2026-11-18T16:25:42.185Z"
+ }
+},
+{
+ "model": "training.qualificationmaintenance",
+ "pk": 33,
+ "fields": {
+  "agent": [
+   "ASE-2024-0010"
+  ],
+  "training": 3,
+  "due_date": "2026-10-09",
+  "score": "88.00",
+  "maintenance_status": "PASSED",
+  "evaluated_by": [
+   "ASE-2024-0030"
+  ],
+  "evaluated_at": "2026-11-18T16:25:42.185Z",
+  "notes": "Maintien validé.",
+  "created_at": "2026-11-18T16:25:42.187Z",
+  "updated_at": "2026-11-18T16:25:42.187Z"
+ }
+},
+{
+ "model": "training.qualificationmaintenance",
+ "pk": 34,
+ "fields": {
+  "agent": [
+   "ASE-2024-0106"
+  ],
+  "training": 3,
+  "due_date": "2026-09-19",
+  "score": "52.00",
+  "maintenance_status": "FAILED",
+  "evaluated_by": [
+   "ASE-2024-0030"
+  ],
+  "evaluated_at": "2026-11-18T16:25:42.187Z",
+  "notes": "Échec du maintien — agent suspendu.",
+  "created_at": "2026-11-18T16:25:42.189Z",
+  "updated_at": "2026-11-18T16:25:42.189Z"
+ }
+},
+{
+ "model": "training.qualificationmaintenance",
+ "pk": 35,
+ "fields": {
+  "agent": [
+   "ASE-2024-0020"
+  ],
+  "training": 3,
+  "due_date": "2026-11-03",
+  "score": null,
+  "maintenance_status": "WAIVED",
+  "evaluated_by": [
+   "ASE-2024-0030"
+  ],
+  "evaluated_at": "2026-11-18T16:25:42.190Z",
+  "notes": "Dispensé : agent en mission longue durée.",
+  "created_at": "2026-11-18T16:25:42.191Z",
+  "updated_at": "2026-11-18T16:25:42.191Z"
+ }
+},
+{
+ "model": "training.qualificationmaintenance",
+ "pk": 36,
+ "fields": {
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "training": 3,
+  "due_date": "2026-12-15",
+  "score": null,
+  "maintenance_status": "PENDING",
+  "evaluated_by": null,
+  "evaluated_at": null,
+  "notes": "Contrôle biennal programmé.",
+  "created_at": "2026-11-20T23:33:24.752Z",
+  "updated_at": "2026-11-20T23:33:24.752Z"
+ }
+},
+{
+ "model": "training.qualificationmaintenance",
+ "pk": 37,
+ "fields": {
+  "agent": [
+   "ASE-2024-0105"
+  ],
+  "training": 3,
+  "due_date": "2026-10-31",
+  "score": null,
+  "maintenance_status": "PENDING",
+  "evaluated_by": null,
+  "evaluated_at": null,
+  "notes": "ÉCHÉANCE DÉPASSÉE — contrôle à planifier d'urgence.",
+  "created_at": "2026-11-20T23:33:24.754Z",
+  "updated_at": "2026-11-20T23:33:24.754Z"
+ }
+},
+{
+ "model": "training.qualificationmaintenance",
+ "pk": 38,
+ "fields": {
+  "agent": [
+   "ASE-2024-0010"
+  ],
+  "training": 3,
+  "due_date": "2026-10-11",
+  "score": "88.00",
+  "maintenance_status": "PASSED",
+  "evaluated_by": [
+   "ASE-2024-0030"
+  ],
+  "evaluated_at": "2026-11-20T23:33:24.754Z",
+  "notes": "Maintien validé.",
+  "created_at": "2026-11-20T23:33:24.755Z",
+  "updated_at": "2026-11-20T23:33:24.755Z"
+ }
+},
+{
+ "model": "training.qualificationmaintenance",
+ "pk": 39,
+ "fields": {
+  "agent": [
+   "ASE-2024-0106"
+  ],
+  "training": 3,
+  "due_date": "2026-09-21",
+  "score": "52.00",
+  "maintenance_status": "FAILED",
+  "evaluated_by": [
+   "ASE-2024-0030"
+  ],
+  "evaluated_at": "2026-11-20T23:33:24.755Z",
+  "notes": "Échec du maintien — agent suspendu.",
+  "created_at": "2026-11-20T23:33:24.755Z",
+  "updated_at": "2026-11-20T23:33:24.755Z"
+ }
+},
+{
+ "model": "training.qualificationmaintenance",
+ "pk": 40,
+ "fields": {
+  "agent": [
+   "ASE-2024-0020"
+  ],
+  "training": 3,
+  "due_date": "2026-11-05",
+  "score": null,
+  "maintenance_status": "WAIVED",
+  "evaluated_by": [
+   "ASE-2024-0030"
+  ],
+  "evaluated_at": "2026-11-20T23:33:24.756Z",
+  "notes": "Dispensé : agent en mission longue durée.",
+  "created_at": "2026-11-20T23:33:24.756Z",
+  "updated_at": "2026-11-20T23:33:24.756Z"
+ }
+},
+{
+ "model": "evaluations.question",
+ "pk": 37,
+ "fields": {
+  "training": 1,
+  "question_type": "GENERAL",
+  "question_kind": "MCQ",
+  "text": "Que signifie le sigle ASECNA ?",
+  "difficulty": 1,
+  "correct_answer": "Agence pour la Sécurité de la Navigation Aérienne",
+  "options": [
+   "Agence pour la Sécurité de la Navigation Aérienne",
+   "Association des Contrôleurs Aériens",
+   "Autorité de Surveillance Aérienne",
+   "Aucune de ces réponses"
+  ],
+  "points": 10,
+  "created_by": [
+   "ASE-2024-0030"
+  ],
+  "is_active": true,
+  "created_at": "2026-11-18T16:25:42.084Z"
+ }
+},
+{
+ "model": "evaluations.question",
+ "pk": 38,
+ "fields": {
+  "training": 1,
+  "question_type": "TECHNICAL",
+  "question_kind": "MCQ",
+  "text": "Quelle est la bande de fréquence d'un VOR ?",
+  "difficulty": 3,
+  "correct_answer": "108 - 117,975 MHz",
+  "options": [
+   "108 - 117,975 MHz",
+   "329 - 335 MHz",
+   "960 - 1215 MHz",
+   "2700 - 2900 MHz"
+  ],
+  "points": 10,
+  "created_by": [
+   "ASE-2024-0030"
+  ],
+  "is_active": true,
+  "created_at": "2026-11-18T16:25:42.085Z"
+ }
+},
+{
+ "model": "evaluations.question",
+ "pk": 39,
+ "fields": {
+  "training": 1,
+  "question_type": "TECHNICAL",
+  "question_kind": "MCQ",
+  "text": "Un ILS comprend un localizer et un glide path.",
+  "difficulty": 2,
+  "correct_answer": "Vrai",
+  "options": [
+   "Vrai",
+   "Faux"
+  ],
+  "points": 10,
+  "created_by": [
+   "ASE-2024-0030"
+  ],
+  "is_active": true,
+  "created_at": "2026-11-18T16:25:42.087Z"
+ }
+},
+{
+ "model": "evaluations.question",
+ "pk": 40,
+ "fields": {
+  "training": 1,
+  "question_type": "UNIT_SPECIFIC",
+  "question_kind": "MCQ",
+  "text": "Décrivez la procédure de bascule sur l'alimentation de secours.",
+  "difficulty": 4,
+  "correct_answer": "Vérification du groupe, bascule onduleur, contrôle des départs, consignation.",
+  "options": [],
+  "points": 10,
+  "created_by": [
+   "ASE-2024-0030"
+  ],
+  "is_active": false,
+  "created_at": "2026-11-18T16:25:42.089Z"
+ }
+},
+{
+ "model": "evaluations.question",
+ "pk": 41,
+ "fields": {
+  "training": 1,
+  "question_type": "GENERAL",
+  "question_kind": "MCQ",
+  "text": "Le carnet ARCEP doit être visé par le chef d'unité.",
+  "difficulty": 1,
+  "correct_answer": "Vrai",
+  "options": [
+   "Vrai",
+   "Faux"
+  ],
+  "points": 10,
+  "created_by": [
+   "ASE-2024-0030"
+  ],
+  "is_active": true,
+  "created_at": "2026-11-18T16:25:42.092Z"
+ }
+},
+{
+ "model": "evaluations.question",
+ "pk": 42,
+ "fields": {
+  "training": 1,
+  "question_type": "TECHNICAL",
+  "question_kind": "MCQ",
+  "text": "Expliquez le rôle du radar secondaire (SSR) dans la surveillance.",
+  "difficulty": 5,
+  "correct_answer": "Interrogation des transpondeurs, identification et altitude des aéronefs.",
+  "options": [],
+  "points": 10,
+  "created_by": [
+   "ASE-2024-0030"
+  ],
+  "is_active": false,
+  "created_at": "2026-11-18T16:25:42.094Z"
+ }
+},
+{
+ "model": "evaluations.question",
+ "pk": 43,
+ "fields": {
+  "training": 1,
+  "question_type": "UNIT_SPECIFIC",
+  "question_kind": "MCQ",
+  "text": "Quel est le premier geste d'une bascule sur l'alimentation de secours ?",
+  "difficulty": 4,
+  "correct_answer": "Vérifier le groupe électrogène avant la bascule",
+  "options": [
+   "Vérifier le groupe électrogène avant la bascule",
+   "Couper les départs puis relancer au hasard",
+   "Basculer l'onduleur sans consignation",
+   "Attendre le retour du réseau sans intervenir"
+  ],
+  "points": 10,
+  "created_by": [
+   "ASE-2024-0030"
+  ],
+  "is_active": true,
+  "created_at": "2026-11-20T23:33:24.729Z"
+ }
+},
+{
+ "model": "evaluations.question",
+ "pk": 44,
+ "fields": {
+  "training": 1,
+  "question_type": "TECHNICAL",
+  "question_kind": "MCQ",
+  "text": "Que fournit le radar secondaire (SSR) que le radar primaire ne donne pas ?",
+  "difficulty": 5,
+  "correct_answer": "L'identification et l'altitude transmises par le transpondeur",
+  "options": [
+   "L'identification et l'altitude transmises par le transpondeur",
+   "La distance de l'aéronef uniquement",
+   "La vitesse au sol mesurée par effet Doppler",
+   "La météo sur la trajectoire"
+  ],
+  "points": 10,
+  "created_by": [
+   "ASE-2024-0030"
+  ],
+  "is_active": true,
+  "created_at": "2026-11-20T23:33:24.731Z"
+ }
+},
+{
+ "model": "evaluations.exam",
+ "pk": 20,
+ "fields": {
+  "training": 1,
+  "title": "Examen de qualification CNS — session en cours",
+  "created_by": [
+   "ASE-2024-0030"
+  ],
+  "duration_minutes": 90,
+  "passing_score": 70,
+  "exam_status": "PUBLISHED",
+  "start_datetime": null,
+  "end_datetime": null,
+  "created_at": "2026-11-18T16:25:42.096Z",
+  "questions": [
+   37,
+   38,
+   39
+  ]
+ }
+},
+{
+ "model": "evaluations.exam",
+ "pk": 21,
+ "fields": {
+  "training": 1,
+  "title": "Examen RSI — brouillon",
+  "created_by": [
+   "ASE-2024-0030"
+  ],
+  "duration_minutes": 90,
+  "passing_score": 70,
+  "exam_status": "DRAFT",
+  "start_datetime": null,
+  "end_datetime": null,
+  "created_at": "2026-11-18T16:25:42.100Z",
+  "questions": [
+   37,
+   38,
+   39,
+   41
+  ]
+ }
+},
+{
+ "model": "evaluations.exam",
+ "pk": 22,
+ "fields": {
+  "training": 1,
+  "title": "Examen CNS — session clôturée",
+  "created_by": [
+   "ASE-2024-0030"
+  ],
+  "duration_minutes": 90,
+  "passing_score": 70,
+  "exam_status": "CLOSED",
+  "start_datetime": null,
+  "end_datetime": null,
+  "created_at": "2026-11-18T16:25:42.103Z",
+  "questions": [
+   37,
+   38,
+   39
+  ]
+ }
+},
+{
+ "model": "evaluations.examsession",
+ "pk": 37,
+ "fields": {
+  "exam": 20,
+  "agent": [
+   "ASE-2024-0100"
+  ],
+  "session_status": "IN_PROGRESS",
+  "score": null,
+  "is_passed": null,
+  "started_at": "2026-11-18T16:25:42.108Z",
+  "submitted_at": null,
+  "graded_at": null,
+  "graded_by": null,
+  "approved_by": null,
+  "approved_at": null,
+  "rejection_reason": "",
+  "updated_at": "2026-11-20T23:33:24.734Z"
+ }
+},
+{
+ "model": "evaluations.examsession",
+ "pk": 38,
+ "fields": {
+  "exam": 20,
+  "agent": [
+   "ASE-2024-0101"
+  ],
+  "session_status": "SUBMITTED",
+  "score": null,
+  "is_passed": null,
+  "started_at": "2026-11-18T16:25:42.111Z",
+  "submitted_at": "2026-11-20T23:33:24.736Z",
+  "graded_at": null,
+  "graded_by": null,
+  "approved_by": null,
+  "approved_at": null,
+  "rejection_reason": "",
+  "updated_at": "2026-11-20T23:33:24.736Z"
+ }
+},
+{
+ "model": "evaluations.examsession",
+ "pk": 39,
+ "fields": {
+  "exam": 20,
+  "agent": [
+   "ASE-2024-0102"
+  ],
+  "session_status": "CORRECTING",
+  "score": null,
+  "is_passed": null,
+  "started_at": "2026-11-18T16:25:42.123Z",
+  "submitted_at": "2026-11-20T23:33:24.738Z",
+  "graded_at": null,
+  "graded_by": null,
+  "approved_by": null,
+  "approved_at": null,
+  "rejection_reason": "",
+  "updated_at": "2026-11-20T23:33:24.738Z"
+ }
+},
+{
+ "model": "evaluations.examsession",
+ "pk": 40,
+ "fields": {
+  "exam": 20,
+  "agent": [
+   "ASE-2024-0103"
+  ],
+  "session_status": "PENDING_APPROVAL",
+  "score": "75.00",
+  "is_passed": null,
+  "started_at": "2026-11-18T16:25:42.136Z",
+  "submitted_at": "2026-11-20T23:33:24.741Z",
+  "graded_at": "2026-11-20T23:33:24.741Z",
+  "graded_by": [
+   "ASE-2024-0030"
+  ],
+  "approved_by": null,
+  "approved_at": null,
+  "rejection_reason": "",
+  "updated_at": "2026-11-20T23:33:24.741Z"
+ }
+},
+{
+ "model": "evaluations.examsession",
+ "pk": 41,
+ "fields": {
+  "exam": 20,
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "session_status": "GRADED",
+  "score": "82.50",
+  "is_passed": true,
+  "started_at": "2026-11-18T16:25:42.153Z",
+  "submitted_at": "2026-11-20T23:33:24.745Z",
+  "graded_at": "2026-11-20T23:33:24.745Z",
+  "graded_by": [
+   "ASE-2024-0030"
+  ],
+  "approved_by": [
+   "ASE-2024-0010"
+  ],
+  "approved_at": "2026-11-20T23:33:24.745Z",
+  "rejection_reason": "",
+  "updated_at": "2026-11-20T23:33:24.745Z"
+ }
+},
+{
+ "model": "evaluations.examsession",
+ "pk": 42,
+ "fields": {
+  "exam": 20,
+  "agent": [
+   "ASE-2024-0106"
+  ],
+  "session_status": "REJECTED",
+  "score": "68.00",
+  "is_passed": null,
+  "started_at": "2026-11-18T16:25:42.169Z",
+  "submitted_at": "2026-11-20T23:33:24.749Z",
+  "graded_at": "2026-11-20T23:33:24.749Z",
+  "graded_by": [
+   "ASE-2024-0030"
+  ],
+  "approved_by": [
+   "ASE-2024-0010"
+  ],
+  "approved_at": null,
+  "rejection_reason": "Barème non respecté sur la question 3 du QCM : à recorriger.",
+  "updated_at": "2026-11-20T23:33:24.749Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 121,
+ "fields": {
+  "session": 38,
+  "question": 37,
+  "response": "Réponse partielle.",
+  "evaluator_score": null,
+  "is_correct": null,
+  "feedback": "",
+  "corrected_by": null,
+  "corrected_at": null,
+  "answered_at": "2026-11-18T16:25:42.114Z",
+  "updated_at": "2026-11-18T16:25:42.114Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 122,
+ "fields": {
+  "session": 38,
+  "question": 38,
+  "response": "108 - 117,975 MHz",
+  "evaluator_score": null,
+  "is_correct": null,
+  "feedback": "",
+  "corrected_by": null,
+  "corrected_at": null,
+  "answered_at": "2026-11-18T16:25:42.117Z",
+  "updated_at": "2026-11-18T16:25:42.117Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 123,
+ "fields": {
+  "session": 38,
+  "question": 39,
+  "response": "Vrai",
+  "evaluator_score": null,
+  "is_correct": null,
+  "feedback": "",
+  "corrected_by": null,
+  "corrected_at": null,
+  "answered_at": "2026-11-18T16:25:42.119Z",
+  "updated_at": "2026-11-18T16:25:42.119Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 124,
+ "fields": {
+  "session": 38,
+  "question": 40,
+  "response": "Réponse partielle.",
+  "evaluator_score": null,
+  "is_correct": null,
+  "feedback": "",
+  "corrected_by": null,
+  "corrected_at": null,
+  "answered_at": "2026-11-18T16:25:42.121Z",
+  "updated_at": "2026-11-18T16:25:42.121Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 125,
+ "fields": {
+  "session": 39,
+  "question": 37,
+  "response": "Réponse partielle.",
+  "evaluator_score": "0.00",
+  "is_correct": false,
+  "feedback": "Option erronée : aucun point.",
+  "corrected_by": [
+   "ASE-2024-0030"
+  ],
+  "corrected_at": "2026-11-20T23:33:24.739Z",
+  "answered_at": "2026-11-18T16:25:42.125Z",
+  "updated_at": "2026-11-20T23:33:24.739Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 126,
+ "fields": {
+  "session": 39,
+  "question": 38,
+  "response": "108 - 117,975 MHz",
+  "evaluator_score": "10.00",
+  "is_correct": true,
+  "feedback": "Réponse conforme.",
+  "corrected_by": [
+   "ASE-2024-0030"
+  ],
+  "corrected_at": "2026-11-20T23:33:24.740Z",
+  "answered_at": "2026-11-18T16:25:42.128Z",
+  "updated_at": "2026-11-20T23:33:24.740Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 127,
+ "fields": {
+  "session": 39,
+  "question": 39,
+  "response": "Vrai",
+  "evaluator_score": null,
+  "is_correct": null,
+  "feedback": "",
+  "corrected_by": null,
+  "corrected_at": null,
+  "answered_at": "2026-11-18T16:25:42.132Z",
+  "updated_at": "2026-11-18T16:25:42.132Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 128,
+ "fields": {
+  "session": 39,
+  "question": 40,
+  "response": "Réponse partielle.",
+  "evaluator_score": null,
+  "is_correct": null,
+  "feedback": "",
+  "corrected_by": null,
+  "corrected_at": null,
+  "answered_at": "2026-11-18T16:25:42.133Z",
+  "updated_at": "2026-11-18T16:25:42.133Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 129,
+ "fields": {
+  "session": 40,
+  "question": 37,
+  "response": "Réponse partielle.",
+  "evaluator_score": "0.00",
+  "is_correct": false,
+  "feedback": "Option erronée : aucun point.",
+  "corrected_by": [
+   "ASE-2024-0030"
+  ],
+  "corrected_at": "2026-11-20T23:33:24.742Z",
+  "answered_at": "2026-11-18T16:25:42.139Z",
+  "updated_at": "2026-11-20T23:33:24.743Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 130,
+ "fields": {
+  "session": 40,
+  "question": 38,
+  "response": "108 - 117,975 MHz",
+  "evaluator_score": "10.00",
+  "is_correct": true,
+  "feedback": "Réponse conforme.",
+  "corrected_by": [
+   "ASE-2024-0030"
+  ],
+  "corrected_at": "2026-11-20T23:33:24.744Z",
+  "answered_at": "2026-11-18T16:25:42.141Z",
+  "updated_at": "2026-11-20T23:33:24.744Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 131,
+ "fields": {
+  "session": 40,
+  "question": 39,
+  "response": "Vrai",
+  "evaluator_score": "10.00",
+  "is_correct": true,
+  "feedback": "Réponse conforme.",
+  "corrected_by": [
+   "ASE-2024-0030"
+  ],
+  "corrected_at": "2026-11-20T23:33:24.744Z",
+  "answered_at": "2026-11-18T16:25:42.145Z",
+  "updated_at": "2026-11-20T23:33:24.744Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 132,
+ "fields": {
+  "session": 40,
+  "question": 40,
+  "response": "Réponse partielle.",
+  "evaluator_score": "6.00",
+  "is_correct": false,
+  "feedback": "Réponse incomplète, points partiels.",
+  "corrected_by": [
+   "ASE-2024-0030"
+  ],
+  "corrected_at": "2026-11-18T16:25:42.150Z",
+  "answered_at": "2026-11-18T16:25:42.149Z",
+  "updated_at": "2026-11-18T16:25:42.150Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 133,
+ "fields": {
+  "session": 41,
+  "question": 37,
+  "response": "Réponse partielle.",
+  "evaluator_score": "0.00",
+  "is_correct": false,
+  "feedback": "Option erronée : aucun point.",
+  "corrected_by": [
+   "ASE-2024-0030"
+  ],
+  "corrected_at": "2026-11-20T23:33:24.746Z",
+  "answered_at": "2026-11-18T16:25:42.157Z",
+  "updated_at": "2026-11-20T23:33:24.746Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 134,
+ "fields": {
+  "session": 41,
+  "question": 38,
+  "response": "108 - 117,975 MHz",
+  "evaluator_score": "10.00",
+  "is_correct": true,
+  "feedback": "Réponse conforme.",
+  "corrected_by": [
+   "ASE-2024-0030"
+  ],
+  "corrected_at": "2026-11-20T23:33:24.747Z",
+  "answered_at": "2026-11-18T16:25:42.159Z",
+  "updated_at": "2026-11-20T23:33:24.747Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 135,
+ "fields": {
+  "session": 41,
+  "question": 39,
+  "response": "Vrai",
+  "evaluator_score": "10.00",
+  "is_correct": true,
+  "feedback": "Réponse conforme.",
+  "corrected_by": [
+   "ASE-2024-0030"
+  ],
+  "corrected_at": "2026-11-20T23:33:24.748Z",
+  "answered_at": "2026-11-18T16:25:42.163Z",
+  "updated_at": "2026-11-20T23:33:24.748Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 136,
+ "fields": {
+  "session": 41,
+  "question": 40,
+  "response": "Réponse partielle.",
+  "evaluator_score": "6.00",
+  "is_correct": false,
+  "feedback": "Réponse incomplète, points partiels.",
+  "corrected_by": [
+   "ASE-2024-0030"
+  ],
+  "corrected_at": "2026-11-18T16:25:42.167Z",
+  "answered_at": "2026-11-18T16:25:42.166Z",
+  "updated_at": "2026-11-18T16:25:42.167Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 137,
+ "fields": {
+  "session": 42,
+  "question": 37,
+  "response": "Réponse partielle.",
+  "evaluator_score": "0.00",
+  "is_correct": false,
+  "feedback": "Option erronée : aucun point.",
+  "corrected_by": [
+   "ASE-2024-0030"
+  ],
+  "corrected_at": "2026-11-20T23:33:24.750Z",
+  "answered_at": "2026-11-18T16:25:42.172Z",
+  "updated_at": "2026-11-20T23:33:24.750Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 138,
+ "fields": {
+  "session": 42,
+  "question": 38,
+  "response": "108 - 117,975 MHz",
+  "evaluator_score": "10.00",
+  "is_correct": true,
+  "feedback": "Réponse conforme.",
+  "corrected_by": [
+   "ASE-2024-0030"
+  ],
+  "corrected_at": "2026-11-20T23:33:24.751Z",
+  "answered_at": "2026-11-18T16:25:42.175Z",
+  "updated_at": "2026-11-20T23:33:24.751Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 139,
+ "fields": {
+  "session": 42,
+  "question": 39,
+  "response": "Vrai",
+  "evaluator_score": "10.00",
+  "is_correct": true,
+  "feedback": "Réponse conforme.",
+  "corrected_by": [
+   "ASE-2024-0030"
+  ],
+  "corrected_at": "2026-11-20T23:33:24.751Z",
+  "answered_at": "2026-11-18T16:25:42.177Z",
+  "updated_at": "2026-11-20T23:33:24.751Z"
+ }
+},
+{
+ "model": "evaluations.answer",
+ "pk": 140,
+ "fields": {
+  "session": 42,
+  "question": 40,
+  "response": "Réponse partielle.",
+  "evaluator_score": "6.00",
+  "is_correct": false,
+  "feedback": "Réponse incomplète, points partiels.",
+  "corrected_by": [
+   "ASE-2024-0030"
+  ],
+  "corrected_at": "2026-11-18T16:25:42.180Z",
+  "answered_at": "2026-11-18T16:25:42.180Z",
+  "updated_at": "2026-11-18T16:25:42.180Z"
+ }
+},
+{
+ "model": "workflows.approvalworkflow",
+ "pk": 61,
+ "fields": {
+  "content_type": [
+   "reports",
+   "report"
+  ],
+  "object_id": 38,
+  "submitted_by": [
+   "ASE-2024-0010"
+  ],
+  "approver": null,
+  "unit_chief": null,
+  "workflow_status": "SUBMITTED",
+  "approver_comment": "",
+  "unit_chief_comment": "",
+  "submitted_at": "2026-11-20T23:33:24.762Z",
+  "approved_at": null,
+  "rejected_at": null,
+  "created_at": "2026-11-18T16:25:42.214Z",
+  "updated_at": "2026-11-20T23:33:24.762Z"
+ }
+},
+{
+ "model": "workflows.approvalworkflow",
+ "pk": 62,
+ "fields": {
+  "content_type": [
+   "reports",
+   "report"
+  ],
+  "object_id": 39,
+  "submitted_by": [
+   "ASE-2024-0010"
+  ],
+  "approver": null,
+  "unit_chief": null,
+  "workflow_status": "SUBMITTED",
+  "approver_comment": "",
+  "unit_chief_comment": "",
+  "submitted_at": "2026-11-20T23:33:24.764Z",
+  "approved_at": null,
+  "rejected_at": null,
+  "created_at": "2026-11-18T16:25:42.219Z",
+  "updated_at": "2026-11-20T23:33:24.764Z"
+ }
+},
+{
+ "model": "workflows.approvalworkflow",
+ "pk": 63,
+ "fields": {
+  "content_type": [
+   "reports",
+   "report"
+  ],
+  "object_id": 40,
+  "submitted_by": [
+   "ASE-2024-0010"
+  ],
+  "approver": [
+   "ASE-2024-0050"
+  ],
+  "unit_chief": null,
+  "workflow_status": "APPROVED",
+  "approver_comment": "Avis favorable.",
+  "unit_chief_comment": "",
+  "submitted_at": "2026-11-20T23:33:24.765Z",
+  "approved_at": "2026-11-20T23:33:24.766Z",
+  "rejected_at": null,
+  "created_at": "2026-11-18T16:25:42.222Z",
+  "updated_at": "2026-11-20T23:33:24.766Z"
+ }
+},
+{
+ "model": "workflows.approvalworkflow",
+ "pk": 64,
+ "fields": {
+  "content_type": [
+   "reports",
+   "report"
+  ],
+  "object_id": 41,
+  "submitted_by": [
+   "ASE-2024-0010"
+  ],
+  "approver": [
+   "ASE-2024-0050"
+  ],
+  "unit_chief": null,
+  "workflow_status": "APPROVED",
+  "approver_comment": "Avis favorable.",
+  "unit_chief_comment": "",
+  "submitted_at": "2026-11-20T23:33:24.766Z",
+  "approved_at": "2026-11-20T23:33:24.767Z",
+  "rejected_at": null,
+  "created_at": "2026-11-18T16:25:42.230Z",
+  "updated_at": "2026-11-20T23:33:24.767Z"
+ }
+},
+{
+ "model": "workflows.approvalworkflow",
+ "pk": 65,
+ "fields": {
+  "content_type": [
+   "reports",
+   "report"
+  ],
+  "object_id": 42,
+  "submitted_by": [
+   "ASE-2024-0010"
+  ],
+  "approver": [
+   "ASE-2024-0050"
+  ],
+  "unit_chief": null,
+  "workflow_status": "REJECTED",
+  "approver_comment": "Rapport à reprendre.",
+  "unit_chief_comment": "",
+  "submitted_at": "2026-11-20T23:33:24.768Z",
+  "approved_at": null,
+  "rejected_at": "2026-11-20T23:33:24.769Z",
+  "created_at": "2026-11-18T16:25:42.236Z",
+  "updated_at": "2026-11-20T23:33:24.769Z"
+ }
+},
+{
+ "model": "workflows.approvalworkflow",
+ "pk": 66,
+ "fields": {
+  "content_type": [
+   "mentoring",
+   "mentoringrecord"
+  ],
+  "object_id": 35,
+  "submitted_by": [
+   "ASE-2024-0020"
+  ],
+  "approver": null,
+  "unit_chief": [
+   "ASE-2024-0010"
+  ],
+  "workflow_status": "APPROVED",
+  "approver_comment": "",
+  "unit_chief_comment": "Mentorat clôturé.",
+  "submitted_at": "2026-11-20T23:33:24.771Z",
+  "approved_at": "2026-11-20T23:33:24.771Z",
+  "rejected_at": null,
+  "created_at": "2026-11-18T16:25:42.244Z",
+  "updated_at": "2026-11-20T23:33:24.771Z"
+ }
+},
+{
+ "model": "workflows.approvalworkflow",
+ "pk": 67,
+ "fields": {
+  "content_type": [
+   "mentoring",
+   "mentoringrecord"
+  ],
+  "object_id": 34,
+  "submitted_by": [
+   "ASE-2024-0021"
+  ],
+  "approver": null,
+  "unit_chief": [
+   "ASE-2024-0013"
+  ],
+  "workflow_status": "REJECTED",
+  "approver_comment": "",
+  "unit_chief_comment": "Fiche à compléter : objectifs non mesurables.",
+  "submitted_at": "2026-11-20T23:33:24.772Z",
+  "approved_at": null,
+  "rejected_at": "2026-11-20T23:33:24.773Z",
+  "created_at": "2026-11-18T16:25:42.251Z",
+  "updated_at": "2026-11-20T23:33:24.773Z"
+ }
+},
+{
+ "model": "workflows.approvalworkflow",
+ "pk": 68,
+ "fields": {
+  "content_type": [
+   "mentoring",
+   "mentoringrecord"
+  ],
+  "object_id": 33,
+  "submitted_by": [
+   "ASE-2024-0020"
+  ],
+  "approver": null,
+  "unit_chief": [
+   "ASE-2024-0011"
+  ],
+  "workflow_status": "APPROVED",
+  "approver_comment": "",
+  "unit_chief_comment": "Avis favorable du chef d'unité.",
+  "submitted_at": "2026-11-20T23:33:24.774Z",
+  "approved_at": "2026-11-20T23:33:24.775Z",
+  "rejected_at": null,
+  "created_at": "2026-11-18T16:25:42.256Z",
+  "updated_at": "2026-11-20T23:33:24.775Z"
+ }
+},
+{
+ "model": "workflows.approvalworkflow",
+ "pk": 69,
+ "fields": {
+  "content_type": [
+   "mentoring",
+   "mentoringrecord"
+  ],
+  "object_id": 32,
+  "submitted_by": [
+   "ASE-2024-0021"
+  ],
+  "approver": null,
+  "unit_chief": [
+   "ASE-2024-0011"
+  ],
+  "workflow_status": "SUBMITTED",
+  "approver_comment": "",
+  "unit_chief_comment": "",
+  "submitted_at": "2026-11-20T23:33:24.776Z",
+  "approved_at": null,
+  "rejected_at": null,
+  "created_at": "2026-11-18T16:25:42.262Z",
+  "updated_at": "2026-11-20T23:33:24.776Z"
+ }
+},
+{
+ "model": "workflows.approvalworkflow",
+ "pk": 70,
+ "fields": {
+  "content_type": [
+   "evaluations",
+   "examsession"
+  ],
+  "object_id": 40,
+  "submitted_by": [
+   "ASE-2024-0030"
+  ],
+  "approver": null,
+  "unit_chief": null,
+  "workflow_status": "SUBMITTED",
+  "approver_comment": "",
+  "unit_chief_comment": "",
+  "submitted_at": "2026-11-20T23:33:24.778Z",
+  "approved_at": null,
+  "rejected_at": null,
+  "created_at": "2026-11-18T16:25:42.267Z",
+  "updated_at": "2026-11-20T23:33:24.778Z"
+ }
+},
+{
+ "model": "workflows.approvalworkflow",
+ "pk": 71,
+ "fields": {
+  "content_type": [
+   "evaluations",
+   "examsession"
+  ],
+  "object_id": 41,
+  "submitted_by": [
+   "ASE-2024-0030"
+  ],
+  "approver": null,
+  "unit_chief": [
+   "ASE-2024-0010"
+  ],
+  "workflow_status": "APPROVED",
+  "approver_comment": "",
+  "unit_chief_comment": "",
+  "submitted_at": "2026-11-20T23:33:24.779Z",
+  "approved_at": "2026-11-20T23:33:24.780Z",
+  "rejected_at": null,
+  "created_at": "2026-11-18T16:25:42.270Z",
+  "updated_at": "2026-11-20T23:33:24.780Z"
+ }
+},
+{
+ "model": "workflows.approvalworkflow",
+ "pk": 72,
+ "fields": {
+  "content_type": [
+   "evaluations",
+   "examsession"
+  ],
+  "object_id": 42,
+  "submitted_by": [
+   "ASE-2024-0030"
+  ],
+  "approver": null,
+  "unit_chief": [
+   "ASE-2024-0010"
+  ],
+  "workflow_status": "REJECTED",
+  "approver_comment": "",
+  "unit_chief_comment": "Barème non respecté sur la question 3 du QCM : à recorriger.",
+  "submitted_at": "2026-11-20T23:33:24.781Z",
+  "approved_at": null,
+  "rejected_at": "2026-11-20T23:33:24.782Z",
+  "created_at": "2026-11-18T16:25:42.275Z",
+  "updated_at": "2026-11-20T23:33:24.782Z"
+ }
+},
+{
+ "model": "arcep.arcepbook",
+ "pk": 79,
+ "fields": {
+  "agent": [
+   "ASE-2024-0010"
+  ],
+  "opened_at": "2026-11-18",
+  "is_active": true
+ }
+},
+{
+ "model": "arcep.arcepbook",
+ "pk": 80,
+ "fields": {
+  "agent": [
+   "ASE-2024-0011"
+  ],
+  "opened_at": "2026-11-18",
+  "is_active": true
+ }
+},
+{
+ "model": "arcep.arcepbook",
+ "pk": 81,
+ "fields": {
+  "agent": [
+   "ASE-2024-0012"
+  ],
+  "opened_at": "2026-11-18",
+  "is_active": true
+ }
+},
+{
+ "model": "arcep.arcepbook",
+ "pk": 82,
+ "fields": {
+  "agent": [
+   "ASE-2024-0013"
+  ],
+  "opened_at": "2026-11-18",
+  "is_active": true
+ }
+},
+{
+ "model": "arcep.arcepbook",
+ "pk": 83,
+ "fields": {
+  "agent": [
+   "ASE-2024-0020"
+  ],
+  "opened_at": "2026-11-18",
+  "is_active": true
+ }
+},
+{
+ "model": "arcep.arcepbook",
+ "pk": 84,
+ "fields": {
+  "agent": [
+   "ASE-2024-0021"
+  ],
+  "opened_at": "2026-11-18",
+  "is_active": true
+ }
+},
+{
+ "model": "arcep.arcepbook",
+ "pk": 85,
+ "fields": {
+  "agent": [
+   "ASE-2024-0030"
+  ],
+  "opened_at": "2026-11-18",
+  "is_active": true
+ }
+},
+{
+ "model": "arcep.arcepbook",
+ "pk": 86,
+ "fields": {
+  "agent": [
+   "ASE-2024-0031"
+  ],
+  "opened_at": "2026-11-18",
+  "is_active": true
+ }
+},
+{
+ "model": "arcep.arcepbook",
+ "pk": 87,
+ "fields": {
+  "agent": [
+   "ASE-2024-0040"
+  ],
+  "opened_at": "2026-11-18",
+  "is_active": true
+ }
+},
+{
+ "model": "arcep.arcepbook",
+ "pk": 88,
+ "fields": {
+  "agent": [
+   "ASE-2024-0050"
+  ],
+  "opened_at": "2026-11-18",
+  "is_active": true
+ }
+},
+{
+ "model": "arcep.arcepbook",
+ "pk": 89,
+ "fields": {
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "opened_at": "2026-11-18",
+  "is_active": true
+ }
+},
+{
+ "model": "arcep.arcepbook",
+ "pk": 90,
+ "fields": {
+  "agent": [
+   "ASE-2024-0105"
+  ],
+  "opened_at": "2026-11-18",
+  "is_active": true
+ }
+},
+{
+ "model": "arcep.arcepbook",
+ "pk": 91,
+ "fields": {
+  "agent": [
+   "ASE-2024-0106"
+  ],
+  "opened_at": "2026-11-18",
+  "is_active": true
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 121,
+ "fields": {
+  "book": 89,
+  "entry_date": "2026-09-29",
+  "activity": "Maintenance préventive VOR/DME",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-18T16:25:42.033Z",
+  "updated_at": "2026-11-18T16:25:42.033Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 122,
+ "fields": {
+  "book": 89,
+  "entry_date": "2026-10-04",
+  "activity": "Test de la chaîne radar secondaire",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-18T16:25:42.035Z",
+  "updated_at": "2026-11-18T16:25:42.035Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 123,
+ "fields": {
+  "book": 89,
+  "entry_date": "2026-10-09",
+  "activity": "Contrôle des alimentations sans coupure",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-18T16:25:42.037Z",
+  "updated_at": "2026-11-18T16:25:42.037Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 124,
+ "fields": {
+  "book": 89,
+  "entry_date": "2026-11-13",
+  "activity": "Supervision du réseau AFTN",
+  "duration_hours": "3.0",
+  "notes": "En attente de visa du chef d'unité.",
+  "created_at": "2026-11-18T16:25:42.039Z",
+  "updated_at": "2026-11-18T16:25:42.039Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 125,
+ "fields": {
+  "book": 89,
+  "entry_date": "2026-11-16",
+  "activity": "Étalonnage des capteurs météo",
+  "duration_hours": "3.0",
+  "notes": "En attente de visa du chef d'unité.",
+  "created_at": "2026-11-18T16:25:42.040Z",
+  "updated_at": "2026-11-18T16:25:42.040Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 126,
+ "fields": {
+  "book": 90,
+  "entry_date": "2026-09-29",
+  "activity": "Maintenance préventive VOR/DME",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-18T16:25:42.045Z",
+  "updated_at": "2026-11-18T16:25:42.045Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 127,
+ "fields": {
+  "book": 90,
+  "entry_date": "2026-10-04",
+  "activity": "Test de la chaîne radar secondaire",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-18T16:25:42.047Z",
+  "updated_at": "2026-11-18T16:25:42.047Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 128,
+ "fields": {
+  "book": 90,
+  "entry_date": "2026-10-09",
+  "activity": "Contrôle des alimentations sans coupure",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-18T16:25:42.049Z",
+  "updated_at": "2026-11-18T16:25:42.049Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 129,
+ "fields": {
+  "book": 90,
+  "entry_date": "2026-11-13",
+  "activity": "Supervision du réseau AFTN",
+  "duration_hours": "3.0",
+  "notes": "En attente de visa du chef d'unité.",
+  "created_at": "2026-11-18T16:25:42.051Z",
+  "updated_at": "2026-11-18T16:25:42.051Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 130,
+ "fields": {
+  "book": 90,
+  "entry_date": "2026-11-16",
+  "activity": "Étalonnage des capteurs météo",
+  "duration_hours": "3.0",
+  "notes": "En attente de visa du chef d'unité.",
+  "created_at": "2026-11-18T16:25:42.052Z",
+  "updated_at": "2026-11-18T16:25:42.052Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 131,
+ "fields": {
+  "book": 79,
+  "entry_date": "2026-09-29",
+  "activity": "Maintenance préventive VOR/DME",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-18T16:25:42.057Z",
+  "updated_at": "2026-11-18T16:25:42.057Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 132,
+ "fields": {
+  "book": 79,
+  "entry_date": "2026-10-04",
+  "activity": "Test de la chaîne radar secondaire",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-18T16:25:42.058Z",
+  "updated_at": "2026-11-18T16:25:42.058Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 133,
+ "fields": {
+  "book": 79,
+  "entry_date": "2026-10-09",
+  "activity": "Contrôle des alimentations sans coupure",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-18T16:25:42.060Z",
+  "updated_at": "2026-11-18T16:25:42.060Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 134,
+ "fields": {
+  "book": 79,
+  "entry_date": "2026-11-13",
+  "activity": "Supervision du réseau AFTN",
+  "duration_hours": "3.0",
+  "notes": "En attente de visa du chef d'unité.",
+  "created_at": "2026-11-18T16:25:42.063Z",
+  "updated_at": "2026-11-18T16:25:42.064Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 135,
+ "fields": {
+  "book": 79,
+  "entry_date": "2026-11-16",
+  "activity": "Étalonnage des capteurs météo",
+  "duration_hours": "3.0",
+  "notes": "En attente de visa du chef d'unité.",
+  "created_at": "2026-11-18T16:25:42.066Z",
+  "updated_at": "2026-11-18T16:25:42.066Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 136,
+ "fields": {
+  "book": 91,
+  "entry_date": "2026-09-29",
+  "activity": "Maintenance préventive VOR/DME",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-18T16:25:42.071Z",
+  "updated_at": "2026-11-18T16:25:42.071Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 137,
+ "fields": {
+  "book": 91,
+  "entry_date": "2026-10-04",
+  "activity": "Test de la chaîne radar secondaire",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-18T16:25:42.072Z",
+  "updated_at": "2026-11-18T16:25:42.073Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 138,
+ "fields": {
+  "book": 91,
+  "entry_date": "2026-10-09",
+  "activity": "Contrôle des alimentations sans coupure",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-18T16:25:42.074Z",
+  "updated_at": "2026-11-18T16:25:42.074Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 139,
+ "fields": {
+  "book": 91,
+  "entry_date": "2026-11-13",
+  "activity": "Supervision du réseau AFTN",
+  "duration_hours": "3.0",
+  "notes": "En attente de visa du chef d'unité.",
+  "created_at": "2026-11-18T16:25:42.076Z",
+  "updated_at": "2026-11-18T16:25:42.076Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 140,
+ "fields": {
+  "book": 91,
+  "entry_date": "2026-11-16",
+  "activity": "Étalonnage des capteurs météo",
+  "duration_hours": "3.0",
+  "notes": "En attente de visa du chef d'unité.",
+  "created_at": "2026-11-18T16:25:42.078Z",
+  "updated_at": "2026-11-18T16:25:42.078Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 141,
+ "fields": {
+  "book": 89,
+  "entry_date": "2026-10-01",
+  "activity": "Maintenance préventive VOR/DME",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-20T23:33:24.712Z",
+  "updated_at": "2026-11-20T23:33:24.712Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 142,
+ "fields": {
+  "book": 89,
+  "entry_date": "2026-10-06",
+  "activity": "Test de la chaîne radar secondaire",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-20T23:33:24.713Z",
+  "updated_at": "2026-11-20T23:33:24.713Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 143,
+ "fields": {
+  "book": 89,
+  "entry_date": "2026-10-11",
+  "activity": "Contrôle des alimentations sans coupure",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-20T23:33:24.714Z",
+  "updated_at": "2026-11-20T23:33:24.714Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 144,
+ "fields": {
+  "book": 89,
+  "entry_date": "2026-11-15",
+  "activity": "Supervision du réseau AFTN",
+  "duration_hours": "3.0",
+  "notes": "En attente de visa du chef d'unité.",
+  "created_at": "2026-11-20T23:33:24.714Z",
+  "updated_at": "2026-11-20T23:33:24.714Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 145,
+ "fields": {
+  "book": 89,
+  "entry_date": "2026-11-18",
+  "activity": "Étalonnage des capteurs météo",
+  "duration_hours": "3.0",
+  "notes": "En attente de visa du chef d'unité.",
+  "created_at": "2026-11-20T23:33:24.715Z",
+  "updated_at": "2026-11-20T23:33:24.715Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 146,
+ "fields": {
+  "book": 90,
+  "entry_date": "2026-10-01",
+  "activity": "Maintenance préventive VOR/DME",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-20T23:33:24.717Z",
+  "updated_at": "2026-11-20T23:33:24.717Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 147,
+ "fields": {
+  "book": 90,
+  "entry_date": "2026-10-06",
+  "activity": "Test de la chaîne radar secondaire",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-20T23:33:24.718Z",
+  "updated_at": "2026-11-20T23:33:24.718Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 148,
+ "fields": {
+  "book": 90,
+  "entry_date": "2026-10-11",
+  "activity": "Contrôle des alimentations sans coupure",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-20T23:33:24.718Z",
+  "updated_at": "2026-11-20T23:33:24.718Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 149,
+ "fields": {
+  "book": 90,
+  "entry_date": "2026-11-15",
+  "activity": "Supervision du réseau AFTN",
+  "duration_hours": "3.0",
+  "notes": "En attente de visa du chef d'unité.",
+  "created_at": "2026-11-20T23:33:24.719Z",
+  "updated_at": "2026-11-20T23:33:24.719Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 150,
+ "fields": {
+  "book": 90,
+  "entry_date": "2026-11-18",
+  "activity": "Étalonnage des capteurs météo",
+  "duration_hours": "3.0",
+  "notes": "En attente de visa du chef d'unité.",
+  "created_at": "2026-11-20T23:33:24.719Z",
+  "updated_at": "2026-11-20T23:33:24.719Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 151,
+ "fields": {
+  "book": 79,
+  "entry_date": "2026-10-01",
+  "activity": "Maintenance préventive VOR/DME",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-20T23:33:24.720Z",
+  "updated_at": "2026-11-20T23:33:24.720Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 152,
+ "fields": {
+  "book": 79,
+  "entry_date": "2026-10-06",
+  "activity": "Test de la chaîne radar secondaire",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-20T23:33:24.721Z",
+  "updated_at": "2026-11-20T23:33:24.721Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 153,
+ "fields": {
+  "book": 79,
+  "entry_date": "2026-10-11",
+  "activity": "Contrôle des alimentations sans coupure",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-20T23:33:24.721Z",
+  "updated_at": "2026-11-20T23:33:24.721Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 154,
+ "fields": {
+  "book": 79,
+  "entry_date": "2026-11-15",
+  "activity": "Supervision du réseau AFTN",
+  "duration_hours": "3.0",
+  "notes": "En attente de visa du chef d'unité.",
+  "created_at": "2026-11-20T23:33:24.722Z",
+  "updated_at": "2026-11-20T23:33:24.722Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 155,
+ "fields": {
+  "book": 79,
+  "entry_date": "2026-11-18",
+  "activity": "Étalonnage des capteurs météo",
+  "duration_hours": "3.0",
+  "notes": "En attente de visa du chef d'unité.",
+  "created_at": "2026-11-20T23:33:24.722Z",
+  "updated_at": "2026-11-20T23:33:24.722Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 156,
+ "fields": {
+  "book": 91,
+  "entry_date": "2026-10-01",
+  "activity": "Maintenance préventive VOR/DME",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-20T23:33:24.724Z",
+  "updated_at": "2026-11-20T23:33:24.724Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 157,
+ "fields": {
+  "book": 91,
+  "entry_date": "2026-10-06",
+  "activity": "Test de la chaîne radar secondaire",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-20T23:33:24.724Z",
+  "updated_at": "2026-11-20T23:33:24.724Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 158,
+ "fields": {
+  "book": 91,
+  "entry_date": "2026-10-11",
+  "activity": "Contrôle des alimentations sans coupure",
+  "duration_hours": "4.5",
+  "notes": "Intervention conforme aux procédures.",
+  "created_at": "2026-11-20T23:33:24.725Z",
+  "updated_at": "2026-11-20T23:33:24.725Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 159,
+ "fields": {
+  "book": 91,
+  "entry_date": "2026-11-15",
+  "activity": "Supervision du réseau AFTN",
+  "duration_hours": "3.0",
+  "notes": "En attente de visa du chef d'unité.",
+  "created_at": "2026-11-20T23:33:24.726Z",
+  "updated_at": "2026-11-20T23:33:24.726Z"
+ }
+},
+{
+ "model": "arcep.arcepentry",
+ "pk": 160,
+ "fields": {
+  "book": 91,
+  "entry_date": "2026-11-18",
+  "activity": "Étalonnage des capteurs météo",
+  "duration_hours": "3.0",
+  "notes": "En attente de visa du chef d'unité.",
+  "created_at": "2026-11-20T23:33:24.727Z",
+  "updated_at": "2026-11-20T23:33:24.727Z"
+ }
+},
+{
+ "model": "arcep.arcepsignature",
+ "pk": 25,
+ "fields": {
+  "book": 89,
+  "unit_chief": [
+   "ASE-2024-0010"
+  ],
+  "period_start": "2026-09-19",
+  "period_end": "2026-10-19",
+  "comment": "Visa périodique du chef d'unité.",
+  "signed_at": "2026-11-18T16:25:42.042Z",
+  "updated_at": "2026-11-18T16:25:42.042Z"
+ }
+},
+{
+ "model": "arcep.arcepsignature",
+ "pk": 26,
+ "fields": {
+  "book": 90,
+  "unit_chief": [
+   "ASE-2024-0010"
+  ],
+  "period_start": "2026-09-19",
+  "period_end": "2026-10-19",
+  "comment": "Visa périodique du chef d'unité.",
+  "signed_at": "2026-11-18T16:25:42.054Z",
+  "updated_at": "2026-11-18T16:25:42.054Z"
+ }
+},
+{
+ "model": "arcep.arcepsignature",
+ "pk": 27,
+ "fields": {
+  "book": 79,
+  "unit_chief": [
+   "ASE-2024-0010"
+  ],
+  "period_start": "2026-09-19",
+  "period_end": "2026-10-19",
+  "comment": "Visa périodique du chef d'unité.",
+  "signed_at": "2026-11-18T16:25:42.068Z",
+  "updated_at": "2026-11-18T16:25:42.068Z"
+ }
+},
+{
+ "model": "arcep.arcepsignature",
+ "pk": 28,
+ "fields": {
+  "book": 91,
+  "unit_chief": [
+   "ASE-2024-0010"
+  ],
+  "period_start": "2026-09-19",
+  "period_end": "2026-10-19",
+  "comment": "Visa périodique du chef d'unité.",
+  "signed_at": "2026-11-18T16:25:42.081Z",
+  "updated_at": "2026-11-18T16:25:42.081Z"
+ }
+},
+{
+ "model": "arcep.arcepsignature",
+ "pk": 29,
+ "fields": {
+  "book": 89,
+  "unit_chief": [
+   "ASE-2024-0010"
+  ],
+  "period_start": "2026-09-21",
+  "period_end": "2026-10-21",
+  "comment": "Visa périodique du chef d'unité.",
+  "signed_at": "2026-11-20T23:33:24.716Z",
+  "updated_at": "2026-11-20T23:33:24.716Z"
+ }
+},
+{
+ "model": "arcep.arcepsignature",
+ "pk": 30,
+ "fields": {
+  "book": 90,
+  "unit_chief": [
+   "ASE-2024-0010"
+  ],
+  "period_start": "2026-09-21",
+  "period_end": "2026-10-21",
+  "comment": "Visa périodique du chef d'unité.",
+  "signed_at": "2026-11-20T23:33:24.720Z",
+  "updated_at": "2026-11-20T23:33:24.720Z"
+ }
+},
+{
+ "model": "arcep.arcepsignature",
+ "pk": 31,
+ "fields": {
+  "book": 79,
+  "unit_chief": [
+   "ASE-2024-0010"
+  ],
+  "period_start": "2026-09-21",
+  "period_end": "2026-10-21",
+  "comment": "Visa périodique du chef d'unité.",
+  "signed_at": "2026-11-20T23:33:24.723Z",
+  "updated_at": "2026-11-20T23:33:24.723Z"
+ }
+},
+{
+ "model": "arcep.arcepsignature",
+ "pk": 32,
+ "fields": {
+  "book": 91,
+  "unit_chief": [
+   "ASE-2024-0010"
+  ],
+  "period_start": "2026-09-21",
+  "period_end": "2026-10-21",
+  "comment": "Visa périodique du chef d'unité.",
+  "signed_at": "2026-11-20T23:33:24.727Z",
+  "updated_at": "2026-11-20T23:33:24.727Z"
+ }
+},
+{
+ "model": "reports.report",
+ "pk": 37,
+ "fields": {
+  "report_type": "PROBATION",
+  "agent": [
+   "ASE-2024-0110"
+  ],
+  "created_by": [
+   "ASE-2024-0010"
+  ],
+  "approver": null,
+  "unit_chief": null,
+  "title": "Rapport période d'essai — Oumar CAMARA",
+  "content": "Corps du rapport : constats, suivi et appréciation générale.",
+  "conclusion": "Conclusion et recommandations du rédacteur.",
+  "approver_opinion": "",
+  "unit_chief_opinion": "",
+  "report_status": "DRAFT",
+  "file": "",
+  "submitted_at": null,
+  "approved_at": null,
+  "created_at": "2026-11-18T16:25:42.193Z",
+  "updated_at": "2026-11-18T16:25:42.193Z"
+ }
+},
+{
+ "model": "reports.report",
+ "pk": 38,
+ "fields": {
+  "report_type": "PROBATION",
+  "agent": [
+   "ASE-2024-0111"
+  ],
+  "created_by": [
+   "ASE-2024-0010"
+  ],
+  "approver": null,
+  "unit_chief": null,
+  "title": "Rapport période d'essai — Sokhna LO",
+  "content": "Corps du rapport : constats, suivi et appréciation générale.",
+  "conclusion": "Conclusion et recommandations du rédacteur.",
+  "approver_opinion": "",
+  "unit_chief_opinion": "",
+  "report_status": "SUBMITTED",
+  "file": "",
+  "submitted_at": "2026-11-18T16:25:42.194Z",
+  "approved_at": null,
+  "created_at": "2026-11-18T16:25:42.196Z",
+  "updated_at": "2026-11-18T16:25:42.196Z"
+ }
+},
+{
+ "model": "reports.report",
+ "pk": 39,
+ "fields": {
+  "report_type": "MENTORING",
+  "agent": [
+   "ASE-2024-0102"
+  ],
+  "created_by": [
+   "ASE-2024-0010"
+  ],
+  "approver": null,
+  "unit_chief": null,
+  "title": "Rapport de mentorat — Lamine GUEYE",
+  "content": "Corps du rapport : constats, suivi et appréciation générale.",
+  "conclusion": "Conclusion et recommandations du rédacteur.",
+  "approver_opinion": "",
+  "unit_chief_opinion": "",
+  "report_status": "SUBMITTED",
+  "file": "",
+  "submitted_at": "2026-11-18T16:25:42.197Z",
+  "approved_at": null,
+  "created_at": "2026-11-18T16:25:42.199Z",
+  "updated_at": "2026-11-18T16:25:42.199Z"
+ }
+},
+{
+ "model": "reports.report",
+ "pk": 40,
+ "fields": {
+  "report_type": "MENTORING",
+  "agent": [
+   "ASE-2024-0104"
+  ],
+  "created_by": [
+   "ASE-2024-0010"
+  ],
+  "approver": [
+   "ASE-2024-0050"
+  ],
+  "unit_chief": null,
+  "title": "Rapport de mentorat — Babacar SOW",
+  "content": "Corps du rapport : constats, suivi et appréciation générale.",
+  "conclusion": "Conclusion et recommandations du rédacteur.",
+  "approver_opinion": "Avis favorable.",
+  "unit_chief_opinion": "",
+  "report_status": "APPROVED",
+  "file": "",
+  "submitted_at": "2026-11-18T16:25:42.200Z",
+  "approved_at": "2026-11-18T16:25:42.200Z",
+  "created_at": "2026-11-18T16:25:42.202Z",
+  "updated_at": "2026-11-18T16:25:42.202Z"
+ }
+},
+{
+ "model": "reports.report",
+ "pk": 41,
+ "fields": {
+  "report_type": "ASSESSMENT",
+  "agent": [
+   "ASE-2024-0105"
+  ],
+  "created_by": [
+   "ASE-2024-0010"
+  ],
+  "approver": [
+   "ASE-2024-0050"
+  ],
+  "unit_chief": null,
+  "title": "Bilan périodique — Rokhaya THIAM",
+  "content": "Corps du rapport : constats, suivi et appréciation générale.",
+  "conclusion": "Conclusion et recommandations du rédacteur.",
+  "approver_opinion": "Avis favorable.",
+  "unit_chief_opinion": "",
+  "report_status": "APPROVED",
+  "file": "",
+  "submitted_at": "2026-11-18T16:25:42.204Z",
+  "approved_at": "2026-11-18T16:25:42.204Z",
+  "created_at": "2026-11-18T16:25:42.206Z",
+  "updated_at": "2026-11-18T16:25:42.206Z"
+ }
+},
+{
+ "model": "reports.report",
+ "pk": 42,
+ "fields": {
+  "report_type": "ASSESSMENT",
+  "agent": [
+   "ASE-2024-0106"
+  ],
+  "created_by": [
+   "ASE-2024-0010"
+  ],
+  "approver": [
+   "ASE-2024-0050"
+  ],
+  "unit_chief": null,
+  "title": "Bilan périodique — Malick SY",
+  "content": "Corps du rapport : constats, suivi et appréciation générale.",
+  "conclusion": "Conclusion et recommandations du rédacteur.",
+  "approver_opinion": "Rapport à reprendre.",
+  "unit_chief_opinion": "",
+  "report_status": "REJECTED",
+  "file": "",
+  "submitted_at": "2026-11-18T16:25:42.207Z",
+  "approved_at": null,
+  "created_at": "2026-11-18T16:25:42.209Z",
+  "updated_at": "2026-11-18T16:25:42.209Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 1,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/evaluations/sessions/3/submit-for-approval/",
+  "status_code": 400,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": null,
+  "timestamp": "2026-11-12T11:40:14.451Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 2,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/evaluations/sessions/3/grade-answer/",
+  "status_code": 400,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": {
+   "answer_id": 5,
+   "is_correct": true,
+   "evaluator_score": 999,
+   "feedback": ""
+  },
+  "timestamp": "2026-11-12T11:40:14.492Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 3,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/evaluations/sessions/3/grade-answer/",
+  "status_code": 400,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": {
+   "answer_id": 5,
+   "is_correct": true,
+   "evaluator_score": "abc",
+   "feedback": ""
+  },
+  "timestamp": "2026-11-12T11:40:14.549Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 4,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/evaluations/sessions/3/grade-answer/",
+  "status_code": 200,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": {
+   "answer_id": 5,
+   "is_correct": true,
+   "evaluator_score": 10,
+   "feedback": "Correction automatisee."
+  },
+  "timestamp": "2026-11-12T11:40:14.623Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 5,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/evaluations/sessions/3/grade-answer/",
+  "status_code": 200,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": {
+   "answer_id": 6,
+   "is_correct": true,
+   "evaluator_score": 10,
+   "feedback": "Correction automatisee."
+  },
+  "timestamp": "2026-11-12T11:40:14.668Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 6,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/evaluations/sessions/3/grade-answer/",
+  "status_code": 200,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": {
+   "answer_id": 7,
+   "is_correct": true,
+   "evaluator_score": 10,
+   "feedback": "Correction automatisee."
+  },
+  "timestamp": "2026-11-12T11:40:14.724Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 7,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/evaluations/sessions/3/grade-answer/",
+  "status_code": 200,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": {
+   "answer_id": 8,
+   "is_correct": true,
+   "evaluator_score": 10,
+   "feedback": "Correction automatisee."
+  },
+  "timestamp": "2026-11-12T11:40:14.767Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 8,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/evaluations/sessions/3/submit-for-approval/",
+  "status_code": 200,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": null,
+  "timestamp": "2026-11-12T11:40:14.865Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 9,
+ "fields": {
+  "user": [
+   "ASE-2024-0010"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/evaluations/sessions/3/approve/",
+  "status_code": 200,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": null,
+  "timestamp": "2026-11-12T11:40:14.908Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 10,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/evaluations/exams/",
+  "status_code": 201,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": {
+   "title": "Examen temoin (vide)",
+   "passing_score": 70,
+   "training": null
+  },
+  "timestamp": "2026-11-12T11:40:15.418Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 11,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/evaluations/exams/4/publish/",
+  "status_code": 400,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": null,
+  "timestamp": "2026-11-12T11:40:15.461Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 12,
+ "fields": {
+  "user": [
+   "ASE-2024-0010"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/reports/19/submit/",
+  "status_code": 200,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": null,
+  "timestamp": "2026-11-12T12:11:24.124Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 13,
+ "fields": {
+  "user": [
+   "ASE-2024-0050"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/reports/19/approve/",
+  "status_code": 200,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": {
+   "opinion": "Avis favorable (verification E2E)."
+  },
+  "timestamp": "2026-11-12T12:11:24.209Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 14,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/evaluations/sessions/21/grade-answer/",
+  "status_code": 200,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": {
+   "answer_id": 65,
+   "is_correct": true,
+   "evaluator_score": 10
+  },
+  "timestamp": "2026-11-12T12:11:24.491Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 15,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/evaluations/sessions/21/grade-answer/",
+  "status_code": 200,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": {
+   "answer_id": 66,
+   "is_correct": true,
+   "evaluator_score": 10
+  },
+  "timestamp": "2026-11-12T12:11:24.587Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 16,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/evaluations/sessions/21/grade-answer/",
+  "status_code": 200,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": {
+   "answer_id": 67,
+   "is_correct": true,
+   "evaluator_score": 10
+  },
+  "timestamp": "2026-11-12T12:11:24.684Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 17,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/evaluations/sessions/21/grade-answer/",
+  "status_code": 200,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": {
+   "answer_id": 68,
+   "is_correct": true,
+   "evaluator_score": 10
+  },
+  "timestamp": "2026-11-12T12:11:24.759Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 18,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/evaluations/sessions/21/submit-for-approval/",
+  "status_code": 200,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "request_data": null,
+  "timestamp": "2026-11-12T12:11:24.941Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 19,
+ "fields": {
+  "user": [
+   "ASE-2024-0001"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/probation/",
+  "status_code": 400,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+  "request_data": {
+   "agent": 3,
+   "start_date": "2026-11-06",
+   "end_date": "2026-10-28",
+   "attempt_number": 1
+  },
+  "timestamp": "2026-11-23T22:30:25.002Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 20,
+ "fields": {
+  "user": [
+   "ASE-2024-0001"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/reports/",
+  "status_code": 400,
+  "ip_address": "127.0.0.1",
+  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+  "request_data": {
+   "title": "T12024",
+   "report_type": "ASSESSMENT",
+   "content": "",
+   "conclusion": "",
+   "agent": 1
+  },
+  "timestamp": "2026-11-23T22:49:50.410Z"
+ }
+},
+{
+ "model": "audit.auditlog",
+ "pk": 21,
+ "fields": {
+  "user": [
+   "ASE-2024-0020"
+  ],
+  "action": "POST",
+  "endpoint": "/api/v1/mentoring/",
+  "status_code": 400,
+  "ip_address": "127.0.0.1",
+  "user_agent": "curl/8.17.0",
+  "request_data": {
+   "agent": 4,
+   "start_date": "2026-11-26",
+   "end_date": null,
+   "objectives": "Verification du parcours de creation."
+  },
+  "timestamp": "2026-11-26T10:23:16.372Z"
+ }
+},
+{
+ "model": "audit.loginhistory",
+ "pk": 1,
+ "fields": {
+  "user": [
+   "ASE-2024-0001"
+  ],
+  "matricule_attempted": "ASE-2024-0001",
+  "result": "SUCCESS",
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "timestamp": "2026-11-12T11:40:11.678Z"
+ }
+},
+{
+ "model": "audit.loginhistory",
+ "pk": 2,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "matricule_attempted": "ASE-2024-0030",
+  "result": "SUCCESS",
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "timestamp": "2026-11-12T11:40:12.903Z"
+ }
+},
+{
+ "model": "audit.loginhistory",
+ "pk": 3,
+ "fields": {
+  "user": [
+   "ASE-2024-0010"
+  ],
+  "matricule_attempted": "ASE-2024-0010",
+  "result": "SUCCESS",
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "timestamp": "2026-11-12T11:40:13.505Z"
+ }
+},
+{
+ "model": "audit.loginhistory",
+ "pk": 4,
+ "fields": {
+  "user": [
+   "ASE-2024-0104"
+  ],
+  "matricule_attempted": "ASE-2024-0104",
+  "result": "SUCCESS",
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "timestamp": "2026-11-12T11:40:14.094Z"
+ }
+},
+{
+ "model": "audit.loginhistory",
+ "pk": 5,
+ "fields": {
+  "user": [
+   "ASE-2024-0001"
+  ],
+  "matricule_attempted": "ASE-2024-0001",
+  "result": "SUCCESS",
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "timestamp": "2026-11-12T12:11:18.006Z"
+ }
+},
+{
+ "model": "audit.loginhistory",
+ "pk": 6,
+ "fields": {
+  "user": [
+   "ASE-2024-0050"
+  ],
+  "matricule_attempted": "ASE-2024-0050",
+  "result": "SUCCESS",
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "timestamp": "2026-11-12T12:11:19.384Z"
+ }
+},
+{
+ "model": "audit.loginhistory",
+ "pk": 7,
+ "fields": {
+  "user": [
+   "ASE-2024-0010"
+  ],
+  "matricule_attempted": "ASE-2024-0010",
+  "result": "SUCCESS",
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "timestamp": "2026-11-12T12:11:20.792Z"
+ }
+},
+{
+ "model": "audit.loginhistory",
+ "pk": 8,
+ "fields": {
+  "user": [
+   "ASE-2024-0020"
+  ],
+  "matricule_attempted": "ASE-2024-0020",
+  "result": "SUCCESS",
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "timestamp": "2026-11-12T12:11:21.725Z"
+ }
+},
+{
+ "model": "audit.loginhistory",
+ "pk": 9,
+ "fields": {
+  "user": [
+   "ASE-2024-0030"
+  ],
+  "matricule_attempted": "ASE-2024-0030",
+  "result": "SUCCESS",
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "timestamp": "2026-11-12T12:11:22.906Z"
+ }
+},
+{
+ "model": "audit.loginhistory",
+ "pk": 10,
+ "fields": {
+  "user": [
+   "ASE-2024-0104"
+  ],
+  "matricule_attempted": "ASE-2024-0104",
+  "result": "SUCCESS",
+  "ip_address": "127.0.0.1",
+  "user_agent": "Python-urllib/3.14",
+  "timestamp": "2026-11-12T12:11:23.704Z"
+ }
+},
+{
+ "model": "audit.loginhistory",
+ "pk": 11,
+ "fields": {
+  "user": [
+   "ASE-2024-0001"
+  ],
+  "matricule_attempted": "ASE-2024-0001",
+  "result": "SUCCESS",
+  "ip_address": "127.0.0.1",
+  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36 Edg/157.0.0.0",
+  "timestamp": "2026-11-12T14:20:23.776Z"
+ }
+},
+{
+ "model": "audit.loginhistory",
+ "pk": 12,
+ "fields": {
+  "user": [
+   "ASE-2024-0001"
+  ],
+  "matricule_attempted": "ASE-2024-0001",
+  "result": "SUCCESS",
+  "ip_address": "127.0.0.1",
+  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+  "timestamp": "2026-11-18T17:13:40.329Z"
+ }
+},
+{
+ "model": "audit.loginhistory",
+ "pk": 13,
+ "fields": {
+  "user": [
+   "ASE-2024-0010"
+  ],
+  "matricule_attempted": "ASE-2024-0010",
+  "result": "SUCCESS",
+  "ip_address": "127.0.0.1",
+  "user_agent": "curl/8.17.0",
+  "timestamp": "2026-11-20T23:44:16.260Z"
+ }
+},
+{
+ "model": "audit.loginhistory",
+ "pk": 14,
+ "fields": {
+  "user": [
+   "ASE-2024-0104"
+  ],
+  "matricule_attempted": "ASE-2024-0104",
+  "result": "SUCCESS",
+  "ip_address": "127.0.0.1",
+  "user_agent": "curl/8.17.0",
+  "timestamp": "2026-11-26T10:14:15.807Z"
+ }
+},
+{
+ "model": "audit.loginhistory",
+ "pk": 15,
+ "fields": {
+  "user": [
+   "ASE-2024-0104"
+  ],
+  "matricule_attempted": "ASE-2024-0104",
+  "result": "SUCCESS",
+  "ip_address": "127.0.0.1",
+  "user_agent": "curl/8.17.0",
+  "timestamp": "2026-11-26T10:14:26.470Z"
+ }
+},
+{
+ "model": "audit.loginhistory",
+ "pk": 16,
+ "fields": {
+  "user": [
+   "ASE-2024-0020"
+  ],
+  "matricule_attempted": "ASE-2024-0020",
+  "result": "SUCCESS",
+  "ip_address": "127.0.0.1",
+  "user_agent": "curl/8.17.0",
+  "timestamp": "2026-11-26T10:23:15.812Z"
+ }
+}
+]
