@@ -1,0 +1,699 @@
+# AUDIT.md — Lot 0 : audit de l'existant
+
+**Projet** : application de suivi des agents de l'unité QIP (service MIRE-I), ASECNA Burkina Faso
+**Branche** : `restructuration` · **Commit de départ** : `0ab6dc6`
+**Date** : 30 novembre 2026
+**Référence** : dossier de développement, **version révisée** (back-end Django + DRF, front-end React en application monopage).
+**Aucun fichier du code n'a été modifié.**
+
+---
+
+## 0. Décisions déjà prises
+
+| Point | Décision | Effet sur le plan |
+|---|---|---|
+| **Architecture d'interface** | Back-end Django/DRF + front-end React. La spécification révisée l'impose ; l'architecture existante est donc **conforme**. | Aucun gabarit Django à écrire. Le travail porte sur les modèles, les règles, les vues API et l'adaptation des pages React. |
+| **Correction des copies** | Passage à la correction automatique. Migration de tout ce qui est convertible, **archivage du texte brut** des anciennes réponses, **rapport des questions non convertibles** à reprendre à la main. | Lots 3 et 4. |
+| **Applications hors spécification** | `apps.agents` **mise de côté** (code et données conservés, hors applications actives). `apps.workflows` **supprimée**. | Lot 1. |
+
+---
+
+## Synthèse
+
+Le code existant est de bonne facture : 11 applications Django structurées, ~151 tests, des règles métier réellement codées dans les modèles (seuil 70/100, alerte J-14, unicité du mentorat actif), une traçabilité des connexions fonctionnelle, un front-end React déjà organisé avec un module d'appel à l'API unique. **La pile technique est désormais conforme à la spécification.**
+
+Ce qui reste à traiter se répartit en trois catégories :
+
+| Catégorie | Contenu |
+|---|---|
+| **Alignements d'architecture** (§7.1) | JWT → **session Django + CSRF** (imposé, « n'utilise pas de jetons ») · React et API sur la **même origine** · dossier `frontend/` · une page React **par écran** |
+| **Écarts de modèle** (§7.2) | **Correction manuelle → automatique** (modèle `Proposition` absent) · **période d'essai en 2 lignes → 1 ligne** |
+| **Règles non appliquées** (§3) | 11 règles absentes, 10 partielles, 3 appliquées |
+
+**Deux défauts de conformité que je signale particulièrement** :
+
+1. **RG18 est annulée** par une contrainte d'unicité conditionnelle : un agent peut recomposer une évaluation après l'avoir soumise.
+2. **RG16 est contournable** : un seul champ `score`, renseigné avant validation du chef, donc la note est lisible trop tôt.
+
+---
+
+## 1. Organisation actuelle
+
+### 1.1 Arborescence
+
+```
+qualification/
+├── asecna_backend/          Django 5.2.19 + DRF 3.18.3 (API JSON)
+│   ├── apps/                11 applications
+│   ├── config/              settings (base/development/production), urls, wsgi
+│   ├── core/                permissions, validators, pagination, exceptions, mixins
+│   ├── tests/               test_api_contract.py
+│   ├── fixtures/            initial_data.json, transfert-sqlite.json
+│   ├── scripts/             create_demo_data.py
+│   ├── docker/              docker-compose.yml
+│   └── media/               fichiers déposés
+└── asecna_frontend/         React 18 + Vite + TypeScript + Tailwind CSS
+    ├── src/api/             client.ts (axios + JWT) · index.ts (209 l., tous les endpoints)
+    ├── src/store/           AuthContext.tsx · authContextValue.ts
+    ├── src/components/      Layout.tsx
+    └── src/pages/           11 pages
+```
+
+> La spécification demande un dossier nommé **`frontend/`**. L'existant s'appelle `asecna_frontend/` → renommage à prévoir (§7.1).
+
+### 1.2 Applications Django existantes (11) et cible (6)
+
+| Application existante | Modèles | Application cible |
+|---|---|---|
+| `apps.accounts` | `User`, `UserRole`, `AgentProfile` | `comptes` |
+| `apps.units` | `Unit` | `comptes` |
+| `apps.audit` | `AuditLog`, `LoginHistory` | `comptes` |
+| `apps.probation` | `ProbationPeriod` | `parcours` |
+| `apps.mentoring` | `MentoringRecord` | `parcours` |
+| `apps.training` | `Specialty`, `Training`, `Course`, `Internship`, `QualificationMaintenance` | éclatée entre `parcours` et `cours` |
+| `apps.evaluations` | `Question`, `Exam`, `ExamSession`, `Answer` | `evaluations` |
+| `apps.reports` | `Report` | `documents` |
+| `apps.arcep` | `ARCEPBook`, `ARCEPEntry`, `ARCEPSignature` | `carnet` |
+| `apps.agents` | `AgentSkill`, `AgentCertification`, `PerformanceIndicator` | **mise de côté** (§0) |
+| `apps.workflows` | `ApprovalWorkflow` | **supprimée** (§0) |
+
+### 1.3 Vues API et sérialiseurs
+
+Toutes les vues sont des **ViewSets DRF** renvoyant du JSON : ≈ 1 950 lignes sur 11 fichiers `views.py`, avec un `serializers.py` par application. **Cette couche correspond à la ligne de vie « control » des diagrammes de séquence** : elle est conservée et adaptée, pas réécrite.
+
+Points d'entrée (`config/urls.py`) : préfixe **`/api/v1/`** — bien situé sous `/api/`, conforme. Plus `admin/`, et la documentation OpenAPI (`/api/schema/`, `/api/docs/`, `/api/redoc/`) via `drf-spectacular`.
+
+Le découpage des règles est partiellement conforme : une partie est bien dans les modèles (`ProbationPeriod.clean()`, `MentoringRecord.approve()`, `ExamSession.approve()`), mais certaines décisions métier sont écrites directement dans les vues (transitions de statut des rapports dans `apps/reports/views.py`) alors que la spécification les place dans les méthodes de modèle (`Document.valider()`, `Document.rejeter()`).
+
+### 1.4 Côté React : pages, appels à l'API, gestion de la connexion
+
+**Routage** (`src/App.tsx`, React Router) — 11 routes applicatives + connexion + 404 :
+
+| Route | Page | UC couverts |
+|---|---|---|
+| `/login` | `auth/LoginPage.tsx` | UC1 |
+| `/dashboard` | `dashboard/DashboardPage.tsx` | tableau de bord (UC1) |
+| `/agents` · `/agents/:id` | `agents/AgentsPage.tsx` · `AgentDetailPage.tsx` | UC2, UC3 |
+| `/units` | `units/UnitsPage.tsx` | UC4 |
+| `/probation` | `probation/ProbationPage.tsx` | UC6, UC7 |
+| `/mentoring` | `mentoring/MentoringPage.tsx` | UC8, UC9 |
+| `/training` | `training/TrainingPage.tsx` | UC10, UC19, UC20 |
+| `/training/maintenances` | `training/QualificationMaintenancePage.tsx` | UC12 |
+| `/evaluations` | `evaluations/EvaluationsPage.tsx` | UC13, UC15, UC16, UC18 |
+| `/reports` | `reports/ReportsPage.tsx` | UC22 |
+| `/arcep` | `arcep/ARCEPPage.tsx` | UC23, UC24 |
+
+> ⚠️ La spécification demande **une page React par écran** (une par ligne de vie « boundary »). Aujourd'hui **11 pages couvrent 18 cas d'utilisation** : `EvaluationsPage` en porte quatre à elle seule, `TrainingPage` trois. **Ces pages doivent être éclatées** (§7.1).
+
+**Module d'appel à l'API** — l'existant respecte déjà le principe du module unique :
+
+- `src/api/client.ts` : instance axios, `API_BASE = ${VITE_API_BASE_URL}/api/v1`, intercepteurs de requête (injection `Authorization: Bearer`) et de réponse (rafraîchissement automatique du jeton sur 401, mutualisé pour éviter les rafraîchissements concurrents), et `apiErrorMessage()` qui sait lire le format d'erreur normalisé du back-end (`{ error: { code, message, details } }`).
+- `src/api/index.ts` (209 lignes) : toutes les fonctions d'appel regroupées par domaine (`authApi`, `unitsApi`, `probationApi`…).
+
+**C'est la bonne structure.** Seul le mécanisme d'authentification change : les intercepteurs JWT sont à remplacer par l'envoi du cookie de session et de l'en-tête `X-CSRFToken`.
+
+**Gestion de la connexion** (`src/store/AuthContext.tsx`) :
+
+- `login()` : `POST /auth/login/` → récupère `access` + `refresh`, les stocke dans **`localStorage`**, puis `GET /auth/me/` pour le profil complet (rôles, statut) également mis en `localStorage`.
+- `logout()` : `POST /auth/logout/` pour blacklister le jeton de rafraîchissement, puis purge locale.
+- `readStoredSession()` : restaure la session depuis `localStorage` au démarrage.
+- `refreshProfile()` : recharge `/auth/me/` après un changement de rôle.
+
+**À refaire entièrement** : avec une session Django, il n'y a plus de jeton à stocker. La session vit dans un cookie `HttpOnly` et l'état React se limite au profil renvoyé par `/auth/me/`.
+
+### 1.5 Configuration : conformité
+
+| Point | Existant | Spécification | Verdict |
+|---|---|---|---|
+| Back-end | Django 5.2.19 + DRF 3.18.3 | Django + DRF, API JSON | ✅ conforme |
+| Préfixe de l'API | `/api/v1/` | sous `/api/` | ✅ conforme |
+| Front-end | React 18 + Vite + TypeScript | React, application monopage | ✅ conforme |
+| Module d'appel à l'API | `src/api/client.ts` + `index.ts` | module unique | ✅ conforme (à adapter) |
+| Base de données | PostgreSQL via `psycopg[binary]` | PostgreSQL + psycopg | ✅ conforme |
+| Variables sensibles | `.env` lu par `python-decouple` | `.env` | ✅ conforme |
+| `LANGUAGE_CODE` | `fr-fr` | français | ✅ conforme |
+| Pagination | `core.pagination.StandardPagination`, `PAGE_SIZE = 20` | pagination (ENF5) | ✅ conforme |
+| **Authentification** | **JWT (SimpleJWT + blacklist), jetons en `localStorage`** | **session Django + CSRF, sans jetons** | ❌ **à remplacer** |
+| **Origine** | CORS (`CORS_ALLOW_ALL_ORIGINS` en dev), `VITE_API_BASE_URL` vers `http://127.0.0.1:8000` | React et API sur la **même origine** | ❌ à corriger |
+| **Dossier front-end** | `asecna_frontend/` | `frontend/` | ⚠️ à renommer |
+| **Pages React** | 11 pages pour 18 cas | **une page par écran** | ⚠️ à éclater |
+| `TIME_ZONE` | `Africa/Dakar` | **`Africa/Ouagadougou`** | ❌ à corriger |
+| Modèle utilisateur | `accounts.User` (unique) | `comptes.Utilisateur` (unique) | ⚠️ à renommer |
+| Service des fichiers React compilés | aucun (serveur Vite séparé) | Nginx sert le build, transmet `/api/` à Gunicorn | ❌ à mettre en place |
+| Bibliothèque PDF | **aucune** | ReportLab ou WeasyPrint | ❌ à ajouter |
+
+### 1.6 Résidus techniques à nettoyer
+
+- **`asecna_backend/config/`** contient un **second squelette de projet Django complet** et inutilisé : sous-dossiers `accounts/`, `career/`, `core/`, `parameters/`, `reports/`, un `config/config/settings.py`, un `manage.py` et des `migrations/` vides. Seuls `config/settings/`, `config/urls.py`, `config/wsgi.py` et `config/asgi.py` sont réellement utilisés.
+- **`apps/training/qualification_maintenance.py`** redéfinit intégralement la classe `QualificationMaintenance` déjà présente dans `apps/training/models.py`, avec le **même `db_table`** et les **mêmes noms d'index**. Le fichier n'est importé nulle part : c'est du code mort qui provoquerait une erreur de démarrage s'il venait à l'être.
+- `db.sqlite3` (647 Ko) et `.coverage` sont présents dans le dossier de travail alors que la base cible est PostgreSQL.
+
+---
+
+## 2. Modèle de données : correspondance classe par classe
+
+Légende : ✅ présent et conforme · ⚠️ présent à renommer/adapter · ❌ absent
+
+### Application `comptes`
+
+#### `Unite` → `units.Unit` ⚠️
+
+| Attribut spécifié | Champ existant | Action |
+|---|---|---|
+| `code` | `code` | conserver |
+| `libelle` | `name` | **renommer** |
+| `getUnite()` | — | **ajouter** |
+
+*Champs existants hors spécification* : `unit_type`, `location`, `country`, `description`, `is_active`, `created_at`, `updated_at`. `unit_type` contient des valeurs du contrôle aérien (TWR, APP, ACC, FIC…) sans rapport avec l'unité QIP → **votre décision** (§5).
+
+#### `Role` → ❌ **absent en tant que table**
+
+Les rôles sont une énumération `FunctionalRole` (TextChoices) + une table de liaison `UserRole`. La spécification demande une **table `Role`** et un **M2M** depuis `Utilisateur`.
+
+Les 7 valeurs existantes correspondent aux 7 rôles spécifiés : `AGENT`, `EVALUATOR`, `INSTRUCTOR`, `MENTOR`, `APPROVER`, `UNIT_CHIEF`, `ADMIN`.
+
+> **Remarque de conception** : la spécification (§3) présente « Approbateur » comme un rôle **abstrait** dont héritent chef d'unité et responsable. Or l'existant stocke `APPROVER` comme un 7ᵉ rôle concret, et la liste des 7 rôles concrets de la §3 comprend « Responsable » — pas « Approbateur ». **Question à trancher** : la table `Role` contient-elle `responsable` (et « approbateur » reste purement abstrait, implémenté comme « chef d'unité OU responsable »), ou conserve-t-on `APPROVER` en base ?
+
+`UserRole` porte en plus `assigned_by`, `assigned_at`, `revoked_at`, `is_active`, `notes` : utile pour la traçabilité (ENF3), conservable comme table intermédiaire du M2M (`through`).
+
+#### `Utilisateur` → `accounts.User` + `accounts.AgentProfile` ⚠️
+
+| Attribut spécifié | Champ existant | Action |
+|---|---|---|
+| `matricule` (unique) | `User.matricule` (unique) | conserver — ⚠️ validateur imposant `ASE-YYYY-NNNN` |
+| `nom` | `User.last_name` | **renommer** |
+| `prenom` | `User.first_name` | **renommer** |
+| `email` | `User.email` | conserver |
+| `dateRecrutement` | `AgentProfile.hire_date` | **remonter sur `Utilisateur`** |
+| `identifiant` | — | **ajouter** (voir Question 1) |
+| `motDePasse` | `User.password` (hérité) | conserver (haché par Django ✅) |
+| `actif` | `User.is_active` | **renommer** |
+| `unite` : FK `Unite` PROTECT | `AgentProfile.unit` FK PROTECT **`null=True`** | **remonter sur `Utilisateur`** et **rendre non nul** (RG13) |
+| `roles` : M2M `Role`, ≥ 1 | via `UserRole` | adapter en M2M + contrainte ≥ 1 |
+| `verifierIdentifiants()` | — | **ajouter** |
+| `getRoles()` | `get_active_roles()` | **renommer** |
+| `attribuerRoles()` | — | **ajouter** |
+| `getInformations()` | — | **ajouter** |
+| `listerParRole()` | — | **ajouter** |
+
+*Champs existants hors spécification* : `phone`, `photo`, `is_staff`, `date_joined`, et le modèle `AgentProfile` entier (`status`, `specialty`, `qualification_date`, `notes`).
+
+> **Question 1 — `identifiant` vs `matricule`** : la spécification distingue les deux attributs. L'existant utilise le matricule comme identifiant de connexion (`USERNAME_FIELD = 'matricule'`), et la page React envoie bien `{ matricule, password }`. Faut-il (a) ajouter un champ `identifiant` distinct, ou (b) considérer que le matricule **est** l'identifiant ? Votre réponse conditionne l'écran de connexion (DS01).
+
+> **Question 2 — format du matricule** : le validateur impose `ASE-YYYY-NNNN`. Est-ce le format réel des matricules de l'unité QIP ? Sinon il bloquera la saisie des vrais agents.
+
+> **Question 3 — `AgentProfile.status`** : RG14 impose que l'étape du parcours se **déduise des données** (essai, mentorat, qualification) et ne soit jamais portée par un rôle. L'existant stocke un champ `status` (NEW, PROBATION, MENTORED, TRAINEE, QUALIFIED, SUSPENDED, RETIRED). Je propose de le remplacer par une propriété calculée, exposée en lecture seule par le sérialiseur. Confirmez-vous ?
+
+#### `JournalConnexion` → `audit.LoginHistory` ⚠️
+
+| Attribut spécifié | Champ existant | Action |
+|---|---|---|
+| `dateHeure` | `timestamp` | **renommer** |
+| `utilisateur` : FK | `user` : FK | **renommer** |
+
+*Champs hors spécification* : `matricule_attempted`, `result` (SUCCESS/FAILURE), `ip_address`, `user_agent`. **Recommandation : les conserver** — ils servent ENF3 et l'écran UC5 (journal filtrable) sans contredire la conception.
+
+Le modèle `AuditLog` (trace de toute requête POST/PUT/PATCH/DELETE) est hors spécification → §5.
+
+---
+
+### Application `parcours`
+
+#### `PieceDossier` → ❌ **absent**
+
+Aucun modèle équivalent. `agents.AgentCertification` porte un `certificate_file` mais sert un autre objet (certifications officielles), il ne peut pas tenir lieu de pièce de dossier. **À créer intégralement** : `typePiece`, `fichier`, `dateDepot`, `agent` FK CASCADE.
+
+#### `PeriodeEssai` → `probation.ProbationPeriod` ⚠️ **(restructuration lourde)**
+
+| Attribut spécifié | Champ existant | Action |
+|---|---|---|
+| `dateDebut` | `start_date` | **renommer** |
+| `dateFin` | `end_date` | **renommer** |
+| `nombreRenouvellements` (0 ou 1) | `attempt_number` (1 ou 2) | **transformer** — voir ci-dessous |
+| `concluante` | déduit de `probation_status` | **ajouter** en booléen |
+| `contratRompu` | — | **ajouter** (RG7) |
+| `agent` : FK | `agent` : FK | conserver |
+| `renouveler()` | propriété `is_renewable` (lecture seule) | **ajouter la méthode** |
+| `getDonnees()` | — | **ajouter** |
+
+> ⚠️ **Écart de modélisation du renouvellement.** L'existant crée **deux lignes** (`attempt_number` = 1 puis 2) avec une contrainte `CheckConstraint` et des règles dans `clean()`. La spécification décrit **une seule ligne** dont `nombreRenouvellements` passe de 0 à 1 et dont `dateFin` est repoussée de 3 mois. Les deux traduisent la même règle métier mais sont incompatibles en base : **une migration de données est obligatoire** (R1, §6).
+
+*Champs hors spécification* : `actual_end_date`, `probation_status`, `score`, `unit_chief_comment`, `mentor_comment`, `evaluated_by`.
+
+#### `Mentorat` → `mentoring.MentoringRecord` ⚠️
+
+| Attribut spécifié | Champ existant | Action |
+|---|---|---|
+| `dateDebut` | `start_date` | **renommer** |
+| `dateFin` | `end_date` | **renommer** |
+| `objectifs` | `objectives` | **renommer** |
+| `note` | — | ❌ **ajouter** |
+| `appreciation` | `mentor_opinion` | **renommer** |
+| `reussi` | — | ❌ **ajouter** |
+| `mentore` : FK | `agent` : FK | **renommer** |
+| `mentor` : FK | `mentor` : FK | conserver |
+| `getDetails()` | — | **ajouter** |
+| `enregistrerEvaluation()` | — | **ajouter** |
+| `calculerResultat()` | — | **ajouter** (RG5, seuil 70/100) |
+
+**L'absence de `note` est bloquante pour RG5** : le mentorat n'est aujourd'hui évalué que par du texte libre, il n'existe aucune note chiffrée ni aucun calcul de réussite. L'écran UC9 (DS04) attend pourtant un formulaire « note et appréciation, résultat calculé ».
+
+*Champs hors spécification* : `unit_chief`, `mentor_observations`, `unit_chief_opinion`, `mentoring_status` (DRAFT→SUBMITTED→APPROVED/REJECTED/COMPLETED), `submitted_at`, `approved_at`.
+
+#### `Formation` → éclatée sur `training.Training` + `training.Internship` ⚠️ **(restructuration lourde)**
+
+La spécification décrit **un seul modèle `Formation` rattaché à un agent**. L'existant sépare :
+
+- `Training` : catalogue de formations, **sans lien avec un agent**
+- `Internship` : stage d'un agent (`agent`, `start_date`, `end_date`, `is_passed`)
+- `QualificationMaintenance` : contrôle de maintien
+- `Specialty` : spécialité (hors spécification)
+
+| Attribut spécifié | Équivalent existant | Action |
+|---|---|---|
+| `type` (`TypeFormation`) | `Training.training_type` / `Internship.internship_type` | **fusionner et réaligner les valeurs** |
+| `intitule` | `Training.title` | **renommer** |
+| `dateDebut` / `dateFin` | `Internship.start_date` / `end_date` | **rapatrier** |
+| `resultat` | `Internship.is_passed` | **renommer** |
+| `agent` : FK | `Internship.agent` | **rapatrier** |
+| `enregistrerResultat()` | — | **ajouter** |
+
+Valeurs d'énumération à réaligner :
+
+| `TypeFormation` spécifié | Valeurs existantes |
+|---|---|
+| `prequalification` | *(absent)* |
+| `stageQualifiant` | `QUALIFYING` |
+| `stageNonQualifiant` | `NON_QUALIFYING` |
+| `maintien` | *(porté par un modèle distinct)* |
+| — | `ELEARNING`, `WORKSHOP` (hors spécification) |
+
+#### `Qualification` → ❌ **absent**
+
+Aucun modèle. Les données sont éparpillées : `AgentProfile.qualification_date` (date d'obtention) et `QualificationMaintenance.due_date` (échéance). **À créer** : `dateObtention`, `dateEcheanceMaintien`, `formation` OneToOne, `calculerEcheanceMaintien()`, `listerParUnite()`.
+
+---
+
+### Application `evaluations`
+
+#### `Question` → `evaluations.Question` ⚠️
+
+| Attribut spécifié | Champ existant | Action |
+|---|---|---|
+| `enonce` | `text` | **renommer** |
+| `type` | `question_type` | **renommer** — les 3 valeurs correspondent ✅ |
+| `difficulte` (1 à 5) | `difficulty` + validateurs 1–5 | **renommer** ✅ règle déjà appliquée |
+| `version` | — | ❌ **ajouter** (RG11) |
+| `active` | `is_active` | **renommer** ✅ |
+| `ajouterProposition()` | — | **ajouter** |
+| `selectionner()` | — | **ajouter** (RG21) |
+
+Les trois valeurs de `question_type` (`GENERAL`, `TECHNICAL`, `UNIT_SPECIFIC`) correspondent exactement aux trois parties de RG4 : généralités ASECNA, connaissances techniques, unité d'affectation. ✅
+
+*Champs hors spécification* : `question_kind` (MCQ/TF/OPEN), `correct_answer`, `options` (JSON), `points`, `training`, `created_by`.
+
+#### `Proposition` → ❌ **absent**
+
+Les propositions sont stockées dans un **`JSONField options`** (liste de chaînes) + un champ texte `correct_answer`. La spécification exige une **table `Proposition`** (`texte`, `estCorrecte`, FK `question` CASCADE, au moins 2 par question).
+
+**Conséquence directe** : sans table `Proposition`, la correction automatique (`Copie.corrigerAutomatiquement()`) est impossible. **Migration de données nécessaire** pour éclater chaque tableau JSON en lignes (R2, §6).
+
+#### `Evaluation` → `evaluations.Exam` ⚠️
+
+| Attribut spécifié | Champ existant | Action |
+|---|---|---|
+| `type` (`TypeEvaluation`) | — | ❌ **ajouter** (essai, mentorat, qualification, maintien) |
+| `dateHeureDebut` | `start_datetime` | **renommer** |
+| `dateHeureFin` | `end_datetime` | **renommer** |
+| `nombreQuestions` | — | **ajouter** |
+| `concepteur` : FK | `created_by` | **renommer** |
+| `questions` : M2M ≥ 1 | `questions` : M2M | ajouter la contrainte ≥ 1 |
+| `ajouterQuestions()` | — | **ajouter** |
+| `getQuestions()` | — | **ajouter** |
+| `estOuverte()` | — | **ajouter** (RG23) |
+| `aDejaCompose()` | — | **ajouter** (RG18) |
+
+*Champs hors spécification* : `title`, `training`, `duration_minutes`, `passing_score`, `exam_status`.
+
+#### `Copie` → `evaluations.ExamSession` ⚠️ **(restructuration lourde)**
+
+| Attribut spécifié | Champ existant | Action |
+|---|---|---|
+| `dateSoumission` | `submitted_at` | **renommer** |
+| `noteProvisoire` | `score` (champ unique) | **dédoubler** |
+| `noteFinale` | `score` (champ unique) | **dédoubler** |
+| `statut` (`soumise`/`corrigee`/`validee`) | `session_status` (6 états) | **réduire à 3 états** |
+| `reussi` | `is_passed` | **renommer** |
+| `evaluation` / `agent` : FK | `exam` / `agent` : FK | **renommer** |
+| `correcteur` : FK nullable | `graded_by` | **renommer** |
+| unicité `(evaluation, agent)` | unicité **conditionnelle** à `IN_PROGRESS` | ❌ **rendre inconditionnelle** (RG18) |
+| `corrigerAutomatiquement()` | — | ❌ **ajouter** |
+| `getDetails()` | — | **ajouter** |
+| `valider()` | `approve()` | **renommer** |
+| `calculerResultat()` | `compute_score_from_items()` (partiel) | **adapter** (RG5) |
+
+> ⚠️ **Deux défauts de conformité notables :**
+>
+> 1. **RG18 n'est pas appliquée.** La contrainte d'unicité ne porte que sur les sessions `IN_PROGRESS` : un agent qui a déjà soumis une copie peut en ouvrir une seconde sur la même évaluation.
+> 2. **RG16 est contournable.** Un seul champ `score`, renseigné dès `submit_for_approval()`, donc **avant** validation du chef. L'agent peut lire une note qui n'est pas encore définitive. La spécification sépare `noteProvisoire` et `noteFinale` précisément pour l'empêcher — et le sérialiseur devra masquer `noteFinale` tant que le statut n'est pas `validee`.
+
+#### `Reponse` → `evaluations.Answer` ⚠️
+
+| Attribut spécifié | Champ existant | Action |
+|---|---|---|
+| `copie` : FK CASCADE | `session` : FK CASCADE | **renommer** ✅ |
+| `question` : FK | `question` : FK | conserver |
+| `propositions` : M2M `Proposition` | `response` (texte libre) | ❌ **remplacer** |
+
+*Champs hors spécification* (liés à la correction manuelle) : `evaluator_score`, `is_correct`, `feedback`, `corrected_by`, `corrected_at`.
+
+#### `AvisCorrection` → ❌ **absent**
+
+Aucun modèle. Le plus proche est `ExamSession.rejection_reason` (motif de rejet du chef) ou le modèle générique `workflows.ApprovalWorkflow` (supprimé, §0). **À créer** : `commentaire`, `date`, FK `copie`, FK `approbateur`.
+
+---
+
+### Application `cours`
+
+#### `Cours` → `training.Course` ⚠️
+
+| Attribut spécifié | Champ existant | Action |
+|---|---|---|
+| `titre` | `title` | **renommer** |
+| `theme` | — | ❌ **ajouter** (UC20 : liste par thème) |
+| `fichier` | `file` | **renommer** — ⚠️ aucun contrôle de taille (RG24) |
+| `datePublication` | `created_at` | **renommer** |
+| `instructeur` : FK | `instructor` : FK | **renommer** |
+
+*Champs hors spécification* : `training` (FK obligatoire vers le catalogue), `content`, `order`, `is_published`. La spécification place `Cours` dans une application autonome, **sans dépendance à `Formation`**.
+
+---
+
+### Application `documents`
+
+#### `Document` → `reports.Report` ⚠️
+
+| Attribut spécifié | Champ existant | Action |
+|---|---|---|
+| `type` (`TypeDocument`) | `report_type` | **renommer et réaligner** |
+| `dateGeneration` | `created_at` | **renommer** |
+| `fichier` | `file` | conserver |
+| `statut` (`StatutDocument`) | `report_status` | **renommer et réaligner** |
+| `motifRejet` | — | ❌ **ajouter** (test T24) |
+| `periodeEssai` / `mentorat` / `formation` : FK nullables | — | ❌ **ajouter** (seul `agent` existe) |
+| `approbateur` : FK nullable | `approver` | **renommer** |
+| `produireFichier()` | — | ❌ **ajouter** (aucune génération PDF) |
+| `getContenu()` | — | **ajouter** |
+| `valider()` / `rejeter()` | logique écrite dans les actions de vue | **déplacer dans le modèle** |
+
+Valeurs à réaligner :
+
+| `TypeDocument` spécifié | Existant |
+|---|---|
+| `rapportPeriodeEssai` | `PROBATION` ✅ |
+| `rapportMentorat` | `MENTORING` ✅ |
+| `bordereauEnvoi` | ❌ **absent** |
+| — | `ASSESSMENT` (bilan périodique — hors spécification) |
+
+| `StatutDocument` spécifié | Existant |
+|---|---|
+| `enAttente` | `DRAFT` + `SUBMITTED` (2 états au lieu d'1) |
+| `valide` | `APPROVED` ✅ |
+| `rejete` | `REJECTED` ✅ |
+
+**Aucune bibliothèque PDF n'est installée** (ni ReportLab, ni WeasyPrint, ni aucune autre) et aucun code ne génère de PDF. Le champ `file` n'est jamais alimenté automatiquement. Tout le lot 6 est à construire.
+
+---
+
+### Application `carnet`
+
+#### `CarnetARCEP` → `arcep.ARCEPBook` ⚠️
+
+| Attribut spécifié | Champ existant | Action |
+|---|---|---|
+| `dateOuverture` | `opened_at` | **renommer** |
+| `valide` | — | ❌ **ajouter** |
+| `dateValidation` | — | ❌ **ajouter** |
+| `agent` : OneToOne | `agent` : OneToOne | conserver ✅ |
+| `chefUnite` : FK nullable | — | ❌ **ajouter** |
+| `ajouterElement()` | — | **ajouter** (RG10) |
+| `getElements()` | — | **ajouter** |
+| `valider()` | — | **ajouter** |
+
+> ⚠️ **Modèle de validation différent.** L'existant valide le carnet par **signatures périodiques** (`ARCEPSignature` : `period_start`, `period_end`, `unit_chief`), une entrée étant « valide » si une signature couvre sa date. La spécification décrit **un indicateur unique sur le carnet** (`valide`, `dateValidation`, `chefUnite`) que tout nouvel élément remet à faux (RG10, figure D8).
+>
+> **RG10 n'est pas implémentable en l'état** : avec des signatures par période, ajouter une entrée dans une période déjà signée ne relance aucune validation. Le modèle `ARCEPSignature` doit être retiré ou conservé en complément → **votre décision** (§5).
+
+#### `ElementCarnet` → `arcep.ARCEPEntry` ⚠️
+
+| Attribut spécifié | Champ existant | Action |
+|---|---|---|
+| `date` | `entry_date` | **renommer** |
+| `nature` | — | ❌ **ajouter** |
+| `description` | `activity` | **renommer** |
+| `carnet` : FK CASCADE | `book` : FK CASCADE | **renommer** ✅ |
+
+*Champs hors spécification* : `duration_hours`, `notes`.
+
+---
+
+## 3. Règles de gestion RG1 à RG24
+
+| Réf. | État | Où, dans le code existant |
+|---|---|---|
+| **RG1** — essai de 3 mois | ⚠️ **partielle** | `apps/probation/models.py` → `clean()` **vérifie** une durée de 80 à 100 jours mais ne **calcule** jamais `dateFin`. La spécification impose `save()` : `dateFin = dateDebut + 3 mois`. |
+| **RG2** — renouvelable une fois | ⚠️ **partielle** | `apps/probation/models.py` → `CheckConstraint attempt_number ∈ [1,2]`, règles dans `clean()`, propriété `is_renewable`. Logique correcte mais **modélisation différente** (2 lignes) et **méthode `renouveler()` absente**. |
+| **RG3** — évaluation à J-14 | ⚠️ **partielle** | `apps/probation/models.py` → `evaluation_due_date`, `evaluation_is_due`, `days_until_evaluation`. Le calcul existe ✅ mais **aucun bloc du tableau de bord chef d'unité** ne l'affiche. |
+| **RG4** — évaluation d'essai en 3 parties | ❌ **absente** | Les 3 types de questions existent (`QuestionType`) mais **aucune génération** ne garantit la présence des trois. |
+| **RG5** — réussite à 70/100 | ⚠️ **partielle** | Seuil présent mais **dupliqué en 4 endroits** : `ProbationPeriod.PASSING_SCORE = 70`, `QualificationMaintenance.MAINTENANCE_SCORE = 70`, `Exam.passing_score` (défaut 70), `Training.passing_score` (défaut 70, **80 pour l'EAMAC**). La spécification exige **une constante unique**. De plus **le mentorat n'a pas de note** → règle inapplicable côté `Mentorat`. Le seuil de 80/100 contredit RG5 → **à arbitrer** (§5). |
+| **RG6** — rapport d'essai selon canevas | ❌ **absente** | Aucune génération PDF dans le projet. |
+| **RG7** — rupture de contrat pendant l'essai | ❌ **absente** | Pas de champ `contratRompu`. Le statut `ABANDONED` existe dans `ProbationStatus` mais n'est ni alimenté ni relié à la non-renouvelabilité. |
+| **RG8** — mentor affecté après essai concluant | ❌ **absente** | `apps/mentoring/models.py` → `clean()` ne vérifie **que** que le mentor diffère de l'agent. Aucun contrôle d'une période d'essai concluante. |
+| **RG9** — maintien tous les 2 ans | ⚠️ **partielle** | `QualificationMaintenance` existe avec `due_date`, mais la date est **saisie**, jamais calculée. Pas de type de formation `maintien` ni de type d'évaluation `maintien`. |
+| **RG10** — carnet unique, validé, relancé à chaque ajout | ⚠️ **partielle** | `ARCEPBook.agent` est bien un OneToOne ✅. Mais la validation passe par `ARCEPSignature` (périodes) : **la relance de validation après ajout n'existe pas**. |
+| **RG11** — question typée, difficulté 1–5, versions | ⚠️ **partielle** | `apps/evaluations/models.py` → `MinValueValidator(1)`, `MaxValueValidator(5)` ✅ et `question_type` ✅. **Le versionnement est totalement absent** (ni `version`, ni duplication à la modification). |
+| **RG12** — journalisation des connexions | ✅ **appliquée** | `apps/audit/signals.py` → récepteurs `user_logged_in` et `user_login_failed` alimentant `LoginHistory`. ⚠️ **À revérifier après le passage à la session** : ces signaux sont déclenchés par `django.contrib.auth.login()`, ce qui sera le cas avec l'authentification par session. |
+| **RG13** — un agent, une seule unité | ⚠️ **partielle** | `AgentProfile.unit` : FK `PROTECT` ✅ mais **`null=True, blank=True`** → un agent peut n'avoir aucune unité. Et le champ est sur le profil, pas sur l'utilisateur. |
+| **RG14** — étape ≠ rôle | ⚠️ **partielle** | La séparation conceptuelle est respectée (`AgentStatus` ≠ `FunctionalRole`) ✅, mais l'étape est **stockée** dans `AgentProfile.status` au lieu d'être **déduite** des données. |
+| **RG15** — un agent n'accède qu'à ses données | ⚠️ **largement appliquée** | Filtrage par `request.user` dans `get_queryset()` de `accounts`, `agents`, `arcep`, `evaluations`, `mentoring`, `probation`, `reports`, `training`. **Exception : `apps/workflows/views.py` renvoie tous les objets sans filtrage** (application supprimée au lot 1, §0). |
+| **RG16** — correction définitive après validation | ⚠️ **partielle** | Le flux `SUBMITTED → PENDING_APPROVAL → GRADED` existe, mais **un seul champ `score`**, renseigné dès `submit_for_approval()` : la note est exposée par l'API avant validation. |
+| **RG17** — téléchargement réservé aux documents validés | ❌ **absente** | Aucune vue API de téléchargement. Le champ `file` est servi directement via `MEDIA_URL`, **sans aucun contrôle d'accès ni de statut** — ce qui contredit aussi « fichiers déposés servis uniquement après contrôle d'accès » (§7 du dossier). |
+| **RG18** — une évaluation composée une seule fois | ❌ **absente** | `apps/evaluations/models.py` → `UniqueConstraint(fields=['exam','agent'], condition=Q(session_status='IN_PROGRESS'))`. **La condition annule la règle** : après soumission, une seconde session est possible. |
+| **RG19** — un seul mentor à la fois | ✅ **appliquée** | `apps/mentoring/models.py` → `UniqueConstraint(fields=['agent'], condition=Q(mentoring_status__in=['DRAFT','SUBMITTED']), name='unique_active_mentoring_per_agent')`. |
+| **RG20** — maintien à 2 ans, alerte à 3 mois | ❌ **absente** | `due_date` est saisie à la main. **Aucun calcul `+2 ans`**, **aucune alerte à 3 mois**, pas de `calculerEcheanceMaintien()`. |
+| **RG21** — pas de doublon de question | ❌ **absente** | Pas de `Question.selectionner()`, pas de tirage sans remise, pas d'erreur sur banque insuffisante. |
+| **RG22** — cumul de rôles | ✅ **appliquée** | `apps/accounts/models.py` → `UserRole` autorise plusieurs rôles actifs ; `has_role()` et `get_active_roles()`. |
+| **RG23** — évaluation ouverte entre début et fin, soumission auto | ❌ **absente** | `Exam.start_datetime` / `end_datetime` / `duration_minutes` existent, mais **aucun contrôle** (`estOuverte()` absent), **aucune sauvegarde périodique**, **aucune soumission automatique**. |
+| **RG24** — fichier ≤ 5 Mo | ❌ **absente** | **Aucun validateur de taille dans tout le projet.** `core/validators.py` ne contient que `validate_matricule`, `validate_score`, `validate_phone`. |
+
+**Bilan** : 3 règles appliquées (RG12, RG19, RG22) · 10 partiellement appliquées · 11 absentes.
+
+---
+
+## 4. Cas d'utilisation UC1 à UC26 : écrans existants
+
+Les pages React constituent désormais la ligne de vie « boundary » attendue : elles sont **adaptées**, pas réécrites. La colonne « page existante » donne le fichier concerné.
+
+| UC | Intitulé | Page existante | Observations |
+|---|---|---|---|
+| UC1 | S'authentifier | ⚠️ `auth/LoginPage.tsx` + `dashboard/DashboardPage.tsx` | Connexion **JWT** → à basculer en session + CSRF. **Refus d'un compte désactivé à vérifier** (réponse P2). |
+| UC2 | Gérer comptes et dossiers | ⚠️ `agents/AgentsPage.tsx`, `AgentDetailPage.tsx` | Liste et détail présents. Désactivation à vérifier. |
+| UC3 | Attribuer les rôles | ⚠️ intégré à `AgentDetailPage.tsx` | API `apps/accounts/views.py:251`. Pas de cases à cocher dédiées (DS19). |
+| UC4 | Gérer les unités | ⚠️ `units/UnitsPage.tsx` | `apps/units/views.py` ne fait que 24 lignes (lecture seule probable) : formulaire de création/modification à vérifier. |
+| UC5 | Consulter le journal | ❌ **page absente** | L'API existe (`apps/audit/views.py`, `/audit/logins/`), **aucune page React** ne l'affiche. |
+| UC6 | Gérer la période d'essai | ⚠️ `probation/ProbationPage.tsx` | À aligner sur DS02. |
+| UC7 | Renouveler la période d'essai | ⚠️ même page | Bouton conditionnel (relation « extend ») à vérifier. |
+| UC8 | Affecter un mentor | ⚠️ `mentoring/MentoringPage.tsx` | **Sans contrôle RG8.** À séparer de UC9. |
+| UC9 | Évaluer le mentorat | ⚠️ même page | **Pas de champ note** (RG5). À séparer de UC8. |
+| UC10 | Enregistrer formations et stages | ⚠️ `training/TrainingPage.tsx` | Modèle éclaté (§2). À séparer de UC19/UC20. |
+| UC11 | Enregistrer le résultat EAMAC | ❌ **page absente** | Pas de modèle `Qualification`. |
+| UC12 | Suivre les échéances de maintien | ⚠️ `training/QualificationMaintenancePage.tsx` | **Sans alerte à 3 mois** (RG20). |
+| UC13 | Gérer la banque de questions | ⚠️ `evaluations/EvaluationsPage.tsx` | **Sans versionnement** (RG11), **sans `Proposition`**. |
+| UC14 | Générer une évaluation | ❌ **page absente** | Aucun tirage automatique de questions. |
+| UC15 | Composer une évaluation | ⚠️ même page | **Sans compte à rebours, sans sauvegarde automatique, sans soumission automatique** (RG23). |
+| UC16 | Valider la correction | ⚠️ même page | Correction **manuelle** réponse par réponse. |
+| UC17 | Donner un avis | ❌ **page absente** | Modèle `AvisCorrection` absent. |
+| UC18 | Consulter ses notes | ⚠️ même page | Filtrage par agent ✅, mais note exposée trop tôt (RG16). |
+| UC19 | Déposer un cours | ⚠️ `training/TrainingPage.tsx` | **Sans limite de 5 Mo** (RG24). |
+| UC20 | Consulter les cours | ⚠️ même page | **Pas de regroupement par thème** (champ `theme` absent). |
+| UC21 | Générer un document | ❌ **page absente** | **Aucune génération PDF.** |
+| UC22 | Valider un document | ⚠️ `reports/ReportsPage.tsx` | Actions `approve`/`reject` ✅ mais **motif de rejet non stocké** (T24). |
+| UC23 | Renseigner le carnet ARCEP | ⚠️ `arcep/ARCEPPage.tsx` | **Champ `nature` absent.** |
+| UC24 | Valider le carnet ARCEP | ⚠️ même page | Par **signatures périodiques**, pas conforme à D8. |
+| UC25 | Télécharger un document validé | ❌ **absent** | **Aucun contrôle RG17.** |
+| UC26 | Déposer les pièces du dossier | ❌ **page absente** | Modèle `PieceDossier` absent. |
+
+**Bilan** : 18 cas partiellement couverts (à adapter et, pour plusieurs, à éclater en pages distinctes) · 8 cas sans page (UC5, UC11, UC14, UC17, UC21, UC25, UC26 — et la génération documentaire dans son ensemble).
+
+---
+
+## 5. Fonctions existantes absentes de la spécification
+
+Conformément au mode d'emploi, **je ne supprime rien sans votre accord.** Les lignes 1 et 2 sont déjà tranchées (§0).
+
+| # | Élément | Où | Statut / recommandation |
+|---|---|---|---|
+| 1 | **`apps.agents`** : `AgentSkill`, `AgentCertification`, `PerformanceIndicator` | app entière, 3 modèles + 126 lignes de vues | ✔️ **Décidé** : mise de côté, code et données conservés. |
+| 2 | **`apps.workflows`** : `ApprovalWorkflow` générique | app entière | ✔️ **Décidé** : supprimée. |
+| 3 | **`audit.AuditLog`** + `AuditMiddleware` | trace chaque POST/PUT/PATCH/DELETE | **Conserver** : sert ENF3 sans contredire la conception. |
+| 4 | **`training.Specialty`** | modèle + FK sur `AgentProfile` et `Training` | **Votre décision** : utile si l'unité QIP distingue des spécialités, inutile sinon. |
+| 5 | **`arcep.ARCEPSignature`** | validation du carnet par périodes | **Remplacer** par `valide` / `dateValidation` / `chefUnite` (RG10, D8). Les signatures existantes seront converties (R5). |
+| 6 | **`accounts.AgentProfile.status`** | 7 statuts de parcours stockés | **Remplacer** par une propriété calculée (RG14) — Question 3. |
+| 7 | **`Question.question_kind`** (MCQ/TF/OPEN) et `points` | questions ouvertes et barème | **Supprimer `OPEN`** : incompatible avec la correction automatique. `points` : votre décision (la spécification suppose un barème uniforme). |
+| 8 | **Seuil 80/100 pour la qualification EAMAC** | `Training.passing_score` | **Contredit RG5** (70/100 partout). À arbitrer : RG5 s'applique-t-elle aussi à l'EAMAC ? |
+| 9 | **Documentation OpenAPI** (`drf-spectacular` : `/api/schema/`, `/api/docs/`, `/api/redoc/`) | `config/urls.py` | **Conserver** — recommandé : l'API est maintenant la couche « control » officielle, sa documentation est un atout pour le chapitre 3. Hors spécification, donc votre décision. |
+| 10 | **`django-cors-headers`** | middleware + réglages | **Devient inutile** une fois React et l'API sur la même origine. À retirer au lot 1 (après votre accord). |
+| 11 | **Squelette Django mort dans `config/`** | `config/accounts\|career\|core\|parameters\|reports`, `config/config/` | **Supprimer** : jamais chargé, source de confusion. |
+| 12 | **`apps/training/qualification_maintenance.py`** | doublon du modèle `QualificationMaintenance` | **Supprimer** : code mort, `db_table` et noms d'index en collision. |
+| 13 | **`User.phone`, `User.photo`** | modèle utilisateur | **Conserver** : sans effet sur les règles. |
+| 14 | **Docker / docker-compose** | `docker/`, `docker-compose.yml` | **Conserver** : utile, sans incidence sur la conception. |
+| 15 | **Tailwind CSS** | `tailwind.config.js`, `postcss.config.js` | **Conserver** : la version révisée du dossier n'impose plus de bibliothèque de mise en page, seulement « React, en français ». |
+
+---
+
+## 6. Risques pour les données déjà saisies
+
+La base de développement contient des données (`db.sqlite3` de 647 Ko, fixtures `initial_data.json` et `transfert-sqlite.json`). Chaque point ci-dessous **exige une migration de données** écrite à la main, pas un simple `makemigrations`.
+
+| Risque | Gravité | Données concernées | Parade |
+|---|---|---|---|
+| **R1 — Fusion des périodes d'essai** | 🔴 **élevée** | `probation_period` : chaque paire (`attempt_number` 1 et 2) doit devenir **une seule ligne** avec `nombreRenouvellements = 1` et la `dateFin` de la 2ᵉ tentative. Les commentaires et notes de la 1ʳᵉ tentative **seront perdus** si rien n'est prévu. | Migration de données avec archivage préalable en JSON. Décider du sort des champs non repris. |
+| **R2 — Éclatement du JSON en `Proposition`** | 🔴 **élevée** | `evaluations_question.options` (JSON) + `correct_answer` (texte) → N lignes `Proposition`. Les questions dont `correct_answer` ne correspond à aucune entrée de `options`, et les questions `OPEN` (sans options), **ne sont pas convertibles automatiquement**. | ✔️ **Décidé** : conversion de tout le convertible + **rapport des questions non convertibles** à reprendre à la main. |
+| **R3 — Réponses en texte libre** | 🔴 **élevée** | `evaluations_answer.response` (texte) → M2M `propositions`. Les réponses libres déjà saisies **ne peuvent pas être rattachées** à des propositions. | ✔️ **Décidé** : conserver `response` en champ d'archive. |
+| **R4 — Fusion `Training` + `Internship`** | 🟠 **moyenne** | Un `Internship` sans `training` perd son intitulé ; un `Training` sans `Internship` n'a aucun agent et deviendrait une `Formation` orpheline. | Migration avec règle de rattachement explicite + liste des orphelins. |
+| **R5 — Signatures ARCEP** | 🟠 **moyenne** | `arcep_signature` (N lignes par carnet) → 3 champs sur `CarnetARCEP`. **Seule la dernière signature survit** ; l'historique est perdu. | Archiver la table avant migration. |
+| **R6 — `unite` rendue obligatoire** | 🟠 **moyenne** | Les `AgentProfile` dont `unit` est `NULL` **bloqueront la migration** (RG13). | Recenser les agents sans unité et leur en affecter une avant migration. |
+| **R7 — Statut de parcours supprimé** | 🟠 **moyenne** | `AgentProfile.status` saisi à la main peut **diverger** de l'étape déduite des données. | Produire un rapport de divergence avant suppression du champ. |
+| **R8 — Note unique dédoublée** | 🟡 **faible** | `ExamSession.score` → `noteProvisoire` + `noteFinale`. | Recopier dans les deux champs pour les copies déjà validées ; dans `noteProvisoire` seul sinon. |
+| **R9 — Mentorats sans note** | 🟡 **faible** | `Mentorat.note` et `reussi` sont nouveaux : **aucun mentorat existant n'en aura**. | Laisser à `NULL` et prévoir une ressaisie, ou accepter l'historique incomplet. |
+| **R10 — Unicité RG18 rétroactive** | 🟡 **faible** | Rendre `(evaluation, agent)` unique **échouera** si des doublons existent déjà en base. | Détecter et arbitrer les doublons avant la migration. |
+| **R11 — Format de matricule** | 🟡 **faible** | Si les vrais matricules QIP ne suivent pas `ASE-YYYY-NNNN`, toute sauvegarde d'utilisateur échouera. | Voir Question 2 (§2). |
+| **R12 — Bascule JWT → session** | 🟡 **faible** | Tous les utilisateurs connectés sont **déconnectés** ; les jetons en `localStorage` deviennent inertes. La table `token_blacklist` de SimpleJWT devient inutile. | Purger `localStorage` au premier chargement de la nouvelle version ; décider si les tables de jetons sont supprimées ou laissées en place. |
+
+**Recommandation préalable au lot 1** : `pg_dump` de la base PostgreSQL **et** copie de `db.sqlite3`, avant toute migration. R1, R2 et R3 sont irréversibles.
+
+---
+
+## 7. Ce qui reste à aligner
+
+### 7.1 Alignements d'architecture (imposés par la spécification révisée)
+
+| # | Point | Existant | Cible |
+|---|---|---|---|
+| **A1** | **Authentification** | JWT SimpleJWT, jetons `access`/`refresh` en `localStorage`, intercepteur axios `Authorization: Bearer`, rafraîchissement automatique sur 401, blacklist à la déconnexion | **Session Django + jeton CSRF.** `DEFAULT_AUTHENTICATION_CLASSES` → `SessionAuthentication` ; `/auth/login/` appelle `django.contrib.auth.login()` ; `src/api/client.ts` envoie `withCredentials: true` et l'en-tête `X-CSRFToken`. Les intercepteurs de rafraîchissement disparaissent. |
+| **A2** | **Même origine** | `CORS_ALLOW_ALL_ORIGINS = True` en développement ; `VITE_API_BASE_URL` vers `http://127.0.0.1:8000` (port distinct de Vite) | React et API **sur la même origine** : proxy `/api/` dans `vite.config.ts` en développement ; en exploitation, Nginx sert le build et transmet `/api/` à Gunicorn. `django-cors-headers` devient inutile. **C'est aussi un prérequis technique de A1** : le cookie de session et le jeton CSRF ne traversent pas proprement deux origines. |
+| **A3** | **Dossier du front-end** | `asecna_frontend/` | `frontend/` |
+| **A4** | **Une page par écran** | 11 pages pour 18 cas (`EvaluationsPage` en porte 4, `TrainingPage` 3) | Une page React par ligne de vie « boundary », plus les 8 pages absentes (§4) |
+| **A5** | **Déploiement** | serveur Vite + `runserver`, deux origines | Nginx (fichiers React compilés + proxy `/api/`) devant Gunicorn ; le diagramme de déploiement D2 est à refaire sur ce modèle |
+
+### 7.2 Écarts de modèle (décidés, à exécuter)
+
+**Correction automatique vs correction manuelle.** La spécification décrit `Copie.corrigerAutomatiquement()` produisant une `noteProvisoire` que l'évaluateur vérifie et ajuste avant validation (D6, D34). Cela suppose des `Proposition` avec un indicateur `estCorrecte`. L'existant fait corriger **chaque réponse à la main** (`Answer.apply_correction`), avec des réponses en texte libre. → Créer `Proposition`, remplacer `Answer.response` par un M2M, écrire `corrigerAutomatiquement()`. Les questions de type `OPEN` deviennent incompatibles. Traitement des données : R2 et R3, déjà tranchés.
+
+**Période d'essai : 2 lignes vs 1 ligne.** Même règle métier, modélisation incompatible, migration de données obligatoire (R1).
+
+---
+
+## 8. Plan de restructuration proposé (lots 1 à 7)
+
+### Lot préparatoire (avant le lot 1)
+
+1. `pg_dump` + copie de `db.sqlite3` et des fixtures.
+2. Vos réponses aux **Questions 1 à 3** (§2) et aux **arbitrages restants** du §5 (lignes 4, 7, 8, 9, 10).
+3. Fourniture du dossier `diagrammes/` : **il est absent du projet** et le prompt principal en fait une partie de la spécification. Les 37 diagrammes figurent dans le dossier PDF, mais j'aurai besoin des images pour coder les écrans.
+4. Choix de la bibliothèque PDF (ReportLab ou WeasyPrint).
+
+### Lot 1 — Socle et comptes (UC1 à UC5)
+
+**Back-end**
+- Réorganiser 11 applications en 6 : `comptes`, `parcours`, `evaluations`, `cours`, `documents`, `carnet` ; mettre `apps.agents` de côté, supprimer `apps.workflows`.
+- Renommer `accounts.User` → `comptes.Utilisateur` ; remonter `unite` et `dateRecrutement` sur l'utilisateur ; rendre `unite` non nulle (R6).
+- Créer la table `Role` et le M2M ; conserver `UserRole` comme table intermédiaire.
+- Renommer `LoginHistory` → `JournalConnexion` ; vérifier que RG12 fonctionne toujours après la bascule en session.
+- **Remplacer JWT par la session Django + CSRF** (A1) ; API de connexion/déconnexion avec refus d'un compte désactivé.
+- Renommer la permission DRF en `role_requis` et l'appliquer à **chaque** vue API (ENF2).
+- Corriger `TIME_ZONE` → `Africa/Ouagadougou`.
+- Supprimer le squelette mort de `config/` et `qualification_maintenance.py` ; retirer `django-cors-headers` (après accord).
+- Commande de données de démonstration (une unité, un utilisateur par rôle, un utilisateur avec deux rôles).
+
+**Front-end**
+- Renommer `asecna_frontend/` → `frontend/` (A3) ; configurer le proxy `/api/` et servir sur la même origine (A2).
+- Réécrire `src/api/client.ts` : `withCredentials`, `X-CSRFToken`, suppression des intercepteurs JWT.
+- Réécrire `src/store/AuthContext.tsx` : plus de jetons, session restaurée via `/auth/me/`.
+- Page de connexion, tableau de bord par rôle, écrans UC2 à UC5 (dont **UC5, absent**).
+
+**Tests** : RG12, RG13, RG15, RG22, ENF2 — au niveau de l'API.
+
+### Lot 2 — Parcours de l'agent (UC6 à UC11, UC26)
+
+- `PeriodeEssai` : migration 2 lignes → 1 ligne (R1), `renouveler()`, `contratRompu`, calcul de `dateFin` (RG1, RG2, RG7).
+- `Mentorat` : ajouter `note`, `reussi`, `calculerResultat()` ; contrôle RG8 à l'affectation ; RG19 déjà en place.
+- `Formation` : fusionner `Training` + `Internship` (R4), réaligner `TypeFormation`.
+- Créer `Qualification` avec `calculerEcheanceMaintien()` (RG20) et `listerParUnite()` ; alerte à 3 mois.
+- Créer `PieceDossier` + validateur de 5 Mo (RG24).
+- Pages UC6 à UC11 et UC26 selon DS02 à DS06 et DS14 (UC8 et UC9 séparées ; UC11 et UC26 à créer).
+- **Tests** : RG1, RG2, RG3, RG7, RG8, RG19, RG20, RG24.
+
+### Lot 3 — Banque de questions et génération (UC13, UC14)
+
+- `Question` : ajouter `version`, versionnement à la modification (RG11).
+- Créer `Proposition` + migration du JSON (R2) et rapport des questions non convertibles.
+- `Evaluation` : ajouter `type`, `nombreQuestions`, `estOuverte()`, `aDejaCompose()`.
+- `Question.selectionner()` : tirage sans remise, erreur si banque insuffisante (RG21), trois parties pour l'essai (RG4).
+- Pages UC13 et UC14 selon DS07 et DS08 (UC14 à créer).
+- **Tests** : RG4, RG11, RG21.
+
+### Lot 4 — Composition et correction (UC15 à UC18)
+
+- `Copie` : `noteProvisoire` / `noteFinale` (R8), 3 statuts, unicité inconditionnelle (RG18, R10) ; sérialiseur masquant `noteFinale` hors statut `validee` (RG16).
+- `corrigerAutomatiquement()` ; `Reponse` en M2M `Proposition`, `response` conservé en archive (R3).
+- Créer `AvisCorrection`.
+- Page de composition : compte à rebours, sauvegarde périodique via l'API, soumission automatique à l'heure de fin (RG23).
+- Constante de seuil unique à 70 (RG5).
+- Pages UC15 à UC18 selon DS09, DS10, DS11 (UC17 à créer).
+- **Tests** : RG5, RG15, RG16, RG18, RG23, ENF4.
+
+### Lot 5 — Cours (UC19, UC20)
+
+- Sortir `Cours` de `training` vers l'application `cours` ; ajouter `theme` ; supprimer la FK vers `Formation`.
+- Validateur de 5 Mo (RG24) ; dépôt (DS18) et consultation par thème, en pages distinctes de UC10.
+- **Tests** : RG24, ENF2.
+
+### Lot 6 — Documents (UC21, UC22, UC25)
+
+- `Report` → `Document` : ajouter `bordereauEnvoi`, `motifRejet`, les FK vers `PeriodeEssai` / `Mentorat` / `Formation` ; déplacer `valider()` / `rejeter()` des vues vers le modèle.
+- Installer la bibliothèque PDF ; `produireFichier()` pour les trois types **selon les canevas de l'unité QIP** — ⚠️ **ces canevas ne sont pas encore fournis** (§10 du dossier) : à demander avant ce lot, sinon j'inventerai une mise en page.
+- Vue API de téléchargement contrôlée (RG17), fichiers servis uniquement après contrôle d'accès ; espace de signature (EF27).
+- Pages UC21, UC22, UC25 selon DS12 et DS13.
+- **Tests** : RG6, RG17.
+
+### Lot 7 — Carnet ARCEP, finitions, mise en service (UC23, UC24, ENF)
+
+- `CarnetARCEP` : ajouter `valide`, `dateValidation`, `chefUnite` ; `ajouterElement()` remettant `valide` à faux (RG10) ; migration des signatures (R5).
+- `ElementCarnet` : ajouter `nature`.
+- Pages UC23 et UC24 selon DS15 et DS16 ; téléchargement du carnet validé.
+- Production : `DEBUG = False`, `ALLOWED_HOSTS` réseau local (ENF7), build React servi par Nginx devant Gunicorn (A5), script `pg_dump` planifié (ENF8), README complet.
+- Mesure des temps de réponse avec 100 utilisateurs de démonstration (ENF5).
+- **Tests** : RG10, ENF5, ENF7, ENF8.
+
+---
+
+## 9. Ce que j'attends de vous avant le lot 1
+
+| # | Point | Référence |
+|---|---|---|
+| 1 | **Question 1** : `identifiant` distinct du `matricule` ? | §2 |
+| 2 | **Question 2** : format réel des matricules QIP | §2 |
+| 3 | **Question 3** : `AgentProfile.status` remplacé par une propriété calculée ? | §2 |
+| 4 | **Rôle « Approbateur »** : concret en base, ou abstrait avec « Responsable » ? | §2 |
+| 5 | **`training.Specialty`** : conservée ou supprimée ? | §5 ligne 4 |
+| 6 | **`Question.points`** : barème par question, ou uniforme ? | §5 ligne 7 |
+| 7 | **Seuil EAMAC** : 70/100 (RG5) ou 80/100 (existant) ? | §5 ligne 8 |
+| 8 | **Documentation OpenAPI** et **`django-cors-headers`** : conservées ou retirées ? | §5 lignes 9 et 10 |
+| 9 | **Dossier `diagrammes/`** à copier à la racine du projet | §8 |
+| 10 | **Canevas PDF** du rapport d'essai, du bordereau et du rapport de mentorat | §8, lot 6 |
+| 11 | **Sauvegarde** `pg_dump` effectuée | §6 |
+
+---
+
+*Fin du rapport d'audit — lot 0. Aucune modification n'a été apportée au code. Le lot 1 démarrera sur votre validation.*

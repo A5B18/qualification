@@ -6,7 +6,9 @@ from decimal import Decimal
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 
-from apps.training.models import Specialty, Training
+from core.test_utils import creer_utilisateur
+
+from apps.parcours.models import Specialty, Training
 from apps.evaluations.models import Question, Exam, ExamSession, Answer
 
 User = get_user_model()
@@ -14,10 +16,8 @@ User = get_user_model()
 
 class ScoreComputationTest(TestCase):
     def setUp(self):
-        self.agent = User.objects.create_user(
-            matricule='ASE-2030-0001', email='a@asecna.org',
-            first_name='A', last_name='B', password='Passw0rd!2024',
-        )
+        # Depuis le lot 1 : identifiant de connexion et unite obligatoires (RG13).
+        self.agent = creer_utilisateur('ASE-2030-0001', 'a@asecna.org')
         spec = Specialty.objects.create(code='SPX', name='Spec')
         training = Training.objects.create(
             title='T', specialty=spec, duration_days=5, passing_score=70,
@@ -82,10 +82,7 @@ class ScoreComputationTest(TestCase):
         self.assertEqual(self.session.compute_score_from_items(), Decimal('0.00'))
 
     def test_rejet_remet_is_passed_a_null(self):
-        chief = User.objects.create_user(
-            matricule='ASE-2030-0002', email='c@asecna.org',
-            first_name='C', last_name='D', password='Passw0rd!2024',
-        )
+        chief = creer_utilisateur('ASE-2030-0002', 'c@asecna.org', roles=['chefUnite'])
         for q in self.questions:
             a = Answer.objects.create(session=self.session, question=q, response='x')
             a.apply_correction(evaluator=self.agent, score=10, is_correct=True)

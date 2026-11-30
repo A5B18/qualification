@@ -14,16 +14,15 @@ import datetime
 from django.test import TestCase
 from django.core.exceptions import ValidationError
 
-from apps.accounts.models import User
-from apps.training.models import Specialty, Training
+from apps.comptes.models import Utilisateur as User
+from core.test_utils import creer_utilisateur
+from apps.parcours.models import Specialty, Training
 from apps.evaluations.models import Question, Exam, ExamSession, Answer
 
 
 def make_user(matricule, email):
-    return User.objects.create_user(
-        matricule=matricule, email=email,
-        password='Test123!', first_name='Test', last_name='User',
-    )
+    # Depuis le lot 1 : identifiant de connexion et unite obligatoires (RG13).
+    return creer_utilisateur(matricule, email)
 
 
 class QuestionTest(TestCase):

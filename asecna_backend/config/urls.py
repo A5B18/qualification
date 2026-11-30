@@ -1,54 +1,48 @@
 """
-Configuration URL principale — ASECNA Career Management API.
+Routage principal — API JSON sous /api/.
+
+Le back-end ne produit aucune page HTML : l'interface est l'application React,
+servie par le même serveur (Nginx en exploitation, le relais Vite en
+développement).
 """
 
-from django.contrib import admin
-from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
-from apps.accounts.admin import MatriculeAuthForm
+from django.contrib import admin
+from django.urls import include, path
+from drf_spectacular.views import (
+    SpectacularAPIView,
+    SpectacularRedocView,
+    SpectacularSwaggerView,
+)
 
-# Utiliser le formulaire avec le champ 'matricule' pour la connexion admin
-admin.site.login_form = MatriculeAuthForm
-admin.site.site_header = "ASECNA Career Management"
-admin.site.site_title  = "ASECNA Admin"
+admin.site.site_header = "Suivi des agents — unité QIP"
+admin.site.site_title = "Administration QIP"
 admin.site.index_title = "Administration"
 
 urlpatterns = [
-    # Interface d'administration Django
+    # Interface d'administration Django (secours technique, hors cas d'utilisation)
     path('admin/', admin.site.urls),
 
     # -------------------------------------------------------------------------
-    # API v1
+    # API v1 — une route par application de la conception
     # -------------------------------------------------------------------------
-    path('api/v1/auth/',       include('apps.accounts.urls')),
-    path('api/v1/units/',      include('apps.units.urls')),
-    path('api/v1/agents/',     include('apps.agents.urls')),
-    path('api/v1/probation/',  include('apps.probation.urls')),
-    path('api/v1/mentoring/',  include('apps.mentoring.urls')),
-    path('api/v1/training/',   include('apps.training.urls')),
-    path('api/v1/evaluations/',include('apps.evaluations.urls')),
-    path('api/v1/workflows/',  include('apps.workflows.urls')),
-    path('api/v1/arcep/',      include('apps.arcep.urls')),
-    path('api/v1/reports/',    include('apps.reports.urls')),
-    path('api/v1/audit/',      include('apps.audit.urls')),
+    path('api/v1/comptes/', include('apps.comptes.urls')),
+    path('api/v1/parcours/', include('apps.parcours.urls')),
+    path('api/v1/evaluations/', include('apps.evaluations.urls')),
+    path('api/v1/cours/', include('apps.cours.urls')),
+    path('api/v1/documents/', include('apps.documents.urls')),
+    path('api/v1/carnet/', include('apps.carnet.urls')),
 
     # -------------------------------------------------------------------------
-    # Documentation OpenAPI / Swagger
+    # Documentation de l'API
     # -------------------------------------------------------------------------
-    path('api/schema/',        SpectacularAPIView.as_view(),         name='schema'),
-    path('api/docs/',          SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
-    path('api/redoc/',         SpectacularRedocView.as_view(url_name='schema'),   name='redoc'),
+    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
+    path('api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
 ]
 
-# Fichiers médias en développement
+# Fichiers déposés, en développement uniquement.
+# ENF : en exploitation, ils sont servis après contrôle d'accès (lot 6).
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-
-    # Debug toolbar si installé
-    try:
-        import debug_toolbar
-        urlpatterns = [path('__debug__/', include(debug_toolbar.urls))] + urlpatterns
-    except ImportError:
-        pass

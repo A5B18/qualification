@@ -1,58 +1,51 @@
 """
-Settings de production — étend base.py.
-Activer avec : DJANGO_SETTINGS_MODULE=config.settings.production
+Réglages d'exploitation — étendent base.py.
+
+ENF7 : l'application tourne sur un serveur local, non publiée sur Internet.
+Nginx sert les fichiers React compilés et relaie /api/ vers Gunicorn : React et
+l'API partagent donc la même origine.
 """
 
-from .base import *  # noqa
+from decouple import config
+
+from .base import *  # noqa: F401,F403
 
 DEBUG = False
 
-# En production, restreindre les origines CORS au domaine frontend
-CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='').split(',')  # noqa
+# ENF7 — restreindre aux hôtes du réseau local.
+ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1').split(',')
 
-# Sécurité HTTPS
-SECURE_SSL_REDIRECT = True
-SECURE_HSTS_SECONDS = 31536000
-SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-SECURE_HSTS_PRELOAD = True
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
+CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default='').split(',') \
+    if config('CSRF_TRUSTED_ORIGINS', default='') else []
 
-# Logs en production : fichier rotatif.
-# Le dossier doit exister AVANT que logging ne configure le handler, sinon
-# dictConfig leve "ValueError: Unable to configure handler 'file'" et Django
-# refuse de demarrer (c'etait le cas : le dossier logs/ n'etait pas cree).
-LOG_DIR = BASE_DIR / 'logs'  # noqa
-LOG_DIR.mkdir(parents=True, exist_ok=True)
+# ── Sécurité ────────────────────────────────────────────────────────────────
+# Le serveur est en réseau local : HTTPS n'est pas toujours disponible.
+# Poser COOKIES_SECURISES=True dès que le serveur est servi en HTTPS.
+COOKIES_SECURISES = config('COOKIES_SECURISES', default=False, cast=bool)
+
+SESSION_COOKIE_SECURE = COOKIES_SECURISES
+CSRF_COOKIE_SECURE = COOKIES_SECURISES
+SECURE_BROWSER_XSS_FILTER = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'DENY'
 
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
     'formatters': {
-        'verbose': {
-            'format': '[{levelname}] {asctime} {module} — {message}',
-            'style': '{',
-        },
+        'detaille': {'format': '[{levelname}] {asctime} {module} — {message}', 'style': '{'},
     },
     'handlers': {
-        'file': {
+        'fichier': {
             'class': 'logging.handlers.RotatingFileHandler',
-            'filename': LOG_DIR / 'asecna.log',
-            'maxBytes': 1024 * 1024 * 10,  # 10 MB
+            'filename': BASE_DIR / 'logs' / 'application.log',  # noqa: F405
+            'maxBytes': 5 * 1024 * 1024,
             'backupCount': 5,
-            'formatter': 'verbose',
+            'formatter': 'detaille',
         },
     },
     'loggers': {
-        'django': {'handlers': ['file'], 'level': 'WARNING'},
-        'apps': {'handlers': ['file'], 'level': 'INFO'},
+        'django': {'handlers': ['fichier'], 'level': 'WARNING'},
+        'apps': {'handlers': ['fichier'], 'level': 'INFO'},
     },
 }
-
-# SMTP en production
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = config('EMAIL_HOST', default='smtp.gmail.com')  # noqa
-EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)  # noqa
-EMAIL_USE_TLS = True
-EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')  # noqa
-EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')  # noqa

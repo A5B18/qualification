@@ -14,7 +14,7 @@ class QuestionSerializer(serializers.ModelSerializer):
 
     def get_created_by_name(self, obj) -> str | None:
         if obj.created_by:
-            return f"{obj.created_by.first_name} {obj.created_by.last_name}"
+            return f"{obj.created_by.prenom} {obj.created_by.nom}"
         return None
 
 
@@ -35,7 +35,7 @@ class ExamSerializer(serializers.ModelSerializer):
 
     def get_created_by_name(self, obj) -> str | None:
         if obj.created_by:
-            return f"{obj.created_by.first_name} {obj.created_by.last_name}"
+            return f"{obj.created_by.prenom} {obj.created_by.nom}"
         return None
 
     def get_questions_count(self, obj) -> int:
@@ -66,19 +66,19 @@ class ExamSessionSerializer(serializers.ModelSerializer):
             return {
                 'id': obj.agent.id,
                 'matricule': obj.agent.matricule,
-                'first_name': obj.agent.first_name,
-                'last_name': obj.agent.last_name,
+                'prenom': obj.agent.prenom,
+                'nom': obj.agent.nom,
             }
         return None
 
     def get_graded_by_detail(self, obj) -> dict | None:
         if obj.graded_by:
-            return {'id': obj.graded_by.id, 'first_name': obj.graded_by.first_name, 'last_name': obj.graded_by.last_name}
+            return {'id': obj.graded_by.id, 'prenom': obj.graded_by.prenom, 'nom': obj.graded_by.nom}
         return None
 
     def get_approved_by_detail(self, obj) -> dict | None:
         if obj.approved_by:
-            return {'id': obj.approved_by.id, 'first_name': obj.approved_by.first_name, 'last_name': obj.approved_by.last_name}
+            return {'id': obj.approved_by.id, 'prenom': obj.approved_by.prenom, 'nom': obj.approved_by.nom}
         return None
 
 
@@ -103,7 +103,7 @@ class AnswerSerializer(serializers.ModelSerializer):
 
     def get_corrected_by_detail(self, obj) -> dict | None:
         if obj.corrected_by:
-            return {'id': obj.corrected_by.id, 'first_name': obj.corrected_by.first_name, 'last_name': obj.corrected_by.last_name}
+            return {'id': obj.corrected_by.id, 'prenom': obj.corrected_by.prenom, 'nom': obj.corrected_by.nom}
         return None
 
 

@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.utils import timezone
 
-from core.permissions import IsEvaluator, IsUnitChief, IsEvaluatorOrInstructor, IsApproverOrUnitChief
+from apps.comptes.permissions import EvaluateurRequis, ChefUniteRequis, EvaluateurOuInstructeurRequis, ApprobateurRequis
 from .models import Question, Exam, ExamSession, Answer
 from .serializers import (
     QuestionSerializer, ExamSerializer, ExamSessionSerializer,
@@ -33,7 +33,7 @@ class QuestionViewSet(viewsets.ModelViewSet):
         if self.action in ('list', 'retrieve'):
             return [IsAuthenticated()]
         # Création, modification, suppression → EVALUATEUR ou INSTRUCTEUR
-        return [IsAuthenticated(), IsEvaluatorOrInstructor()]
+        return [IsAuthenticated(), EvaluateurOuInstructeurRequis()]
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
@@ -54,7 +54,7 @@ class ExamViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ('list', 'retrieve', 'start_session'):
             return [IsAuthenticated()]
-        return [IsAuthenticated(), IsEvaluatorOrInstructor()]
+        return [IsAuthenticated(), EvaluateurOuInstructeurRequis()]
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
@@ -105,7 +105,7 @@ class ExamSessionViewSet(viewsets.ReadOnlyModelViewSet):
         base = ExamSession.objects.select_related(
             'exam', 'agent', 'graded_by', 'approved_by',
         )
-        if user.is_admin or user.has_role('EVALUATOR') or user.has_role('UNIT_CHIEF'):
+        if user.estAdministrateur or user.aRole('evaluateur') or user.aRole('chefUnite'):
             qs = base.all()
         else:
             # Agent standard : uniquement ses propres sessions
@@ -171,7 +171,7 @@ class ExamSessionViewSet(viewsets.ReadOnlyModelViewSet):
     # ── 2. Évaluateur corrige réponse par réponse ────────────────────────────
 
     @action(detail=True, methods=['post'], url_path='grade-answer',
-            permission_classes=[IsAuthenticated, IsEvaluator])
+            permission_classes=[IsAuthenticated, EvaluateurRequis])
     def grade_answer(self, request, pk=None):
         """
         EVALUATEUR : corrige une réponse spécifique.
@@ -257,7 +257,7 @@ class ExamSessionViewSet(viewsets.ReadOnlyModelViewSet):
     # ── 3. Évaluateur soumet pour approbation ─────────────────────────────────
 
     @action(detail=True, methods=['post'], url_path='submit-for-approval',
-            permission_classes=[IsAuthenticated, IsEvaluator])
+            permission_classes=[IsAuthenticated, EvaluateurRequis])
     def submit_for_approval(self, request, pk=None):
         """
         EVALUATEUR : soumet la correction au chef d'unité.
@@ -291,7 +291,7 @@ class ExamSessionViewSet(viewsets.ReadOnlyModelViewSet):
     # ── 4. Chef d'unité approuve ou rejette ──────────────────────────────────
 
     @action(detail=True, methods=['post'], url_path='approve',
-            permission_classes=[IsAuthenticated, IsApproverOrUnitChief])
+            permission_classes=[IsAuthenticated, ApprobateurRequis])
     def approve(self, request, pk=None):
         """
         CHEF_UNITE / APPROBATEUR : approuve la correction.
@@ -308,7 +308,7 @@ class ExamSessionViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(ExamSessionSerializer(session).data)
 
     @action(detail=True, methods=['post'], url_path='reject',
-            permission_classes=[IsAuthenticated, IsApproverOrUnitChief])
+            permission_classes=[IsAuthenticated, ApprobateurRequis])
     def reject(self, request, pk=None):
         """
         CHEF_UNITE / APPROBATEUR : rejette la correction.

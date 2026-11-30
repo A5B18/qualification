@@ -1,67 +1,52 @@
 """
-Settings de développement — étend base.py.
-Activer avec : DJANGO_SETTINGS_MODULE=config.settings.development
+Réglages de développement — étendent base.py.
+
+Activation : DJANGO_SETTINGS_MODULE=config.settings.development (valeur par
+défaut de manage.py).
+
+React tourne derrière le serveur de développement Vite, qui relaie /api/ vers
+Django : les deux sont donc vus par le navigateur sur la **même origine**,
+conformément au dossier. Aucun réglage CORS n'est nécessaire.
 """
 
-from .base import *  # noqa
-from decouple import config  # noqa
+from decouple import config  # noqa: F401
+
+from .base import *  # noqa: F401,F403
 
 DEBUG = True
 
-# En développement, on allow tous les origines CORS pour le frontend React local
-CORS_ALLOW_ALL_ORIGINS = True
+# Le serveur Vite relaie les requêtes : son origine doit être acceptée par la
+# protection CSRF de Django.
+CSRF_TRUSTED_ORIGINS = config(
+    'CSRF_TRUSTED_ORIGINS',
+    default='http://localhost:5173,http://127.0.0.1:5173',
+).split(',')
 
-# =============================================================================
-# Base de données
-#
-# Par défaut : SQLite (aucune configuration requise, idéal pour la démo).
-#
-# Pour développer sur PostgreSQL à la place, poser USE_POSTGRES=True dans .env
-# et renseigner les variables DB_* : la configuration PostgreSQL de base.py est
-# alors conservée. Cela évite d'avoir à modifier ce fichier, et permet au
-# service `db` de docker-compose d'être réellement utilisé.
-USE_POSTGRES = config('USE_POSTGRES', default=False, cast=bool)  # noqa
+# Journalisation : LOG_SQL=True pour imprimer chaque requête SQL.
+JOURNALISER_SQL = config('LOG_SQL', default=False, cast=bool)
 
-if not USE_POSTGRES:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
-        }
-    }
-# =============================================================================
-
-# Logs SQL des requêtes en développement
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
     'formatters': {
-        'verbose': {
+        'detaille': {
             'format': '[{levelname}] {asctime} {module} — {message}',
             'style': '{',
         },
     },
     'handlers': {
-        'console': {
-            'class': 'logging.StreamHandler',
-            'formatter': 'verbose',
-        },
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'detaille'},
     },
     'loggers': {
         'django': {'handlers': ['console'], 'level': 'INFO'},
-        'django.db.backends': {'handlers': ['console'], 'level': 'DEBUG', 'propagate': False},
+        'django.db.backends': {
+            'handlers': ['console'],
+            'level': 'DEBUG' if JOURNALISER_SQL else 'WARNING',
+            'propagate': False,
+        },
         'apps': {'handlers': ['console'], 'level': 'DEBUG'},
     },
 }
 
-# Email en console en développement
+# Courriels affichés dans la console (l'envoi de courriels est hors périmètre).
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-
-# Debug toolbar (optionnel)
-try:
-    import debug_toolbar  # noqa
-    INSTALLED_APPS += ['debug_toolbar']
-    MIDDLEWARE.insert(0, 'debug_toolbar.middleware.DebugToolbarMiddleware')
-    INTERNAL_IPS = ['127.0.0.1']
-except ImportError:
-    pass
