@@ -33,16 +33,15 @@ ROUTES_LECTURE = [
     ('/api/v1/parcours/mentorats/', 'mentorats'),
     ('/api/v1/parcours/specialites/', 'spécialités'),
     ('/api/v1/parcours/formations/', 'formations'),
-    ('/api/v1/parcours/stages/', 'stages'),
-    ('/api/v1/parcours/maintiens/', 'maintiens'),
+    ('/api/v1/parcours/qualifications/', 'qualifications'),
+    ('/api/v1/parcours/pieces-dossier/', 'pièces du dossier'),
     ('/api/v1/evaluations/questions/', 'questions'),
-    ('/api/v1/evaluations/exams/', 'évaluations'),
-    ('/api/v1/evaluations/sessions/', 'copies'),
+    ('/api/v1/evaluations/evaluations/', 'évaluations'),
+    ('/api/v1/evaluations/copies/', 'copies'),
     ('/api/v1/cours/', 'cours'),
     ('/api/v1/documents/', 'documents'),
-    ('/api/v1/carnet/books/', 'carnets'),
-    ('/api/v1/carnet/entries/', 'éléments de carnet'),
-    ('/api/v1/carnet/signatures/', 'signatures'),
+    ('/api/v1/carnet/carnets/', 'carnets ARCEP'),
+    ('/api/v1/carnet/elements/', 'éléments de carnet'),
 ]
 
 
@@ -192,3 +191,51 @@ class TestProtectionCsrf(ContratApiTestCase):
             format='json',
         )
         self.assertEqual(reponse.status_code, status.HTTP_403_FORBIDDEN)
+
+
+# =============================================================================
+# Contrat front/back : les liens du tableau de bord
+# =============================================================================
+
+class CheminsTableauDeBordTest(TestCase):
+    """
+    Les blocs du tableau de bord portent un `chemin` : c'est une route de
+    l'application React, pas une URL de l'API.
+
+    Quatre d'entre eux pointaient vers des routes inexistantes
+    (`/mon-parcours`, `/mentorats`, `/evaluations`, `/unite`) : le bloc menait
+    donc à la page « introuvable ». Rien ne le signalait, puisque les deux
+    moitiés du projet ne se parlent qu'au moment du clic. Ce test relit
+    `App.tsx` et vérifie la correspondance.
+    """
+
+    @staticmethod
+    def _routes_react():
+        import re
+        from pathlib import Path
+
+        from django.conf import settings
+
+        app_tsx = Path(settings.BASE_DIR).parent / 'frontend' / 'src' / 'App.tsx'
+        if not app_tsx.exists():
+            return None
+        texte = app_tsx.read_text(encoding='utf-8')
+        return set(re.findall(r'path="([^"]+)"', texte))
+
+    def test_chaque_bloc_mene_a_une_route_existante(self):
+        from apps.comptes.views import VueTableauDeBord
+
+        routes = self._routes_react()
+        if routes is None:
+            self.skipTest("App.tsx introuvable : contrôle réservé au dépôt complet.")
+
+        manquants = [
+            (libelle, modele['chemin'])
+            for libelle, modele in VueTableauDeBord.BLOCS.items()
+            if modele['chemin'] not in routes
+        ]
+        self.assertEqual(
+            manquants, [],
+            "Ces blocs du tableau de bord mènent à une route absente de "
+            f"App.tsx : {manquants}",
+        )

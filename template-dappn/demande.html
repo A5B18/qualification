@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Plateforme Officielle de Gestion des Pupilles de la Nation - DAPPN">
+  <title>Initiation de Demande | Pupilles de la Nation</title>
+
+  <!-- Google Fonts Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5 CSS & Icons -->
+  <link rel="stylesheet" href="assets/css/bootstrap.min.css">
+  <link rel="stylesheet" href="assets/vendors/bootstrap-icons/bootstrap-icons.css">
+
+  <!-- Custom Public CSS -->
+  <link rel="stylesheet" href="assets/css/public.css">
+</head>
+
+<body class="public-body">
+  <!-- Navbar Institutionnelle -->
+  <nav class="navbar navbar-expand-lg public-navbar sticky-top">
+    <div class="container px-3 px-lg-4">
+      <a class="navbar-brand" href="index.html">
+        <div class="brand-logo-icon bg-white p-1">
+          <img src="assets/images/armoiries-1000x1174.png" alt="Armoiries Officielles" style="height: 36px; width: auto; object-fit: contain;">
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">PUPILLES DE LA NATION</span>
+          <span class="brand-subtitle">Plateforme Officielle DAPPN</span>
+        </div>
+      </a>
+
+      <button class="navbar-toggler border-0 text-white" type="button" data-bs-toggle="collapse" data-bs-target="#publicNavbarContent" aria-controls="publicNavbarContent" aria-expanded="false" aria-label="Toggle navigation">
+        <i class="bi bi-list fs-2"></i>
+      </button>
+
+      <div class="collapse navbar-collapse" id="publicNavbarContent">
+        <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-1">
+          <li class="nav-item">
+            <a class="public-nav-link " href="index.html">
+              <i class="bi bi-house-door"></i> Accueil
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="public-nav-link active" href="demande.html">
+              <i class="bi bi-file-earmark-plus"></i> Demande
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="public-nav-link " href="suivi.html">
+              <i class="bi bi-search"></i> Suivi
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="public-nav-link " href="a-propos.html">
+              <i class="bi bi-info-circle"></i> À propos
+            </a>
+          </li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+          <a class="btn btn-auth-outline" href="login.html">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Se connecter
+          </a>
+          <a class="btn btn-auth-solid" href="dashboard.html">
+            <i class="bi bi-person-badge me-1"></i> Espace Agent
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Contenu Principal -->
+  <main>
+    <div class="bg-light py-4 border-bottom">
+  <div class="container px-3 px-lg-4">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-1">
+        <li class="breadcrumb-item"><a href="index.html" class="text-decoration-none">Accueil</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Demande de Prise en Charge</li>
+      </ol>
+    </nav>
+    <h1 class="h3 fw-bold text-dark mb-1">Formulaire de Demande de Prise en Charge</h1>
+    <p class="text-muted mb-0">Remplissez les informations ci-dessous pour effectuer votre demande de prestation auprès de la DAPPN.</p>
+  </div>
+</div>
+
+<section class="public-section">
+  <div class="container px-3 px-lg-4">
+    <div class="row g-4 justify-content-center">
+      <div class="col-12 col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white">
+          <form action="suivi.html" method="GET" class="needs-validation" novalidate>
+            <!-- Étape 1 : Recherche / Référence Décret -->
+            <div class="mb-4 pb-3 border-bottom">
+              <h2 class="h5 fw-bold text-primary mb-3">
+                <span class="badge bg-primary me-2">1</span> Identification du Décret & du Pupille
+              </h2>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="decretNum">Numéro du Décret de Référence *</label>
+                  <input type="text" class="form-control" id="decretNum" placeholder="ex: N° 2025-142/PRES/DAPPN" required>
+                  <div class="invalid-feedback">Le numéro de décret est requis.</div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="pupilleCode">Identifiant ou Code Pupille (si connu)</label>
+                  <input type="text" class="form-control" id="pupilleCode" placeholder="ex: PUP-2025-0482">
+                </div>
+              </div>
+            </div>
+
+            <!-- Étape 2 : Informations du Pupille -->
+            <div class="mb-4 pb-3 border-bottom">
+              <h2 class="h5 fw-bold text-primary mb-3">
+                <span class="badge bg-primary me-2">2</span> Informations du Pupille
+              </h2>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="nomPupille">Nom de famille du Pupille *</label>
+                  <input type="text" class="form-control" id="nomPupille" placeholder="Entrez le nom" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="prenomPupille">Prénom(s) du Pupille *</label>
+                  <input type="text" class="form-control" id="prenomPupille" placeholder="Entrez le prénom" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="dateNaissance">Date de naissance *</label>
+                  <input type="date" class="form-control" id="dateNaissance" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="lieuNaissance">Lieu de naissance / Localité *</label>
+                  <input type="text" class="form-control" id="lieuNaissance" placeholder="ex: Ouagadougou, Kadiogo" required>
+                </div>
+              </div>
+            </div>
+
+            <!-- Étape 3 : Tuteur Légal & Prestation -->
+            <div class="mb-4 pb-3 border-bottom">
+              <h2 class="h5 fw-bold text-primary mb-3">
+                <span class="badge bg-primary me-2">3</span> Tuteur Légal & Type de Prestation
+              </h2>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="nomTuteur">Nom & Prénom du Tuteur Légal *</label>
+                  <input type="text" class="form-control" id="nomTuteur" placeholder="Nom complet du tuteur" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="telTuteur">Numéro de Téléphone du Tuteur *</label>
+                  <input type="tel" class="form-control" id="telTuteur" placeholder="+226 XX XX XX XX" required>
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-semibold" for="typePrestation">Nature de la Prestation Demandée *</label>
+                  <select class="form-select" id="typePrestation" required>
+                    <option value="">Sélectionnez le type de prise en charge</option>
+                    <option value="education">Prise en charge Scolaire / Universitaire (Scolarité, fournitures)</option>
+                    <option value="sante">Prise en charge Médicale (Soins, ordonnances, hôpital)</option>
+                    <option value="carte">Demande de Carte de Pupille de la Nation</option>
+                    <option value="allocation">Allocation Sociale / Soutien Exceptionnel</option>
+                  </select>
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-semibold" for="detailsDemande">Détails complémentaires de la demande</label>
+                  <textarea class="form-control" id="detailsDemande" rows="3" placeholder="Précisez tout élément utile concernant l'établissement scolaire, l'hôpital ou le besoin spécifique."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- Étape 4 : Pièces Justificatives -->
+            <div class="mb-4">
+              <h2 class="h5 fw-bold text-primary mb-3">
+                <span class="badge bg-primary me-2">4</span> Pièces Justificatives (Fichiers PDF / Images)
+              </h2>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="pieceActe">Acte de Naissance du Pupille *</label>
+                  <input type="file" class="form-control" id="pieceActe" accept=".pdf,.png,.jpg,.jpeg">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="pieceCNIB">Pièce d'Identité du Tuteur *</label>
+                  <input type="file" class="form-control" id="pieceCNIB" accept=".pdf,.png,.jpg,.jpeg">
+                </div>
+              </div>
+            </div>
+
+            <!-- Boutons de soumission -->
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pt-3 border-top">
+              <a href="index.html" class="btn btn-outline-secondary px-4">Annuler</a>
+              <button type="submit" class="btn btn-primary px-5 py-2 fw-bold fs-6 shadow-sm">
+                <i class="bi bi-send-fill me-2"></i> Soumettre la Demande
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+          <h3 class="h5 fw-bold text-dark mb-3"><i class="bi bi-shield-check text-primary me-2"></i> Assistance & Info</h3>
+          <p class="small text-muted mb-3">
+            Toute demande soumise génère immédiatement un <strong>Numéro de Récépissé</strong> confidentiel à conserver.
+          </p>
+          <div class="alert alert-info border-0 rounded-3 mb-0 small">
+            <i class="bi bi-info-circle-fill me-1"></i>
+            Les dossiers complets sont examinés par les agents DAPPN sous <strong>48 heures ouvrées</strong>.
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-primary text-white">
+          <h4 class="h6 fw-bold text-uppercase text-white-50 mb-2">Besoin d'aide ?</h4>
+          <p class="small mb-3">Contactez le guichet d'assistance de la DAPPN en cas de difficulté lors du remplissage.</p>
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-telephone-inbound fs-3"></i>
+            <div>
+              <div class="fw-bold fs-5">+226 25 30 00 00</div>
+              <div class="small text-white-50">Appel gratuit - 8h à 16h</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+  </main>
+
+  <!-- Footer Institutionnel Dark -->
+  <footer class="public-footer">
+    <div class="container px-3 px-lg-4">
+      <div class="row g-4">
+        <div class="col-12 col-lg-4">
+          <div class="footer-brand d-flex align-items-center gap-2">
+            <img src="assets/images/armoiries-1000x1174.png" alt="Armoiries du Burkina Faso" style="height: 38px; width: auto; object-fit: contain;">
+            <span>DAPPN</span>
+          </div>
+          <p class="footer-description">
+            Direction d'Accompagnement et de Prise en charge des Pupilles de la Nation du Burkina Faso.
+            Opérateur de référence dans le recensement, la protection et le suivi des droits des pupilles.
+          </p>
+        </div>
+
+        <div class="col-6 col-lg-3">
+          <h2 class="footer-title">Liens Rapides</h2>
+          <ul class="footer-links">
+            <li><a href="demande.html"><i class="bi bi-chevron-right me-1"></i> Faire une demande</a></li>
+            <li><a href="suivi.html"><i class="bi bi-chevron-right me-1"></i> Suivre un récépissé</a></li>
+            <li><a href="a-propos.html"><i class="bi bi-chevron-right me-1"></i> Décrets & Éligibilité</a></li>
+            <li><a href="login.html"><i class="bi bi-chevron-right me-1"></i> Connexion Agent</a></li>
+          </ul>
+        </div>
+
+        <div class="col-6 col-lg-2">
+          <h2 class="footer-title">Services</h2>
+          <ul class="footer-links">
+            <li><a href="#"><i class="bi bi-chevron-right me-1"></i> Prise en charge santé</a></li>
+            <li><a href="#"><i class="bi bi-chevron-right me-1"></i> Bourses d'études</a></li>
+            <li><a href="#"><i class="bi bi-chevron-right me-1"></i> Carte de Pupille</a></li>
+            <li><a href="#"><i class="bi bi-chevron-right me-1"></i> Support Usagers</a></li>
+          </ul>
+        </div>
+
+        <div class="col-12 col-lg-3">
+          <h2 class="footer-title">Contact & Localisation</h2>
+          <p class="small text-muted mb-2"><i class="bi bi-geo-alt-fill text-primary me-2"></i> Ouagadougou, Burkina Faso</p>
+          <p class="small text-muted mb-2"><i class="bi bi-telephone-fill text-primary me-2"></i> +226 25 30 00 00</p>
+          <p class="small text-muted mb-0"><i class="bi bi-envelope-fill text-primary me-2"></i> contact@dappn.gov.bf</p>
+        </div>
+      </div>
+
+      <div class="footer-bottom text-center">
+        <p class="mb-0">© 2026 Direction d'Accompagnement et de Prise en charge des Pupilles de la Nation (DAPPN). Tous droits réservés.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

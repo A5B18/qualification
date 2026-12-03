@@ -34,9 +34,57 @@ export function isWithinAlertWindow(daysLeft: number): boolean {
     return !Number.isNaN(daysLeft) && daysLeft <= EVALUATION_ALERT_DAYS && daysLeft > 0
 }
 
-/** Formate une date ISO en jj/mm/aaaa, ou '—' si absente/invalide. */
+/**
+ * Formate une date ISO en jj/mm/aaaa, ou '—' si absente/invalide.
+ *
+ * Conservé pour les écrans mis de côté (lots 2 à 7) ; le code actif appelle
+ * `formaterDate`, dont celui-ci reprend l'implémentation.
+ */
 export function formatDate(date: string | null | undefined): string {
-    if (!date) return '—'
-    const d = new Date(date)
-    return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('fr-FR')
+    return formaterDate(date)
+}
+
+/** Reconnaît une date seule, sans heure : « 2026-10-02 ». */
+const DATE_SEULE = /^(\d{4})-(\d{2})-(\d{2})$/
+
+/**
+ * Formate une date en jj/mm/aaaa, ou « — » si elle est absente.
+ *
+ * Une date seule ne porte pas de fuseau : la confier à `Date` la ramène à
+ * minuit UTC, et un navigateur réglé à l'ouest de Greenwich afficherait la
+ * veille. On la réécrit donc telle quelle, sans passer par `Date`.
+ */
+export function formaterDate(valeur: string | null | undefined): string {
+    if (!valeur) return '—'
+
+    const seule = DATE_SEULE.exec(valeur)
+    if (seule) return `${seule[3]}/${seule[2]}/${seule[1]}`
+
+    const date = new Date(valeur)
+    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('fr-FR')
+}
+
+/**
+ * Formate un horodatage en « jj/mm/aaaa à hh:mm ».
+ *
+ * Les secondes sont écartées : elles n'aident à rien pour une remise de copie
+ * ou une production de document. Le journal des connexions, lui, les garde —
+ * c'est une trace de sécurité, où la seconde compte (RG12).
+ */
+export function formaterDateHeure(valeur: string | null | undefined): string {
+    if (!valeur) return '—'
+
+    const date = new Date(valeur)
+    if (Number.isNaN(date.getTime())) return '—'
+
+    const heure = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+    return `${date.toLocaleDateString('fr-FR')} à ${heure}`
+}
+
+/** Formate un intervalle ; une fin encore inconnue se lit « en cours ». */
+export function formaterPeriode(
+    debut: string | null | undefined,
+    fin: string | null | undefined,
+): string {
+    return `${formaterDate(debut)} → ${fin ? formaterDate(fin) : 'en cours'}`
 }

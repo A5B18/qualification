@@ -1,17 +1,20 @@
 """
 Application « parcours » — suivi du parcours de l'agent.
 
-LOT 1 : cette application rassemble le code qui vivait auparavant dans
-`probation`, `mentoring` et `training`. Les noms de modèles et de champs sont
-volontairement **inchangés** à ce stade : leur mise en conformité avec le
-diagramme de classes (PeriodeEssai, Mentorat, Formation, Qualification,
-PieceDossier) relève du lot 2, pour ne pas anticiper.
+Traduction du diagramme de classes (section 4) :
+  PieceDossier  → typePiece, fichier, dateDepot ; agent (CASCADE, composition)
+  PeriodeEssai  → dateDebut, dateFin, nombreRenouvellements, concluante,
+                  contratRompu ; renouveler(), getDonnees()
+  Mentorat      → dateDebut, dateFin, objectifs, note, appreciation, reussi ;
+                  getDetails(), enregistrerEvaluation(), calculerResultat()
+  Formation     → type, intitule, dateDebut, dateFin, resultat ;
+                  enregistrerResultat()
+  Qualification → dateObtention, dateEcheanceMaintien ;
+                  calculerEcheanceMaintien(), listerParUnite()
 
-Les seules modifications du lot 1 sont celles qu'impose le déplacement :
-  - les clés étrangères pointent vers comptes.Utilisateur ;
-  - `ProfilAgent` perd `unit` et `hire_date`, remontés sur Utilisateur
-    (RG13 et attribut dateRecrutement du diagramme), et devient le modèle
-    transitoire `ProfilAgent` qui conserve les données restantes jusqu'au lot 2.
+Règles appliquées ici : RG1, RG2, RG3, RG5, RG7, RG8, RG9, RG19, RG20, RG24.
+RG14 — l'étape du parcours n'est jamais stockée : elle se déduit des données
+(voir services.etape_parcours).
 """
 
 from __future__ import annotations
@@ -20,45 +23,749 @@ import datetime
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from core.constantes import (
+    ALERTE_MAINTIEN_MOIS,
+    DELAI_EVALUATION_ESSAI_JOURS,
+    DUREE_PERIODE_ESSAI_MOIS,
+    PERIODICITE_MAINTIEN_ANNEES,
+    RENOUVELLEMENTS_MAX,
+    SEUIL_REUSSITE,
+    est_reussi,
+)
+from core.validators import ajouter_annees, ajouter_mois, valider_taille_fichier
+
 
 # =============================================================================
-# Profil de parcours — modèle transitoire (à dissoudre au lot 2)
+# Énumérations (section 4)
 # =============================================================================
 
-class StatutAgent(models.TextChoices):
-    """
-    Statut de parcours hérité de l'existant.
+class TypeFormation(models.TextChoices):
+    """Les quatre types de formation du diagramme de classes."""
 
-    RG14 impose que l'étape du parcours se **déduise des données** (période
-    d'essai, mentorat, qualification) et ne soit jamais portée par un rôle.
-    Ce champ stocké est donc appelé à disparaître au lot 2, lorsque les modèles
-    PeriodeEssai, Mentorat et Qualification permettront de calculer l'étape.
-    Il est conservé ici pour ne pas perdre les valeurs déjà saisies.
+    PREQUALIFICATION = 'prequalification', _('Formation de pré-qualification')
+    STAGE_QUALIFIANT = 'stageQualifiant', _('Stage qualifiant')
+    STAGE_NON_QUALIFIANT = 'stageNonQualifiant', _('Stage non qualifiant')
+    MAINTIEN = 'maintien', _('Formation de maintien')
+
+
+class TypePieceDossier(models.TextChoices):
+    """
+    Pièces constitutives du dossier d'un agent (UC26).
+
+    Hors diagramme de classes, qui laisse `typePiece` libre : ces valeurs sont
+    une proposition, à valider avec l'unité QIP.
     """
 
-    NOUVEAU = 'NEW', _('Nouveau')
-    ESSAI = 'PROBATION', _("En période d'essai")
-    MENTORAT = 'MENTORED', _('En mentorat')
-    FORMATION = 'TRAINEE', _('En formation')
-    QUALIFIE = 'QUALIFIED', _('Qualifié')
-    SUSPENDU = 'SUSPENDED', _('Suspendu')
-    RETRAITE = 'RETIRED', _('Retraité')
+    ACTE_NAISSANCE = 'acteNaissance', _('Acte de naissance')
+    DIPLOME = 'diplome', _('Diplôme')
+    CV = 'cv', _('Curriculum vitæ')
+    CERTIFICAT_MEDICAL = 'certificatMedical', _('Certificat médical')
+    PHOTO_IDENTITE = 'photoIdentite', _("Photo d'identité")
+    CONTRAT = 'contrat', _('Contrat de travail')
+    AUTRE = 'autre', _('Autre pièce')
+
+
+# =============================================================================
+# PieceDossier (UC26, DS14)
+# =============================================================================
+
+class PieceDossier(models.Model):
+    """
+    Pièce déposée par l'agent dans son dossier (diagramme de classes).
+
+    Composition : la pièce n'existe pas sans son agent (CASCADE).
+    RG24 — le fichier déposé ne doit pas dépasser 5 Mo.
+    """
+
+    agent = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,          # composition
+        related_name='piecesDossier',
+        verbose_name=_('Agent'),
+    )
+    typePiece = models.CharField(
+        max_length=30,
+        choices=TypePieceDossier.choices,
+        verbose_name=_('Type de pièce'),
+    )
+    fichier = models.FileField(
+        upload_to='pieces_dossier/%Y/%m/',
+        validators=[valider_taille_fichier],   # RG24
+        verbose_name=_('Fichier'),
+    )
+    dateDepot = models.DateTimeField(auto_now_add=True, verbose_name=_('Date de dépôt'))
+
+    class Meta:
+        db_table = 'parcours_piece_dossier'
+        verbose_name = _('Pièce du dossier')
+        verbose_name_plural = _('Pièces du dossier')
+        ordering = ['-dateDepot']
+        indexes = [
+            models.Index(fields=['agent', 'typePiece'], name='idx_piece_agent_type'),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.get_typePiece_display()} — {self.agent.matricule}"
+
+
+# =============================================================================
+# PeriodeEssai (UC6, UC7, DS02)
+# =============================================================================
+
+class EtatPeriodeEssai(models.TextChoices):
+    """
+    États de la figure D5. L'état n'est pas stocké : il se **déduit** des
+    champs `concluante`, `contratRompu` et `nombreRenouvellements`.
+    """
+
+    EN_COURS = 'enCours', _('En cours')
+    CONCLUANTE = 'concluante', _('Concluante')
+    NON_CONCLUANTE = 'nonConcluante', _('Non concluante')
+    CONTRAT_ROMPU = 'contratRompu', _('Contrat rompu')
+
+
+class PeriodeEssai(models.Model):
+    """
+    Période d'essai d'un agent (diagramme de classes : PeriodeEssai).
+
+    RG1 — la période dure 3 mois : `dateFin` est calculée, jamais saisie.
+    RG2 — renouvelable une seule fois, si non concluante, pour la même durée.
+    RG7 — l'agent peut rompre son contrat ; une période rompue n'est plus
+          renouvelable.
+    """
+
+    agent = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='periodesEssai',
+        verbose_name=_('Agent'),
+    )
+    dateDebut = models.DateField(verbose_name=_('Date de début'))
+    dateFin = models.DateField(
+        verbose_name=_('Date de fin'),
+        help_text=_('Calculée automatiquement : début + 3 mois (RG1).'),
+    )
+    nombreRenouvellements = models.PositiveSmallIntegerField(
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(RENOUVELLEMENTS_MAX)],
+        verbose_name=_('Nombre de renouvellements'),
+    )
+    concluante = models.BooleanField(
+        null=True, blank=True,
+        verbose_name=_('Concluante'),
+        help_text=_("Non renseigné tant que la période n'est pas évaluée."),
+    )
+    contratRompu = models.BooleanField(
+        default=False,
+        verbose_name=_('Contrat rompu'),
+        help_text=_("RG7 — rupture à l'initiative de l'agent pendant l'essai."),
+    )
+
+    # ── Champs hors spécification, conservés de l'existant ──────────────────
+    # Signalés dans AUDIT.md : ils portent la trace de l'évaluation de fin
+    # d'essai et des avis, que le diagramme de classes ne détaille pas.
+    note = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True,
+        verbose_name=_('Note de fin de période (/100)'),
+    )
+    dateFinReelle = models.DateField(
+        null=True, blank=True, verbose_name=_('Date de fin réelle'),
+    )
+    avisChefUnite = models.TextField(blank=True, verbose_name=_("Avis du chef d'unité"))
+    avisMentor = models.TextField(blank=True, verbose_name=_('Avis du mentor'))
+    evaluePar = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='periodesEssaiEvaluees', verbose_name=_('Évaluée par'),
+    )
+
+    dateCreation = models.DateTimeField(auto_now_add=True)
+    dateModification = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'parcours_periode_essai'
+        verbose_name = _("Période d'essai")
+        verbose_name_plural = _("Périodes d'essai")
+        ordering = ['-dateDebut']
+        constraints = [
+            # RG2 — au plus un renouvellement.
+            models.CheckConstraint(
+                condition=models.Q(nombreRenouvellements__lte=RENOUVELLEMENTS_MAX),
+                name='essai_un_renouvellement_maximum',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['agent'], name='idx_essai_agent'),
+            models.Index(fields=['dateFin'], name='idx_essai_fin'),
+        ]
+
+    def __str__(self) -> str:
+        return (
+            f"Essai de {self.agent.matricule} — "
+            f"{self.dateDebut} → {self.dateFin} [{self.get_etat_display()}]"
+        )
+
+    # ── RG1 — la durée est calculée, jamais saisie ──────────────────────────
+
+    def save(self, *args, **kwargs):
+        """
+        RG1 — `dateFin` vaut toujours `dateDebut` + 3 mois, augmentée de
+        3 mois par renouvellement déjà accordé (RG2).
+        """
+        if self.dateDebut:
+            mois = DUREE_PERIODE_ESSAI_MOIS * (1 + (self.nombreRenouvellements or 0))
+            self.dateFin = ajouter_mois(self.dateDebut, mois)
+        super().save(*args, **kwargs)
+
+    def clean(self):
+        super().clean()
+        # RG7 — une période rompue ne peut pas être déclarée concluante.
+        if self.contratRompu and self.concluante:
+            raise ValidationError(
+                _("Une période dont le contrat a été rompu ne peut pas être concluante (RG7).")
+            )
+
+    # ── État (figure D5), déduit des champs ─────────────────────────────────
+
+    @property
+    def etat(self) -> str:
+        if self.contratRompu:
+            return EtatPeriodeEssai.CONTRAT_ROMPU
+        if self.concluante is True:
+            return EtatPeriodeEssai.CONCLUANTE
+        if self.concluante is False:
+            return EtatPeriodeEssai.NON_CONCLUANTE
+        return EtatPeriodeEssai.EN_COURS
+
+    def get_etat_display(self) -> str:
+        return EtatPeriodeEssai(self.etat).label
+
+    # ── RG2 — renouvellement ────────────────────────────────────────────────
+
+    @property
+    def renouvelable(self) -> bool:
+        """
+        RG2 — renouvelable une seule fois, si la période n'est pas concluante.
+        RG7 — une période rompue n'est plus renouvelable.
+        """
+        return (
+            not self.contratRompu
+            and self.concluante is not True
+            and (self.nombreRenouvellements or 0) < RENOUVELLEMENTS_MAX
+        )
+
+    def renouveler(self):
+        """
+        Renouvelle la période pour la même durée (RG2).
+
+        Refuse si la période a déjà été renouvelée, si elle est concluante, ou
+        si le contrat a été rompu (RG7). Retourne la nouvelle date de fin.
+        """
+        if self.contratRompu:
+            raise ValidationError(
+                _("Le contrat a été rompu : la période d'essai n'est plus renouvelable (RG7).")
+            )
+        if self.concluante is True:
+            raise ValidationError(
+                _("Une période d'essai concluante ne se renouvelle pas (RG2).")
+            )
+        if (self.nombreRenouvellements or 0) >= RENOUVELLEMENTS_MAX:
+            raise ValidationError(
+                _("La période d'essai a déjà été renouvelée une fois : "
+                  "elle ne peut pas l'être à nouveau (RG2).")
+            )
+
+        self.nombreRenouvellements = (self.nombreRenouvellements or 0) + 1
+        # La période repart en cours : le renouvellement remet l'évaluation à faire.
+        self.concluante = None
+        self.save()   # save() recalcule dateFin (RG1 + RG2)
+        return self.dateFin
+
+    def calculerNouvelleFin(self) -> datetime.date:
+        """DS02 — date de fin après un renouvellement, sans l'appliquer."""
+        return ajouter_mois(self.dateFin, DUREE_PERIODE_ESSAI_MOIS)
+
+    # ── RG7 — rupture du contrat ────────────────────────────────────────────
+
+    def rompre(self):
+        """RG7 — l'agent rompt son contrat pendant la période d'essai."""
+        if self.concluante is True:
+            raise ValidationError(
+                _("Une période d'essai concluante ne peut plus être rompue.")
+            )
+        self.contratRompu = True
+        self.concluante = None
+        self.save()
+
+    # ── Évaluation de fin de période ────────────────────────────────────────
+
+    def enregistrerResultat(self, note, evaluateur=None, avisChefUnite='', avisMentor=''):
+        """
+        Clôture la période d'essai (figure D5 : [note ≥ 70/100] → Concluante).
+
+        RG5 — le seuil de réussite est la constante unique SEUIL_REUSSITE.
+        """
+        if self.contratRompu:
+            raise ValidationError(
+                _("Le contrat a été rompu : la période d'essai ne peut plus être évaluée (RG7).")
+            )
+        self.note = note
+        self.concluante = est_reussi(note)
+        self.evaluePar = evaluateur
+        self.dateFinReelle = timezone.localdate()
+        if avisChefUnite:
+            self.avisChefUnite = avisChefUnite
+        if avisMentor:
+            self.avisMentor = avisMentor
+        self.save()
+        return self.concluante
+
+    # ── RG3 — l'évaluation a lieu 2 semaines avant la fin ───────────────────
+
+    @property
+    def dateEvaluationPrevue(self) -> datetime.date:
+        """RG3 — date à laquelle l'évaluation de fin d'essai doit être lancée."""
+        return self.dateFin - datetime.timedelta(days=DELAI_EVALUATION_ESSAI_JOURS)
+
+    @property
+    def evaluationAFaire(self) -> bool:
+        """RG3 — vrai si l'on est à J-14 ou moins et que la période court encore."""
+        return (
+            self.etat == EtatPeriodeEssai.EN_COURS
+            and timezone.localdate() >= self.dateEvaluationPrevue
+        )
+
+    @property
+    def joursAvantEvaluation(self) -> int:
+        """Négatif si l'évaluation est en retard."""
+        return (self.dateEvaluationPrevue - timezone.localdate()).days
+
+    # ── Opération du diagramme de classes ───────────────────────────────────
+
+    def getDonnees(self) -> dict:
+        """
+        Données de la période, pour le rapport de période d'essai (DS12, lot 6).
+        """
+        return {
+            'id': self.pk,
+            'agent': self.agent.getInformations(),
+            'dateDebut': self.dateDebut,
+            'dateFin': self.dateFin,
+            'nombreRenouvellements': self.nombreRenouvellements,
+            'concluante': self.concluante,
+            'contratRompu': self.contratRompu,
+            'etat': self.etat,
+            'note': self.note,
+            'avisChefUnite': self.avisChefUnite,
+            'avisMentor': self.avisMentor,
+            'dateEvaluationPrevue': self.dateEvaluationPrevue,
+        }
+
+    # ── Aide aux autres règles ──────────────────────────────────────────────
+
+    @classmethod
+    def aEssaiConcluant(cls, agent) -> bool:
+        """RG8 — vrai si l'agent a au moins une période d'essai concluante."""
+        return cls.objects.filter(agent=agent, concluante=True).exists()
+
+
+# =============================================================================
+# Mentorat (UC8, UC9, DS03, DS04)
+# =============================================================================
+
+class Mentorat(models.Model):
+    """
+    Mentorat d'un agent par un mentor (diagramme de classes : Mentorat).
+
+    RG8  — un mentor n'est affecté qu'après une période d'essai concluante.
+    RG19 — un seul mentor à la fois : un mentorat est en cours tant que sa
+           date de fin est vide ou future.
+    RG5  — le mentorat est réussi à partir de 70/100.
+    """
+
+    mentore = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='mentorats',
+        verbose_name=_('Agent mentoré'),
+    )
+    mentor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='mentoratsEncadres',
+        verbose_name=_('Mentor'),
+    )
+    dateDebut = models.DateField(verbose_name=_('Date de début'))
+    dateFin = models.DateField(
+        null=True, blank=True,
+        verbose_name=_('Date de fin'),
+        help_text=_('Vide tant que le mentorat est en cours (RG19).'),
+    )
+    objectifs = models.TextField(verbose_name=_('Objectifs du mentorat'))
+    note = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        verbose_name=_('Note (/100)'),
+    )
+    appreciation = models.TextField(blank=True, verbose_name=_('Appréciation'))
+    reussi = models.BooleanField(
+        null=True, blank=True,
+        verbose_name=_('Réussi'),
+        help_text=_('Calculé : la note atteint-elle 70/100 ? (RG5)'),
+    )
+
+    # ── Champs hors spécification, conservés de l'existant ──────────────────
+    observations = models.TextField(blank=True, verbose_name=_('Observations du mentor'))
+    chefUnite = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='mentoratsSuivis', verbose_name=_("Chef d'unité"),
+    )
+
+    dateCreation = models.DateTimeField(auto_now_add=True)
+    dateModification = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'parcours_mentorat'
+        verbose_name = _('Mentorat')
+        verbose_name_plural = _('Mentorats')
+        ordering = ['-dateDebut']
+        constraints = [
+            # RG19 — au plus un mentorat sans date de fin par agent. Les
+            # mentorats dont la date de fin est future sont contrôlés par
+            # clean() et par la vue d'affectation : une contrainte de base ne
+            # peut pas comparer à la date du jour.
+            models.UniqueConstraint(
+                fields=['mentore'],
+                condition=models.Q(dateFin__isnull=True),
+                name='unicite_mentorat_en_cours',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['mentore'], name='idx_mentorat_mentore'),
+            models.Index(fields=['mentor'], name='idx_mentorat_mentor'),
+        ]
+
+    def __str__(self) -> str:
+        return f"Mentorat de {self.mentore.matricule} par {self.mentor.matricule}"
+
+    def clean(self):
+        super().clean()
+
+        if self.mentore_id and self.mentor_id and self.mentore_id == self.mentor_id:
+            raise ValidationError(_("Un agent ne peut pas être son propre mentor."))
+
+        # RG8 — affectation refusée sans période d'essai concluante.
+        if self.mentore_id and not PeriodeEssai.aEssaiConcluant(self.mentore):
+            raise ValidationError(
+                _("Un mentor ne peut être affecté qu'après une période d'essai "
+                  "concluante (RG8).")
+            )
+
+        # RG19 — un seul mentorat en cours à la fois.
+        if self.mentore_id:
+            autres = Mentorat.objects.filter(mentore_id=self.mentore_id).exclude(pk=self.pk)
+            if any(autre.enCours for autre in autres):
+                raise ValidationError(
+                    _("Cet agent a déjà un mentorat en cours : un seul mentor "
+                      "à la fois (RG19).")
+                )
+
+        if self.dateFin and self.dateDebut and self.dateFin < self.dateDebut:
+            raise ValidationError(
+                _("La date de fin ne peut pas précéder la date de début.")
+            )
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    # ── RG19 — mentorat en cours ────────────────────────────────────────────
+
+    @property
+    def enCours(self) -> bool:
+        """RG19 — un mentorat est en cours si sa date de fin est vide ou future."""
+        return self.dateFin is None or self.dateFin >= timezone.localdate()
+
+    # ── Opérations du diagramme de classes ──────────────────────────────────
+
+    def getDetails(self) -> dict:
+        """DS04 — agent, dates et objectifs du mentorat."""
+        return {
+            'id': self.pk,
+            'mentore': self.mentore.getInformations(),
+            'mentor': self.mentor.getInformations(),
+            'dateDebut': self.dateDebut,
+            'dateFin': self.dateFin,
+            'objectifs': self.objectifs,
+            'observations': self.observations,
+            'note': self.note,
+            'appreciation': self.appreciation,
+            'reussi': self.reussi,
+            'enCours': self.enCours,
+        }
+
+    def enregistrerEvaluation(self, note, appreciation: str = ''):
+        """
+        DS04 — le mentor saisit la note et l'appréciation, puis le résultat
+        est calculé (RG5).
+        """
+        self.note = note
+        self.appreciation = appreciation
+        self.calculerResultat()
+        if self.dateFin is None:
+            self.dateFin = timezone.localdate()
+        self.save()
+        return self.reussi
+
+    def calculerResultat(self) -> bool | None:
+        """RG5 — le mentorat est réussi si la note atteint 70/100."""
+        self.reussi = None if self.note is None else est_reussi(self.note)
+        return self.reussi
+
+    @classmethod
+    def mentoratEnCours(cls, agent):
+        """Retourne le mentorat en cours d'un agent, ou None (RG19)."""
+        for mentorat in cls.objects.filter(mentore=agent).order_by('-dateDebut'):
+            if mentorat.enCours:
+                return mentorat
+        return None
+
+
+# =============================================================================
+# Formation (UC10, DS05)
+# =============================================================================
+
+class Formation(models.Model):
+    """
+    Formation ou stage suivi par un agent (diagramme de classes : Formation).
+
+    RG9 — le maintien de qualification s'appuie sur une formation de type
+    « maintien » et une évaluation de même type.
+    """
+
+    agent = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='formations',
+        verbose_name=_('Agent'),
+    )
+    type = models.CharField(
+        max_length=25, choices=TypeFormation.choices, verbose_name=_('Type'),
+    )
+    intitule = models.CharField(max_length=200, verbose_name=_('Intitulé'))
+    dateDebut = models.DateField(verbose_name=_('Date de début'))
+    dateFin = models.DateField(null=True, blank=True, verbose_name=_('Date de fin'))
+    resultat = models.BooleanField(
+        null=True, blank=True,
+        verbose_name=_('Résultat'),
+        help_text=_('Admis ou non admis ; vide tant que la formation est en cours.'),
+    )
+
+    # ── Champs hors spécification, conservés de l'existant ──────────────────
+    lieu = models.CharField(max_length=100, blank=True, verbose_name=_('Lieu'))
+    compteRendu = models.TextField(blank=True, verbose_name=_('Compte rendu'))
+    specialite = models.ForeignKey(
+        'parcours.Specialite', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='formations', verbose_name=_('Spécialité'),
+    )
+
+    dateCreation = models.DateTimeField(auto_now_add=True)
+    dateModification = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'parcours_formation'
+        verbose_name = _('Formation')
+        verbose_name_plural = _('Formations')
+        ordering = ['-dateDebut']
+        indexes = [
+            models.Index(fields=['agent', 'type'], name='idx_formation_agent_type'),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.get_type_display()} — {self.intitule} ({self.agent.matricule})"
+
+    def clean(self):
+        super().clean()
+        if self.dateFin and self.dateDebut and self.dateFin < self.dateDebut:
+            raise ValidationError(
+                _("La date de fin ne peut pas précéder la date de début.")
+            )
+
+    # ── Opération du diagramme de classes ───────────────────────────────────
+
+    def enregistrerResultat(self, resultat: bool, dateFin=None):
+        """
+        DS06 — enregistre le résultat de la formation et la clôture.
+
+        Pour une formation qualifiante admise, la vue crée ensuite la
+        Qualification et calcule l'échéance de maintien (RG20).
+        """
+        self.resultat = bool(resultat)
+        self.dateFin = dateFin or self.dateFin or timezone.localdate()
+        self.save()
+        return self.resultat
+
+    @property
+    def estQualifiante(self) -> bool:
+        """Seul un stage qualifiant ouvre droit à une qualification EAMAC."""
+        return self.type == TypeFormation.STAGE_QUALIFIANT
+
+
+# =============================================================================
+# Qualification (UC11, UC12, DS06, DS17)
+# =============================================================================
+
+class Qualification(models.Model):
+    """
+    Qualification obtenue par un agent (diagramme de classes : Qualification).
+
+    RG20 — le maintien est dû 2 ans après la dernière qualification ou le
+    dernier maintien réussi ; une alerte est émise 3 mois avant l'échéance.
+    """
+
+    formation = models.OneToOneField(
+        Formation,
+        on_delete=models.CASCADE,
+        related_name='qualification',
+        verbose_name=_('Formation'),
+    )
+    dateObtention = models.DateField(verbose_name=_("Date d'obtention"))
+    dateEcheanceMaintien = models.DateField(
+        verbose_name=_("Échéance de maintien"),
+        help_text=_('Calculée automatiquement : obtention + 2 ans (RG20).'),
+    )
+
+    dateCreation = models.DateTimeField(auto_now_add=True)
+    dateModification = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'parcours_qualification'
+        verbose_name = _('Qualification')
+        verbose_name_plural = _('Qualifications')
+        ordering = ['dateEcheanceMaintien']
+        indexes = [
+            models.Index(fields=['dateEcheanceMaintien'], name='idx_qualif_echeance'),
+        ]
+
+    def __str__(self) -> str:
+        return (
+            f"Qualification de {self.agent.matricule} du {self.dateObtention} "
+            f"(maintien dû le {self.dateEcheanceMaintien})"
+        )
+
+    @property
+    def agent(self):
+        """L'agent se lit à travers la formation (diagramme de classes)."""
+        return self.formation.agent
+
+    # ── RG20 — échéance de maintien ─────────────────────────────────────────
+
+    def calculerEcheanceMaintien(self, depuis=None) -> datetime.date:
+        """
+        RG20 — échéance = date d'obtention (ou dernier maintien réussi) + 2 ans.
+        """
+        reference = depuis or self.dateObtention
+        self.dateEcheanceMaintien = ajouter_annees(reference, PERIODICITE_MAINTIEN_ANNEES)
+        return self.dateEcheanceMaintien
+
+    def save(self, *args, **kwargs):
+        # L'échéance est toujours calculée, jamais saisie (RG20).
+        if self.dateObtention and not self.dateEcheanceMaintien:
+            self.calculerEcheanceMaintien()
+        super().save(*args, **kwargs)
+
+    def enregistrerMaintien(self, dateMaintien=None):
+        """
+        RG9/RG20 — un maintien réussi repousse l'échéance de 2 ans.
+        """
+        reference = dateMaintien or timezone.localdate()
+        self.calculerEcheanceMaintien(depuis=reference)
+        self.save(update_fields=['dateEcheanceMaintien', 'dateModification'])
+        return self.dateEcheanceMaintien
+
+    @property
+    def dateDebutAlerte(self) -> datetime.date:
+        """RG20 — l'alerte commence 3 mois avant l'échéance."""
+        return ajouter_mois(self.dateEcheanceMaintien, -ALERTE_MAINTIEN_MOIS)
+
+    @property
+    def enAlerte(self) -> bool:
+        """RG20 — vrai à partir de 3 mois avant l'échéance."""
+        return timezone.localdate() >= self.dateDebutAlerte
+
+    @property
+    def echue(self) -> bool:
+        return timezone.localdate() > self.dateEcheanceMaintien
+
+    @property
+    def joursAvantEcheance(self) -> int:
+        return (self.dateEcheanceMaintien - timezone.localdate()).days
+
+    # ── Opération du diagramme de classes ───────────────────────────────────
+
+    @classmethod
+    def listerParUnite(cls, unite=None):
+        """
+        DS17 — qualifications et dates d'échéance d'une unité, triées par
+        échéance la plus proche (trierParEcheance).
+        """
+        qs = cls.objects.select_related(
+            'formation', 'formation__agent', 'formation__agent__unite',
+        )
+        if unite is not None:
+            qs = qs.filter(formation__agent__unite=unite)
+        return qs.order_by('dateEcheanceMaintien')
+
+    @classmethod
+    def echeancesProches(cls, unite=None):
+        """RG20 — qualifications dont l'échéance est à moins de 3 mois."""
+        limite = ajouter_mois(timezone.localdate(), ALERTE_MAINTIEN_MOIS)
+        return cls.listerParUnite(unite).filter(dateEcheanceMaintien__lte=limite)
+
+
+# =============================================================================
+# Modèles hors spécification, conservés
+# =============================================================================
+
+class Specialite(models.Model):
+    """
+    Spécialité technique d'un agent.
+
+    Hors diagramme de classes : conservée en attendant votre décision
+    (AUDIT.md §5, ligne 4).
+    """
+
+    code = models.CharField(max_length=20, unique=True, verbose_name=_('Code'))
+    libelle = models.CharField(max_length=100, verbose_name=_('Libellé'))
+    description = models.TextField(blank=True, verbose_name=_('Description'))
+    active = models.BooleanField(default=True, verbose_name=_('Active'))
+
+    class Meta:
+        db_table = 'parcours_specialite'
+        verbose_name = _('Spécialité')
+        verbose_name_plural = _('Spécialités')
+        ordering = ['code']
+
+    def __str__(self) -> str:
+        return f"{self.code} — {self.libelle}"
 
 
 class ProfilAgent(models.Model):
     """
-    Reliquat de l'ancien `accounts.ProfilAgent`.
+    Reliquat de l'ancien `accounts.AgentProfile`.
 
-    MODÈLE TRANSITOIRE — hors diagramme de classes. Il ne conserve que les
-    données qui n'ont pas encore de place dans la conception :
-      - `statut` → sera calculé (RG14, lot 2) ;
-      - `dateQualification` → deviendra Qualification.dateObtention (lot 2) ;
-      - `specialite` → hors spécification, décision en attente ;
-      - `notes` → hors spécification.
-    `unite` et `dateRecrutement` ont été remontés sur comptes.Utilisateur.
+    MODÈLE TRANSITOIRE, hors diagramme de classes. Il ne conserve plus que ce
+    qui n'a pas de place dans la conception :
+      - `specialite` : hors spécification, décision en attente ;
+      - `notes` : hors spécification ;
+      - `statutArchive` : ancien statut saisi à la main. **Plus utilisé par
+        l'application** : RG14 impose que l'étape du parcours se déduise des
+        données (voir services.etape_parcours). Conservé pour ne pas perdre
+        les valeurs déjà saisies.
     """
 
     utilisateur = models.OneToOneField(
@@ -67,21 +774,16 @@ class ProfilAgent(models.Model):
         related_name='profilAgent',
         verbose_name=_('Utilisateur'),
     )
-    statut = models.CharField(
-        max_length=20,
-        choices=StatutAgent.choices,
-        default=StatutAgent.NOUVEAU,
-        verbose_name=_('Statut de parcours'),
-    )
-    dateQualification = models.DateField(
-        null=True, blank=True, verbose_name=_('Date de qualification'),
-    )
     specialite = models.ForeignKey(
-        'parcours.Specialty',
-        on_delete=models.SET_NULL, null=True, blank=True,
+        Specialite, on_delete=models.SET_NULL, null=True, blank=True,
         related_name='agents', verbose_name=_('Spécialité'),
     )
     notes = models.TextField(blank=True, verbose_name=_('Notes internes'))
+    statutArchive = models.CharField(
+        max_length=20, blank=True,
+        verbose_name=_('Ancien statut (archive)'),
+        help_text=_("Valeur héritée, non utilisée : l'étape se déduit des données (RG14)."),
+    )
     dateCreation = models.DateTimeField(auto_now_add=True)
     dateModification = models.DateTimeField(auto_now=True)
 
@@ -91,445 +793,4 @@ class ProfilAgent(models.Model):
         verbose_name_plural = _('Profils de parcours (transitoires)')
 
     def __str__(self) -> str:
-        return f"Profil de {self.utilisateur.matricule} — {self.statut}"
-
-
-# =============================================================================
-# Période d'essai — conforme au lot 2 (noms actuels conservés en lot 1)
-# =============================================================================
-
-class ProbationPeriod(models.Model):
-    """
-    Période d'essai d'un agent.
-
-    LOT 2 : à renommer `PeriodeEssai`, avec `nombreRenouvellements` (0 ou 1),
-    `concluante`, `contratRompu`, `renouveler()` et `getDonnees()`.
-    Les règles RG1, RG2, RG3 et RG7 seront finalisées à ce moment-là.
-    """
-
-    class ProbationStatus(models.TextChoices):
-        IN_PROGRESS = 'IN_PROGRESS', _('En cours')
-        PASSED = 'PASSED', _('Réussie')
-        FAILED = 'FAILED', _('Échouée')
-        EXTENDED = 'EXTENDED', _('Prolongée')
-        ABANDONED = 'ABANDONED', _('Abandonnée')
-
-    #: RG5 — seuil de réussite. Centralisé au lot 4 dans une constante unique.
-    PASSING_SCORE = 70
-
-    agent = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
-        related_name='probation_periods', verbose_name=_('Agent'),
-    )
-    attempt_number = models.PositiveSmallIntegerField(
-        verbose_name=_('Numéro de tentative'),
-        help_text=_('1 pour la première tentative, 2 pour la deuxième et dernière'),
-    )
-    start_date = models.DateField(verbose_name=_('Date de début'))
-    end_date = models.DateField(verbose_name=_('Date de fin prévue'))
-    actual_end_date = models.DateField(null=True, blank=True, verbose_name=_('Date de fin réelle'))
-    probation_status = models.CharField(
-        max_length=20, choices=ProbationStatus.choices,
-        default=ProbationStatus.IN_PROGRESS, verbose_name=_('Statut'),
-    )
-    score = models.DecimalField(
-        max_digits=5, decimal_places=2, null=True, blank=True,
-        verbose_name=_('Note (/100)'),
-    )
-    unit_chief_comment = models.TextField(blank=True, verbose_name=_("Avis chef d'unité"))
-    mentor_comment = models.TextField(blank=True, verbose_name=_('Avis mentor'))
-    evaluated_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-        related_name='probation_evaluations', verbose_name=_('Évalué par'),
-    )
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        db_table = 'parcours_periode_essai'
-        verbose_name = _("Période d'essai")
-        verbose_name_plural = _("Périodes d'essai")
-        ordering = ['agent', 'attempt_number']
-        constraints = [
-            models.CheckConstraint(
-                condition=models.Q(attempt_number__in=[1, 2]),
-                name='essai_deux_tentatives_max',
-            ),
-            models.UniqueConstraint(
-                fields=['agent', 'attempt_number'], name='unicite_tentative_par_agent',
-            ),
-        ]
-        indexes = [
-            models.Index(fields=['agent', 'probation_status'], name='idx_essai_statut'),
-        ]
-
-    def clean(self):
-        super().clean()
-
-        if self.attempt_number == 2:
-            premiere = ProbationPeriod.objects.filter(
-                agent=self.agent, attempt_number=1,
-            ).exclude(pk=self.pk).first()
-            if not premiere:
-                raise ValidationError(
-                    _("Impossible de créer une 2ᵉ tentative sans 1ʳᵉ tentative enregistrée.")
-                )
-            if premiere.probation_status == self.ProbationStatus.IN_PROGRESS:
-                raise ValidationError(
-                    _("La 1ʳᵉ tentative est encore en cours. Finalisez-la d'abord.")
-                )
-            if premiere.probation_status == self.ProbationStatus.PASSED:
-                raise ValidationError(
-                    _("La 1ʳᵉ tentative a été réussie : une 2ᵉ n'est pas nécessaire.")
-                )
-
-        if self.start_date and self.end_date:
-            duree = (self.end_date - self.start_date).days
-            if not (80 <= duree <= 100):
-                raise ValidationError(
-                    _("La durée de la période d'essai (%(n)d jours) doit être "
-                      "d'environ 3 mois (80 à 100 jours).") % {'n': duree}
-                )
-
-        if self.probation_status == self.ProbationStatus.PASSED:
-            if self.score is None:
-                raise ValidationError(
-                    _("Une note est obligatoire pour déclarer la période concluante.")
-                )
-            if self.score < self.PASSING_SCORE:
-                raise ValidationError(
-                    _("Note insuffisante (%(s)s/100) : minimum %(m)s/100.")
-                    % {'s': self.score, 'm': self.PASSING_SCORE}
-                )
-
-    def save(self, *args, **kwargs):
-        self.full_clean()
-        super().save(*args, **kwargs)
-
-    @property
-    def is_last_attempt(self) -> bool:
-        return self.attempt_number == 2
-
-    @property
-    def is_renewable(self) -> bool:
-        return (
-            self.attempt_number == 1
-            and self.probation_status == self.ProbationStatus.FAILED
-            and not ProbationPeriod.objects.filter(agent=self.agent, attempt_number=2).exists()
-        )
-
-    @property
-    def score_passed(self) -> bool:
-        return self.score is not None and self.score >= self.PASSING_SCORE
-
-    @property
-    def evaluation_due_date(self) -> datetime.date:
-        """RG3 — l'évaluation d'essai a lieu 2 semaines avant la fin."""
-        return self.end_date - datetime.timedelta(days=14)
-
-    @property
-    def evaluation_is_due(self) -> bool:
-        return (
-            self.probation_status == self.ProbationStatus.IN_PROGRESS
-            and datetime.date.today() >= self.evaluation_due_date
-        )
-
-    @property
-    def days_until_evaluation(self) -> int:
-        return (self.evaluation_due_date - datetime.date.today()).days
-
-    def __str__(self) -> str:
-        note = f" — {self.score}/100" if self.score is not None else ""
-        return (
-            f"Essai #{self.attempt_number} de {self.agent} — "
-            f"{self.start_date} → {self.end_date} [{self.probation_status}]{note}"
-        )
-
-
-# =============================================================================
-# Mentorat — conforme au lot 2 (noms actuels conservés en lot 1)
-# =============================================================================
-
-class MentoringRecord(models.Model):
-    """
-    Fiche de mentorat.
-
-    LOT 2 : à renommer `Mentorat`, avec `mentore`, `note`, `appreciation`,
-    `reussi`, `getDetails()`, `enregistrerEvaluation()`, `calculerResultat()`.
-    RG8 (essai concluant préalable) sera ajoutée au lot 2.
-    """
-
-    class MentoringStatus(models.TextChoices):
-        DRAFT = 'DRAFT', _('Brouillon')
-        SUBMITTED = 'SUBMITTED', _("Soumise au chef d'unité")
-        APPROVED = 'APPROVED', _('Approuvée')
-        REJECTED = 'REJECTED', _('Rejetée')
-        COMPLETED = 'COMPLETED', _('Terminée')
-
-    agent = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
-        related_name='mentorats_comme_mentore', verbose_name=_('Agent mentoré'),
-    )
-    mentor = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
-        related_name='mentorats_comme_mentor', verbose_name=_('Mentor'),
-    )
-    unit_chief = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-        related_name='mentorats_comme_chef', verbose_name=_("Chef d'unité signataire"),
-    )
-    start_date = models.DateField(verbose_name=_('Date de début'))
-    end_date = models.DateField(null=True, blank=True, verbose_name=_('Date de fin'))
-    objectives = models.TextField(verbose_name=_('Objectifs de mentorat'))
-    mentor_observations = models.TextField(blank=True, verbose_name=_('Observations du mentor'))
-    mentor_opinion = models.TextField(blank=True, verbose_name=_('Avis final du mentor'))
-    unit_chief_opinion = models.TextField(blank=True, verbose_name=_("Avis du chef d'unité"))
-    mentoring_status = models.CharField(
-        max_length=20, choices=MentoringStatus.choices,
-        default=MentoringStatus.DRAFT, verbose_name=_('Statut'),
-    )
-    submitted_at = models.DateTimeField(null=True, blank=True, verbose_name=_('Soumise le'))
-    approved_at = models.DateTimeField(null=True, blank=True, verbose_name=_('Approuvée le'))
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        db_table = 'parcours_mentorat'
-        verbose_name = _('Fiche de mentorat')
-        verbose_name_plural = _('Fiches de mentorat')
-        ordering = ['-created_at']
-        constraints = [
-            # RG19 — un seul mentor à la fois : une seule fiche active par agent.
-            models.UniqueConstraint(
-                fields=['agent'],
-                condition=models.Q(mentoring_status__in=['DRAFT', 'SUBMITTED']),
-                name='unicite_mentorat_actif_par_agent',
-            ),
-        ]
-        indexes = [
-            models.Index(fields=['agent', 'mentoring_status'], name='idx_mentorat_statut'),
-            models.Index(fields=['mentor'], name='idx_mentorat_mentor'),
-        ]
-
-    def clean(self):
-        super().clean()
-        if self.mentor and self.agent_id == self.mentor_id:
-            raise ValidationError(_("Un agent ne peut pas être son propre mentor."))
-
-    def save(self, *args, **kwargs):
-        self.full_clean()
-        super().save(*args, **kwargs)
-
-    def submit(self, chefUnite):
-        from django.utils import timezone
-        if self.mentoring_status != self.MentoringStatus.DRAFT:
-            raise ValidationError(_("Seules les fiches en brouillon peuvent être soumises."))
-        self.unit_chief = chefUnite
-        self.mentoring_status = self.MentoringStatus.SUBMITTED
-        self.submitted_at = timezone.now()
-        self.save()
-
-    def approve(self, avis: str = ''):
-        from django.utils import timezone
-        if self.mentoring_status != self.MentoringStatus.SUBMITTED:
-            raise ValidationError(_("Seules les fiches soumises peuvent être approuvées."))
-        self.unit_chief_opinion = avis
-        self.mentoring_status = self.MentoringStatus.APPROVED
-        self.approved_at = timezone.now()
-        self.save()
-
-    def reject(self, avis: str = ''):
-        if self.mentoring_status != self.MentoringStatus.SUBMITTED:
-            raise ValidationError(_("Seules les fiches soumises peuvent être rejetées."))
-        self.unit_chief_opinion = avis
-        self.mentoring_status = self.MentoringStatus.REJECTED
-        self.save()
-
-    def __str__(self) -> str:
-        return f"Mentorat {self.agent} par {self.mentor} [{self.mentoring_status}]"
-
-
-# =============================================================================
-# Formations, stages et maintien — conformes au lot 2
-# =============================================================================
-
-class Specialty(models.Model):
-    """
-    Spécialité technique.
-
-    Hors spécification : conservée en attendant votre décision (AUDIT.md §5).
-    """
-
-    code = models.CharField(max_length=20, unique=True, verbose_name=_('Code'))
-    name = models.CharField(max_length=100, verbose_name=_('Nom'))
-    description = models.TextField(blank=True, verbose_name=_('Description'))
-    is_active = models.BooleanField(default=True)
-
-    class Meta:
-        db_table = 'parcours_specialite'
-        verbose_name = _('Spécialité')
-        verbose_name_plural = _('Spécialités')
-        ordering = ['code']
-
-    def __str__(self) -> str:
-        return f"{self.code} — {self.name}"
-
-
-class Training(models.Model):
-    """
-    Catalogue de formations.
-
-    LOT 2 : `Training` et `Internship` fusionneront en `Formation`
-    (type, intitule, dateDebut, dateFin, resultat, agent).
-    """
-
-    class TrainingType(models.TextChoices):
-        QUALIFYING = 'QUALIFYING', _('Qualifiante (EAMAC)')
-        NON_QUALIFYING = 'NON_QUALIFYING', _('Non qualifiante')
-        ELEARNING = 'ELEARNING', _('E-learning')
-        WORKSHOP = 'WORKSHOP', _('Atelier')
-
-    specialty = models.ForeignKey(
-        Specialty, on_delete=models.SET_NULL, null=True,
-        related_name='trainings', verbose_name=_('Spécialité'),
-    )
-    title = models.CharField(max_length=200, verbose_name=_('Intitulé'))
-    training_type = models.CharField(
-        max_length=20, choices=TrainingType.choices, verbose_name=_('Type'),
-    )
-    description = models.TextField(blank=True, verbose_name=_('Description'))
-    duration_days = models.PositiveIntegerField(default=0, verbose_name=_('Durée (jours)'))
-    passing_score = models.PositiveSmallIntegerField(
-        default=70, verbose_name=_('Note de réussite'),
-    )
-    is_active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        db_table = 'parcours_formation'
-        verbose_name = _('Formation')
-        verbose_name_plural = _('Formations')
-
-    def __str__(self) -> str:
-        return f"{self.title} [{self.training_type}]"
-
-
-class Internship(models.Model):
-    """Stage pratique d'un agent (fusionne avec Training au lot 2)."""
-
-    class InternshipType(models.TextChoices):
-        QUALIFYING = 'QUALIFYING', _('Qualifiant')
-        NON_QUALIFYING = 'NON_QUALIFYING', _('Non qualifiant')
-
-    agent = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
-        related_name='stages', verbose_name=_('Agent'),
-    )
-    training = models.ForeignKey(
-        Training, on_delete=models.SET_NULL, null=True, blank=True,
-        related_name='internships',
-    )
-    internship_type = models.CharField(max_length=20, choices=InternshipType.choices)
-    location = models.CharField(max_length=100, blank=True)
-    start_date = models.DateField()
-    end_date = models.DateField()
-    is_passed = models.BooleanField(null=True, blank=True)
-    report = models.TextField(blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        db_table = 'parcours_stage'
-        verbose_name = _('Stage')
-        verbose_name_plural = _('Stages')
-
-    def __str__(self) -> str:
-        return f"Stage {self.internship_type} de {self.agent} ({self.start_date})"
-
-
-class QualificationMaintenance(models.Model):
-    """
-    Contrôle de maintien de qualification.
-
-    LOT 2 : le calcul de l'échéance (RG20 : +2 ans, alerte à 3 mois) sera porté
-    par `Qualification.calculerEcheanceMaintien()`.
-    """
-
-    class MaintenanceStatus(models.TextChoices):
-        PENDING = 'PENDING', _('En attente')
-        PASSED = 'PASSED', _('Réussi')
-        FAILED = 'FAILED', _('Échoué')
-        WAIVED = 'WAIVED', _("Dispensé (décision chef d'unité)")
-
-    #: RG5 — seuil de réussite. Centralisé au lot 4.
-    MAINTENANCE_SCORE = 70
-
-    agent = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
-        related_name='maintiens', verbose_name=_('Agent'),
-    )
-    training = models.ForeignKey(
-        Training, on_delete=models.SET_NULL, null=True, blank=True,
-        related_name='maintenances', verbose_name=_('Formation de maintien'),
-    )
-    due_date = models.DateField(verbose_name=_("Date d'échéance"))
-    score = models.DecimalField(
-        max_digits=5, decimal_places=2, null=True, blank=True, verbose_name=_('Note (/100)'),
-    )
-    maintenance_status = models.CharField(
-        max_length=20, choices=MaintenanceStatus.choices,
-        default=MaintenanceStatus.PENDING, verbose_name=_('Statut'),
-    )
-    evaluated_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-        related_name='maintiens_evalues', verbose_name=_('Évalué par'),
-    )
-    evaluated_at = models.DateTimeField(null=True, blank=True)
-    notes = models.TextField(blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        db_table = 'parcours_maintien_qualification'
-        verbose_name = _('Maintien de qualification')
-        verbose_name_plural = _('Maintiens de qualification')
-        ordering = ['-due_date']
-        indexes = [
-            models.Index(fields=['agent', 'maintenance_status'], name='idx_maintien_statut'),
-            models.Index(fields=['due_date'], name='idx_maintien_echeance'),
-        ]
-
-    @property
-    def score_passed(self) -> bool:
-        return self.score is not None and self.score >= self.MAINTENANCE_SCORE
-
-    def finalize(self, evaluateur, note: float, notes: str = ''):
-        """Enregistre le résultat du contrôle de maintien."""
-        from django.utils import timezone
-
-        self.score = note
-        self.evaluated_by = evaluateur
-        self.evaluated_at = timezone.now()
-        self.notes = notes
-        self.maintenance_status = (
-            self.MaintenanceStatus.PASSED if note >= self.MAINTENANCE_SCORE
-            else self.MaintenanceStatus.FAILED
-        )
-        self._repercuter_statut_agent()
-        self.save()
-
-    def _repercuter_statut_agent(self):
-        """Met à jour le profil transitoire de l'agent (sera revu au lot 2)."""
-        profil = getattr(self.agent, 'profilAgent', None)
-        if profil is None:
-            return
-        if self.maintenance_status == self.MaintenanceStatus.PASSED:
-            if profil.statut == StatutAgent.SUSPENDU:
-                profil.statut = StatutAgent.QUALIFIE
-                profil.save(update_fields=['statut'])
-        else:
-            profil.statut = StatutAgent.SUSPENDU
-            profil.save(update_fields=['statut'])
-
-    def __str__(self) -> str:
-        note = f' — {self.score}/100' if self.score is not None else ''
-        return f'Maintien {self.agent} (échéance {self.due_date}){note} [{self.maintenance_status}]'
+        return f"Profil de {self.utilisateur.matricule}"

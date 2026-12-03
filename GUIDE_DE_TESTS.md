@@ -1,49 +1,53 @@
-# Guide de tests — Système de Gestion des Agents ASECNA
+# Guide de tests manuels — suivi des agents, unité QIP
 
-Ce guide permet de vérifier **toutes** les fonctionnalités de l'application, à
-la main, écran par écran. Chaque scénario indique le compte à utiliser, ce qu'il
-faut faire et le résultat attendu.
+Ce guide permet de vérifier **tous les écrans** de l'application à la main,
+cas d'utilisation par cas d'utilisation. Chaque scénario indique le compte à
+utiliser, ce qu'il faut faire, et le résultat attendu.
 
-Le jeu de données de démonstration est conçu pour que **chaque scénario trouve
-déjà de quoi être testé** : aucune saisie préalable n'est nécessaire.
+Le jeu de démonstration est conçu pour que **chaque scénario trouve déjà de
+quoi être testé** : aucune saisie préalable n'est nécessaire.
+
+> Ce guide reflète l'état après les sept lots de restructuration. Les comptes
+> se connectent désormais avec un **identifiant `prenom.nom`**, et non avec le
+> matricule ; l'interface est le dossier `frontend/`.
 
 ---
 
 ## Sommaire
 
 1. [Préparation](#1-préparation)
-2. [Comptes de test](#2-comptes-de-test)
+2. [Comptes de démonstration](#2-comptes-de-démonstration)
 3. [Tests automatisés](#3-tests-automatisés)
-4. [Tests manuels par rôle](#4-tests-manuels-par-rôle)
-5. [Tests des règles métier](#5-tests-des-règles-métier)
-6. [Tests de sécurité et de cloisonnement](#6-tests-de-sécurité-et-de-cloisonnement)
-7. [Tests de l'API via Swagger](#7-tests-de-lapi-via-swagger)
-8. [Fiche de suivi à imprimer](#8-fiche-de-suivi)
+4. [Parcours manuel, écran par écran](#4-parcours-manuel-écran-par-écran)
+5. [Les règles de gestion à vérifier de visu](#5-les-règles-de-gestion-à-vérifier-de-visu)
+6. [Cloisonnement et contrôle d'accès](#6-cloisonnement-et-contrôle-daccès)
+7. [L'API par Swagger](#7-lapi-par-swagger)
+8. [Fiche de suivi](#8-fiche-de-suivi)
 
 ---
 
 ## 1. Préparation
 
-### 1.1 Lancer le backend
+### 1.1 Lancer le serveur
 
 ```powershell
 cd asecna_backend
 .\venv\Scripts\Activate.ps1
-python manage.py migrate --settings=config.settings.development
-python manage.py seed_demo --reset --settings=config.settings.development
-python manage.py runserver --settings=config.settings.development
+python manage.py migrate
+python manage.py donnees_demo --reinitialiser
+python manage.py runserver
 ```
 
-La commande `seed_demo` affiche en fin d'exécution l'inventaire des données
-créées et le tableau des identifiants. `--reset` repart d'une base propre ;
-sans ce drapeau, la commande complète l'existant sans créer de doublon.
+`donnees_demo` affiche en fin d'exécution la liste des comptes créés et le
+mot de passe commun. `--reinitialiser` recrée le jeu ; sans ce drapeau, la
+commande complète l'existant sans créer de doublon.
 
-### 1.2 Lancer le frontend
+### 1.2 Lancer l'interface
 
 Dans un **second** terminal :
 
 ```powershell
-cd asecna_frontend
+cd frontend
 npm install
 npm run dev
 ```
@@ -55,355 +59,342 @@ npm run dev
 | API ReDoc | http://127.0.0.1:8000/api/redoc/ |
 | Admin Django | http://127.0.0.1:8000/admin/ |
 
-> Si le frontend doit viser un backend sur une autre adresse, renseigner
-> `VITE_API_BASE_URL` dans `asecna_frontend/.env`.
+> **Pas de variable d'adresse d'API à renseigner.** React et l'API partagent
+> la même origine : en développement, Vite relaie `/api/` vers Django ; en
+> exploitation, c'est Nginx. C'est la condition pour que le cookie de session
+> et le jeton CSRF circulent — le projet n'utilise **aucun jeton JWT**.
 
-### 1.3 Quel SGBD ?
+### 1.3 Base de données
 
-- **Développement : SQLite** (`asecna_backend/db.sqlite3`), aucune configuration.
-- **Production : PostgreSQL**, via les variables `DB_*` du fichier `.env`.
-- Pour développer sur PostgreSQL : poser `USE_POSTGRES=True` dans `.env` et
-  renseigner les `DB_*`, puis `python manage.py migrate` et `seed_demo`.
+L'application tourne sur **PostgreSQL** (base `asecna_qip`), en développement
+comme en exploitation. Les paramètres de connexion sont dans
+`asecna_backend/.env`, jamais dans le code.
 
 ---
 
-## 2. Comptes de test
+## 2. Comptes de démonstration
 
-Tous les comptes sont créés par `seed_demo`. Le mot de passe est **réappliqué à
-chaque exécution** de la commande : ces identifiants fonctionnent donc toujours.
+Mot de passe commun : **`password`**.
 
-| Rôle | Matricule | Mot de passe | Sert à tester |
+| Identifiant | Nom | Rôle(s) | Sert à tester |
 |---|---|---|---|
-| Administrateur | `ASE-2024-0001` | `Admin2024` | Tout, statistiques globales, audit |
-| Chef d'unité CNS | `ASE-2024-0010` | `Chef@2024!` | Validations, signatures ARCEP |
-| Chef d'unité RSI | `ASE-2024-0011` | `Chef@2024!` | Second chef (cloisonnement) |
-| Mentor | `ASE-2024-0020` | `Mentor@2024!` | Fiches de mentorat |
-| Évaluateur | `ASE-2024-0030` | `Eval@2024!` | Corrections, scores, alertes |
-| Évaluateur + Mentor | `ASE-2024-0031` | `Eval@2024!` | **Cumul de deux rôles** |
-| Instructeur | `ASE-2024-0040` | `Instr@2024!` | Cours e-learning |
-| Approbateur | `ASE-2024-0050` | `Appro@2024!` | Rapports, workflows |
-| Agent — nouveau | `ASE-2024-0100` | `Agent@2024!` | Statut NEW |
-| Agent — période d'essai | `ASE-2024-0101` | `Agent@2024!` | Statut PROBATION |
-| Agent — mentorat | `ASE-2024-0102` | `Agent@2024!` | Statut MENTORED |
-| Agent — formation | `ASE-2024-0103` | `Agent@2024!` | Statut TRAINEE |
-| Agent — qualifié | `ASE-2024-0104` | `Agent@2024!` | Carnet ARCEP, maintien QF |
-| Agent — qualifié 2 | `ASE-2024-0105` | `Agent@2024!` | Maintien QF **en retard** |
-| Agent — suspendu | `ASE-2024-0106` | `Agent@2024!` | Statut SUSPENDED |
-| Agent — retraité | `ASE-2024-0107` | `Agent@2024!` | Statut RETIRED |
+| `alassane.zongo` | Alassane ZONGO | administrateur | UC2 à UC5 |
+| `fatoumata.kabore` | Fatoumata KABORÉ | agent | UC15, UC18, UC20, UC23, UC25, UC26 |
+| `issa.sawadogo` | Issa SAWADOGO | mentor | UC9, UC21 |
+| `mariam.ouedraogo` | Mariam OUÉDRAOGO | évaluateur | UC6, UC7, UC11, UC13, UC14, UC16 |
+| `boukary.traore` | Boukary TRAORÉ | instructeur | UC10, UC19 |
+| `salimata.compaore` | Salimata COMPAORÉ | chef d'unité | UC8, UC12, UC22, UC24 |
+| `rasmane.nikiema` | Rasmané NIKIEMA | responsable | UC17, UC22 |
+| `aminata.sankara` | Aminata SANKARA | **agent + mentor** | RG22 — cumul de rôles |
 
-### Agents dédiés aux scénarios de période d'essai
+### Situations déjà en place dans le jeu de démonstration
 
-| Matricule | Situation |
-|---|---|
-| `ASE-2024-0110` | Période d'essai en cours, **échéance dans 10 jours** → alerte J-14 |
-| `ASE-2024-0111` | Période d'essai **réussie** (85/100) |
-| `ASE-2024-0112` | 1<sup>re</sup> tentative échouée (55/100), **2<sup>e</sup> en cours** |
-| `ASE-2024-0113` | **Deux échecs** (48 puis 61/100) → agent non retenu |
+| Situation | Agent concerné | Règle illustrée |
+|---|---|---|
+| Période d'essai dont l'évaluation est due dans 7 jours | Fatoumata KABORÉ | RG3 |
+| Période renouvelée une fois, puis concluante | Aminata SANKARA | RG2, RG5 |
+| Mentorat en cours | Aminata SANKARA | RG8, RG19 |
+| Qualification dont le maintien est dû dans 2 mois | Aminata SANKARA | RG20 |
+| Stage qualifiant en attente de résultat | Fatoumata KABORÉ | UC11 |
+| Banque de 8 questions sur les 3 parties | — | RG4, RG11 |
+| Évaluation d'essai ouverte, 6 questions | — | RG4, RG23 |
+| **Carnet ARCEP validé**, téléchargeable | Aminata SANKARA | RG10, UC24 |
+| **Carnet dont le visa a été relancé** par un ajout | Fatoumata KABORÉ | RG10 |
+
+> Les données sont fictives. Les captures du chapitre 3 ne doivent jamais
+> montrer de vrais dossiers d'agents.
 
 ---
 
 ## 3. Tests automatisés
 
-À lancer avant toute démonstration : c'est le filet de sécurité.
+À lancer avant la séance de tests manuels : si la suite passe, les règles de
+gestion sont vérifiées au niveau de l'API, et les tests manuels ne portent
+plus que sur les écrans.
 
 ```powershell
 cd asecna_backend
-python manage.py test --settings=config.settings.development
-```
-
-**Attendu : `Ran 161 tests ... OK`**
-
-| Suite | Tests | Ce qu'elle couvre |
-|---|---|---|
-| `apps.*.tests` | 110 | Modèles, règles métier, contraintes de base |
-| `apps.evaluations.tests_scoring` | 6 | Calcul du score d'une session d'examen |
-| `tests.test_api_contract` | 45 | Vues, permissions, serializers, pages HTML |
-
-Pour une suite en particulier :
-
-```powershell
-python manage.py test tests.test_api_contract --settings=config.settings.development
-python manage.py test apps.probation --settings=config.settings.development
+python manage.py test --noinput                  # toute la suite
+python manage.py test apps.carnet --noinput      # un seul module
+python manage.py test tests.test_exigences_non_fonctionnelles --noinput
 ```
 
 ### Vérifications complémentaires
 
 ```powershell
 # Cohérence du projet
-python manage.py check --settings=config.settings.development
+python manage.py check
 
-# Aucune migration oubliée
-python manage.py makemigrations --check --dry-run --settings=config.settings.development
+# Aucune migration oubliée : doit afficher "No changes detected"
+python manage.py makemigrations --check --dry-run
 
 # Schéma OpenAPI : attendu "Errors: 0"
-python manage.py spectacular --file schema.yml --settings=config.settings.development
+python manage.py spectacular --file schema.yml
+
+# Temps de réponse avec 100 agents en base (ENF5)
+python manage.py mesurer_temps_reponse
+
+# L'interface compile sans erreur de typage
+cd ..\frontend
+npm run build
 ```
 
-Côté frontend :
+---
 
-```powershell
-cd asecna_frontend
-npx tsc -b        # typage : aucune sortie = succès
-npm run build     # compilation de production
-```
+## 4. Parcours manuel, écran par écran
+
+### 4.1 Connexion — UC1
+
+Compte : n'importe lequel.
+
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | Ouvrir http://localhost:5173 | Redirection vers l'écran de connexion |
+| 2 | Saisir un identifiant inconnu | Message d'erreur, aucune indication sur l'existence du compte |
+| 3 | Saisir `fatoumata.kabore` / mot de passe erroné | Message d'erreur ; la tentative est journalisée (RG12) |
+| 4 | Saisir `fatoumata.kabore` / `password` | Tableau de bord, nom et rôles affichés en haut à droite |
+| 5 | Recharger la page (F5) | Toujours connecté : la session est portée par un cookie |
+| 6 | Se déconnecter | Retour à l'écran de connexion ; la touche « retour » ne redonne pas accès |
+
+### 4.2 Administrateur — `alassane.zongo`
+
+| # | Écran | Action | Résultat attendu |
+|---|---|---|---|
+| 1 | Comptes et dossiers | Consulter la liste | Les 8 comptes de démonstration, avec rôles et unité |
+| 2 | Comptes et dossiers | Créer un compte (UC2) | L'identifiant `prenom.nom` est **proposé automatiquement** ; un mot de passe provisoire est affiché |
+| 3 | Comptes et dossiers | Créer un second compte avec les mêmes nom et prénom | L'identifiant est numéroté (`paul.ouedraogo2`) |
+| 4 | Fiche utilisateur | Cocher deux rôles (UC3) | Les deux rôles apparaissent ; RG22 — le cumul est permis |
+| 5 | Fiche utilisateur | Désactiver un compte | Le compte ne peut plus se connecter (ENF1) |
+| 6 | Fiche utilisateur | Réinitialiser le mot de passe | Un mot de passe provisoire est affiché une seule fois |
+| 7 | Unités (UC4) | Créer une unité, puis tenter de supprimer une unité peuplée | Suppression refusée avec un message clair |
+| 8 | Journal des connexions (UC5) | Filtrer sur « échec » | Les tentatives échouées du 4.1 apparaissent, avec l'identifiant saisi et l'adresse IP |
+
+### 4.3 Chef d'unité — `salimata.compaore`
+
+| # | Écran | Action | Résultat attendu |
+|---|---|---|---|
+| 1 | Tableau de bord | Consulter | Blocs du chef d'unité : essais à évaluer, échéances, carnets à viser |
+| 2 | Périodes d'essai (UC6) | Ouvrir une période d'essai | La **date de fin est calculée**, non saisissable (RG1) |
+| 3 | Périodes d'essai (UC7) | Renouveler une période non concluante | Renouvellement accepté ; un second est **refusé** (RG2) |
+| 4 | Affecter un mentor (UC8) | Choisir un agent dont l'essai est concluant | La liste des mentors disponibles exclut ceux déjà occupés (RG19) |
+| 5 | Affecter un mentor | Choisir un agent dont l'essai n'est pas concluant | Refusé : RG8 |
+| 6 | Échéances de maintien (UC12) | Consulter | La qualification d'Aminata SANKARA est signalée (échéance dans 2 mois, RG20) |
+| 7 | Documents à valider (UC22) | — | Voir 4.7 |
+| 8 | Carnets à viser (UC24) | — | Voir 4.8 |
+| 9 | Comptes et dossiers | Consulter | **Seuls les agents de son unité** ; aucun bouton de création (lecture seule) |
+
+### 4.4 Évaluateur — `mariam.ouedraogo`
+
+| # | Écran | Action | Résultat attendu |
+|---|---|---|---|
+| 1 | Banque de questions (UC13) | Consulter | 8 questions actives, réparties sur généralités / technique / unité |
+| 2 | Banque de questions | Créer une question sans réponse correcte | Refusé |
+| 3 | Banque de questions | Créer une question avec une difficulté de 6 | Refusé : RG11 impose 1 à 5 |
+| 4 | Banque de questions | Modifier une question **déjà utilisée** | Une **nouvelle version** est créée et l'ancienne désactivée ; le message l'annonce (RG11) |
+| 5 | Banque de questions | Saisir deux fois le même énoncé | Refusé : un énoncé actif ne se duplique pas |
+| 6 | Générer une évaluation (UC14) | Demander 6 questions d'essai | Tirage **2 + 2 + 2** sur les trois parties (RG4) |
+| 7 | Générer une évaluation | Demander 60 questions | Refusé : la banque est insuffisante, **aucune évaluation n'est créée** (RG21) ; le message nomme la partie en cause |
+| 8 | Résultats EAMAC (UC11) | Saisir un résultat de stage | La qualification et son échéance de maintien sont créées (RG20) |
+| 9 | Corrections (UC16) | — | Voir 4.6 |
+
+### 4.5 Agent — composition et notes
+
+Compte : `fatoumata.kabore`.
+
+| # | Écran | Action | Résultat attendu |
+|---|---|---|---|
+| 1 | Mon parcours | Consulter | L'étape du parcours est **déduite des données** (RG14), pas saisie |
+| 2 | Mes pièces (UC26) | Déposer un PDF de moins de 5 Mo | Accepté |
+| 3 | Mes pièces | Déposer un fichier de plus de 5 Mo | Refusé : RG24 |
+| 4 | Mes évaluations (UC15) | Ouvrir l'évaluation d'essai | Le sujet s'affiche ; **aucune bonne réponse n'est visible** dans la page |
+| 5 | Composition | Répondre, attendre quelques secondes | Les réponses sont **sauvegardées automatiquement** (RG23) |
+| 6 | Composition | Recharger la page en pleine composition | Les réponses saisies sont retrouvées |
+| 7 | Composition | Soumettre | La correction automatique est faite ; **la note n'est pas affichée** (RG16) |
+| 8 | Mes évaluations | Rouvrir la même évaluation | Refusé : une seule composition (RG18) |
+| 9 | Mes notes (UC18) | Consulter | La note n'apparaît **qu'après validation** par l'évaluateur (RG16) |
+
+### 4.6 Correction — `mariam.ouedraogo` puis `rasmane.nikiema`
+
+| # | Écran | Action | Résultat attendu |
+|---|---|---|---|
+| 1 | Corrections (UC16) | Ouvrir la copie soumise au 4.5 | Réponses de l'agent, réponses attendues, **note provisoire** |
+| 2 | Corrections | Valider sans changer la note | La note provisoire devient la note finale |
+| 3 | Corrections | Valider en corrigeant la note | La note saisie l'emporte ; l'auteur et la date sont conservés |
+| 4 | — | Se connecter en `rasmane.nikiema` | — |
+| 5 | Corrections (UC17) | Déposer un avis sur la copie | L'avis est enregistré avec son auteur et sa date |
+| 6 | — | Se reconnecter en `fatoumata.kabore` | — |
+| 7 | Mes notes | Consulter | La note validée est maintenant visible |
+
+### 4.7 Documents — UC21, UC22, UC25
+
+| # | Compte | Écran | Action | Résultat attendu |
+|---|---|---|---|---|
+| 1 | `mariam.ouedraogo` | Produire un document (UC21) | Choisir « Rapport de période d'essai » et la période de Fatoumata | PDF produit, statut **En attente** |
+| 2 | `mariam.ouedraogo` | Produire un document | Choisir « Rapport de mentorat » puis une **période d'essai** comme source | Refusé : chaque type a sa source |
+| 3 | `mariam.ouedraogo` | Mes documents | Tenter de télécharger le document en attente | Aucun bouton ; par l'API, réponse **403** (RG17) |
+| 4 | `salimata.compaore` | Documents à valider (UC22) | Ouvrir le document | L'**aperçu du contenu** s'affiche, identique à ce que porte le PDF |
+| 5 | `salimata.compaore` | Documents à valider | Rejeter **sans motif** | Refusé : le motif est obligatoire |
+| 6 | `salimata.compaore` | Documents à valider | Rejeter avec motif | Statut **Rejeté**, motif conservé ; le document n'est pas corrigeable |
+| 7 | `mariam.ouedraogo` | Produire un document | Produire un nouveau document après correction | Nouveau document en attente — un rejet ne se corrige pas, il se refait |
+| 8 | `salimata.compaore` | Documents à valider | Valider le nouveau document | Statut **Validé** |
+| 9 | `fatoumata.kabore` | Mes documents (UC25) | Télécharger | Le PDF se télécharge ; il comporte un **espace de signature** (EF27) |
+
+### 4.8 Carnet ARCEP — UC23, UC24
+
+| # | Compte | Écran | Action | Résultat attendu |
+|---|---|---|---|---|
+| 1 | `aminata.sankara` | Mon carnet ARCEP | Consulter | Carnet **validé**, 3 activités, bouton de téléchargement présent |
+| 2 | `aminata.sankara` | Mon carnet ARCEP | Télécharger | PDF : agent, état, visa, tableau des activités, espace de signature |
+| 3 | `aminata.sankara` | Mon carnet ARCEP (UC23) | Consigner une activité | **Avertissement affiché** : le visa vient d'être annulé (RG10) ; l'état passe à « Non validé » et le bouton de téléchargement disparaît |
+| 4 | `aminata.sankara` | Mon carnet ARCEP | Saisir une activité **datée de demain** | Refusé : une activité ne se consigne pas à l'avance |
+| 5 | `fatoumata.kabore` | Mon carnet ARCEP | Consulter | Carnet **non validé** : une activité a été consignée après le visa |
+| 6 | `salimata.compaore` | Carnets à viser (UC24) | Consulter la liste | Les carnets des agents **de son unité** ; ceux en attente de visa sont signalés |
+| 7 | `salimata.compaore` | Carnets à viser | Ouvrir un carnet, puis le viser | Statut **Validé**, son nom et la date sont enregistrés |
+| 8 | `salimata.compaore` | Carnets à viser | Viser un carnet **vide** | Refusé : un carnet sans activité ne se valide pas |
+| 9 | `salimata.compaore` | Carnets à viser | Consulter les « visas antérieurs » d'un carnet repris | Les anciennes signatures périodiques sont conservées et consultables |
+
+### 4.9 Cours — UC19, UC20
+
+| # | Compte | Écran | Action | Résultat attendu |
+|---|---|---|---|---|
+| 1 | `boukary.traore` | Déposer un cours (UC19) | Déposer un PDF avec un thème | Cours publié, visible par les agents |
+| 2 | `boukary.traore` | Déposer un cours | Déposer un fichier de plus de 5 Mo | Refusé : RG24 |
+| 3 | `boukary.traore` | Déposer un cours | Déposer **sans publier** | Brouillon : l'agent ne le voit pas |
+| 4 | `fatoumata.kabore` | Cours et supports (UC20) | Consulter | Les cours **regroupés par thème** ; le brouillon est absent |
+| 5 | `fatoumata.kabore` | Cours et supports | Filtrer par thème, puis rechercher | Le filtre et la recherche fonctionnent ensemble |
+
+### 4.10 Mentor — `issa.sawadogo`
+
+| # | Écran | Action | Résultat attendu |
+|---|---|---|---|
+| 1 | Mes mentorés (UC9) | Consulter | Le mentorat d'Aminata SANKARA |
+| 2 | Mes mentorés | Saisir une note de 65 et une appréciation | Mentorat **non réussi** : le seuil est 70/100 (RG5) |
+| 3 | Mes mentorés | Saisir une note de 82 | Mentorat **réussi** |
+| 4 | Produire un document | Produire un rapport de mentorat | Document en attente de validation |
 
 ---
 
-## 4. Tests manuels par rôle
+## 5. Les règles de gestion à vérifier de visu
 
-### 4.1 Administrateur — `ASE-2024-0001` / `Admin2024`
-
-| # | Action | Résultat attendu |
-|---|---|---|
-| A1 | Se connecter | Badge **🛡️ Administrateur**, menu de 10 entrées |
-| A2 | Tableau de bord | Bandeaux d'alerte, 4 compteurs, graphique **des 7 statuts** |
-| A3 | Vérifier le graphique | Les 7 barres sont renseignées (Nouveau, Probation, Mentorat, Formation, Qualifié, Suspendu, Retraité) |
-| A4 | Menu **Agents** | Tableau de 23 agents : matricule, nom complet, statut, unité, date de recrutement — **aucune cellule vide** |
-| A5 | Rechercher `DIOP` | La liste se filtre sur l'agent correspondant |
-| A6 | Cliquer sur un agent | Fiche détaillée, onglet **Profil** : statut, unité, spécialité, dates |
-| A7 | Onglets de la fiche | Probation / Mentorat / ARCEP / Rapports affichent **uniquement** les données de cet agent |
-| A8 | Menu **Unités** | 5 unités, chacune avec **son nombre d'agents** (non nul) et son chef |
-| A9 | Déplier une unité | Liste des agents de cette unité uniquement |
-| A10 | Menu **Formations** | 6 formations, 4 cours (dont 1 brouillon), 4 stages |
-| A11 | Menu **Maintien QF** | 5 contrôles, dont 1 **en retard** signalé en rouge |
-
-### 4.2 Chef d'unité — `ASE-2024-0010` / `Chef@2024!`
-
-| # | Action | Résultat attendu |
-|---|---|---|
-| C1 | Se connecter | Badge **👑 Chef d'unité**, menu de 7 entrées |
-| C2 | Tableau de bord | Alertes « évaluation(s) à valider » et « mentorat(s) soumis » |
-| C3 | Menu **Évaluations** | Une session en `PENDING_APPROVAL` avec son score provisoire |
-| C4 | **Approuver** cette session | Statut → `GRADED`, le score devient officiel, `is_passed` calculé |
-| C5 | Menu **Mentorat** | Une fiche en `SUBMITTED` |
-| C6 | **Approuver** la fiche | Statut → `APPROVED`, date d'approbation renseignée |
-| C7 | Reprendre une autre fiche et **Rejeter** | Un motif est exigé ; statut → `REJECTED` |
-| C8 | Menu **Carnets ARCEP** | 14 carnets, avec le total d'heures par carnet |
-| C9 | Déplier un carnet | 5 entrées : 3 marquées **signées**, 2 **non signées** |
-| C10 | **Signer** le carnet | Les entrées récentes basculent à « signée ». La période est déduite automatiquement |
-| C11 | Menu **Probations** | Les périodes en cours, dont une **en alerte J-14** (surlignée) |
-| C12 | Menu **Rapports** | Les rapports soumis, avec possibilité d'approuver ou rejeter |
-
-### 4.3 Évaluateur — `ASE-2024-0030` / `Eval@2024!`
-
-C'est le rôle le plus riche : il porte le **workflow de correction en 4 étapes**.
-
-| # | Action | Résultat attendu |
-|---|---|---|
-| E1 | Se connecter | Badge **📋 Évaluateur** |
-| E2 | Tableau de bord | 3 alertes : sessions à corriger, probations à évaluer (**2**), maintiens QF en retard (**1**) |
-| E3 | Menu **Évaluations** | Des sessions dans **les 5 états** : `SUBMITTED`, `CORRECTING`, `PENDING_APPROVAL`, `GRADED`, `REJECTED` |
-| E4 | Ouvrir la session `SUBMITTED` | Les réponses de l'agent, non encore corrigées |
-| E5 | Corriger une réponse | Saisir un score ≤ au barème de la question + un commentaire. La session passe à `CORRECTING` |
-| E6 | Saisir un score hors barème (ex. 999) | **Refusé** avec un message explicite (pas d'erreur serveur) |
-| E7 | Saisir un score non numérique | **Refusé** avec un message explicite |
-| E8 | Soumettre avant d'avoir tout corrigé | Refusé : « N réponse(s) n'ont pas encore été corrigées » |
-| E9 | Corriger toutes les réponses puis soumettre | Le score /100 est **calculé automatiquement**, statut → `PENDING_APPROVAL` |
-| E10 | Menu **Probations** | Les périodes à échéance proche |
-| E11 | **Finaliser** une probation avec 85 | Statut → `PASSED` ; l'agent passe en mentorat |
-| E12 | Finaliser une autre avec 55 | Statut → `FAILED` |
-| E13 | Menu **Maintien QF** | Le contrôle en retard est visible |
-| E14 | **Finaliser** un maintien avec 50 | Statut → `FAILED` et **l'agent passe automatiquement en SUSPENDU** |
-
-### 4.4 Mentor — `ASE-2024-0020` / `Mentor@2024!`
-
-| # | Action | Résultat attendu |
-|---|---|---|
-| M1 | Se connecter | Badge **🤝 Mentor**, menu de 4 entrées |
-| M2 | Menu **Mes mentorats** | Uniquement **ses** fiches (3), pas celles des autres mentors |
-| M3 | Créer une fiche | Agent, dates, objectifs ; statut initial `DRAFT` |
-| M4 | Compléter et **Soumettre** | Choisir le chef d'unité ; statut → `SUBMITTED` |
-| M5 | Tenter de modifier une fiche approuvée | Action indisponible |
-
-### 4.5 Instructeur — `ASE-2024-0040` / `Instr@2024!`
-
-| # | Action | Résultat attendu |
-|---|---|---|
-| I1 | Se connecter | Badge **🎓 Instructeur** |
-| I2 | Menu **Formations & Cours** | 4 cours, dont **1 brouillon non publié** |
-| I3 | Créer un cours | Rattaché à une formation, non publié par défaut |
-| I4 | **Publier** le cours | `is_published` → vrai ; il devient visible des agents |
-| I5 | **Dépublier** | Le cours disparaît de la vue des agents |
-
-### 4.6 Approbateur — `ASE-2024-0050` / `Appro@2024!`
-
-| # | Action | Résultat attendu |
-|---|---|---|
-| P1 | Se connecter | Badge **✅ Approbateur**, menu de 4 entrées |
-| P2 | Menu **Rapports à approuver** | 2 rapports en `SUBMITTED` |
-| P3 | **Approuver** un rapport | Statut → `APPROVED`, approbateur et date enregistrés |
-| P4 | **Rejeter** un rapport | Statut → `REJECTED` avec l'avis saisi |
-| P5 | Tableau de bord | Workflows en attente (2) |
-
-### 4.7 Agent — `ASE-2024-0104` / `Agent@2024!`
-
-| # | Action | Résultat attendu |
-|---|---|---|
-| G1 | Se connecter | Badge **👤 Agent**, menu de 7 entrées **au « Mon/Ma »** |
-| G2 | Tableau de bord | Carte « Mon parcours » avec le statut **Qualifié ✓** |
-| G3 | Menu **Mon carnet ARCEP** | **Son seul** carnet, avec son total d'heures |
-| G4 | Déplier le carnet | 3 entrées signées, 2 non signées |
-| G5 | **Ajouter une entrée** | Activité + durée ; elle apparaît comme non signée |
-| G6 | Menu **Ma probation** | Uniquement ses propres périodes |
-| G7 | Menu **Mes évaluations** | Uniquement ses sessions |
-| G8 | Menu **Formations** | Uniquement les cours **publiés** |
-
-### 4.8 Cumul de rôles — `ASE-2024-0031` / `Eval@2024!`
-
-| # | Action | Résultat attendu |
-|---|---|---|
-| R1 | Se connecter | Ce compte porte **Évaluateur + Mentor** |
-| R2 | Vérifier le menu | Le rôle le plus élevé détermine la vue (Évaluateur) |
-| R3 | Accéder aux mentorats | L'accès reste autorisé grâce au second rôle |
+| Règle | Comment la constater à l'écran |
+|---|---|
+| RG1 | La date de fin d'une période d'essai est affichée, jamais saisissable : 3 mois après le début |
+| RG2 | Le bouton « Renouveler » disparaît après le premier renouvellement |
+| RG3 | Le tableau de bord signale les essais dont l'évaluation est due dans 14 jours |
+| RG4 | Une évaluation d'essai présente trois parties en nombre égal |
+| RG5 | 69/100 → échec, 70/100 → réussite, partout (essai, mentorat, EAMAC) |
+| RG6 | Les trois documents ont un en-tête et une structure communs |
+| RG7 | Une période d'essai non concluante après renouvellement permet la rupture |
+| RG8 | Aucun mentor n'est affectable à un agent dont l'essai n'est pas concluant |
+| RG9 | La note provisoire apparaît dès la soumission, sans intervention humaine |
+| **RG10** | **Consigner une activité dans un carnet validé le fait repasser « non validé »** |
+| RG11 | Modifier une question utilisée crée une version ; la difficulté reste dans 1–5 |
+| RG12 | Toute connexion, réussie ou non, apparaît dans le journal |
+| RG13 | Un compte n'a qu'une seule unité |
+| RG14 | « Mon parcours » n'a aucun champ d'étape modifiable |
+| RG15 | Un agent ne voit que ses propres données |
+| RG16 | La note reste masquée jusqu'à la validation |
+| RG17 | Le téléchargement d'un document non validé est refusé |
+| RG18 | Une évaluation déjà composée ne se rouvre pas |
+| RG19 | Un mentor déjà occupé n'apparaît pas dans la liste |
+| RG20 | L'échéance de maintien est à 2 ans, l'alerte à 3 mois |
+| RG21 | Un tirage impossible ne crée aucune évaluation |
+| RG22 | Aminata SANKARA voit à la fois le menu « agent » et le menu « mentor » |
+| RG23 | Les réponses sont sauvegardées pendant la composition ; hors créneau, l'accès est refusé |
+| RG24 | Un fichier de plus de 5 Mo est refusé, partout |
 
 ---
 
-## 5. Tests des règles métier
+## 6. Cloisonnement et contrôle d'accès
 
-Ce sont les règles que le jury est le plus susceptible de questionner.
-
-### 5.1 Période d'essai
-
-| Règle | Comment la vérifier | Attendu |
-|---|---|---|
-| Note minimale 70/100 | Finaliser avec 69 puis avec 70 | 69 → `FAILED`, 70 → `PASSED` |
-| 2 tentatives maximum | Voir `ASE-2024-0113` (2 échecs) puis tenter une 3<sup>e</sup> | Création refusée |
-| Pas de 2<sup>e</sup> si la 1<sup>re</sup> est réussie | Tenter une 2<sup>e</sup> sur `ASE-2024-0111` | Refusé : « La 1<sup>re</sup> tentative a été réussie » |
-| Durée ≈ 3 mois | Créer une période de 5 jours | Refusé : « doit être approximativement de 3 mois (80 à 100 jours) » |
-| Alerte à J-14 | Tableau de bord Évaluateur | `ASE-2024-0110` apparaît (échéance J+10) |
-
-### 5.2 Évaluations
-
-| Règle | Comment la vérifier | Attendu |
-|---|---|---|
-| Correction **manuelle** | Soumettre une copie | Aucun score automatique : l'évaluateur saisit chaque note |
-| Workflow en 4 étapes | Dérouler E4 → E9 → C4 | `SUBMITTED` → `CORRECTING` → `PENDING_APPROVAL` → `GRADED` |
-| Score calculé sur l'examen complet | Ne répondre qu'à 1 question sur 4 et la réussir | **25/100**, et non 100/100 |
-| Rejet par le chef | Rejeter une correction | Statut `REJECTED`, motif obligatoire, l'évaluateur peut recorriger |
-| Score borné au barème | Saisir 999 sur une question à 10 points | Refusé |
-
-### 5.3 Carnet ARCEP
-
-| Règle | Comment la vérifier | Attendu |
-|---|---|---|
-| Création automatique | Passer un agent en `QUALIFIED` depuis l'admin Django | Son carnet est créé par signal |
-| Un seul carnet par agent | Tenter d'en créer un second | Refusé (relation un-à-un) |
-| Signature par le chef d'unité | Essayer de signer en tant qu'agent | Refusé (403) |
-| Validité = couverture par une signature | Comparer entrées anciennes et récentes | Anciennes « signées », récentes « non signées » |
-
-### 5.4 Maintien de qualification
-
-| Règle | Comment la vérifier | Attendu |
-|---|---|---|
-| Seuil 70/100 | Finaliser avec 69 puis 70 | 69 → `FAILED`, 70 → `PASSED` |
-| Suspension sur échec | Finaliser le maintien de `ASE-2024-0105` avec 50 | L'agent passe en **SUSPENDED** |
-| Dispense | En tant que chef d'unité, dispenser un contrôle | Statut → `WAIVED` |
-| Détection des retards | Menu Maintien QF | `ASE-2024-0105` signalé en retard |
-
-### 5.5 Qualification initiale
-
-| Règle | Comment la vérifier | Attendu |
-|---|---|---|
-| Seuil 80/100 (EAMAC) | Consulter « Qualification initiale CNS (EAMAC) » | `passing_score` = 80 |
-
----
-
-## 6. Tests de sécurité et de cloisonnement
-
-| # | Test | Attendu |
-|---|---|---|
-| S1 | Ouvrir http://localhost:5173/dashboard sans être connecté | Redirection vers `/login` |
-| S2 | Ouvrir http://localhost:5173/page-inexistante | Page « Page introuvable » (pas d'écran blanc) |
-| S3 | Se connecter avec un mauvais mot de passe | Message « Matricule ou mot de passe incorrect » |
-| S4 | Se connecter avec un matricule mal formé | Refusé (format attendu `ASE-YYYY-NNNN`) |
-| S5 | En tant qu'**agent**, aller sur `/units` par l'URL | Aucune donnée d'autres agents n'est exposée |
-| S6 | En tant qu'**agent**, appeler `/api/v1/audit/logs/` | **403** (réservé à l'administrateur) |
-| S7 | En tant que **chef d'unité**, créer un utilisateur via l'API | **403** (réservé à l'administrateur) |
-| S8 | Un agent tente de consulter le carnet ARCEP d'un autre | **404** (cloisonnement) |
-| S9 | **Se déconnecter** | Retour à `/login` ; le jeton est blacklisté côté serveur |
-| S10 | Après déconnexion, revenir en arrière dans le navigateur | Pas d'accès aux données ; redirection vers `/login` |
-| S11 | Laisser la session ouverte > 60 min puis agir | Le jeton est renouvelé **sans déconnexion** |
-| S12 | Se connecter à l'admin Django avec le matricule | Le formulaire attend bien un matricule |
-
-### Vérifier la traçabilité
-
-En tant qu'administrateur, après avoir effectué quelques actions :
-
-| # | Test | Attendu |
-|---|---|---|
-| T1 | `/api/v1/audit/logs/` | Chaque POST/PUT/PATCH/DELETE est journalisé (méthode, endpoint, code, IP) |
-| T2 | Vérifier qu'aucun mot de passe n'y figure | Les champs `password` sont retirés des journaux |
-| T3 | `/api/v1/audit/logins/` | Connexions **réussies et échouées** enregistrées |
-
----
-
-## 7. Tests de l'API via Swagger
-
-Ouvrir http://127.0.0.1:8000/api/docs/
+### 6.1 Par l'interface
 
 | # | Action | Résultat attendu |
 |---|---|---|
-| W1 | Vérifier la liste des endpoints | Tous les modules présents, dont `/auth/logout/` |
-| W2 | `POST /api/v1/auth/login/` avec `ASE-2024-0001` / `Admin2024` | 200, avec `access`, `refresh` et un bloc `user` contenant `roles` et `is_admin` |
-| W3 | Cliquer **Authorize** et coller le jeton `access` | Les appels suivants sont authentifiés |
-| W4 | `GET /api/v1/auth/me/` | Profil complet : `full_name`, `roles`, `status`, `agent_profile` |
-| W5 | `GET /api/v1/auth/users/?page_size=100` | 23 agents, chacun avec `user_detail` et `unit_detail` |
-| W6 | `GET /api/v1/probation/evaluation-due/` | Les périodes à échéance J-14 |
-| W7 | `GET /api/v1/training/maintenances/overdue/` | Les contrôles en retard |
-| W8 | `POST /api/v1/auth/token/refresh/` avec le `refresh` | 200, et un **nouveau** `refresh` est renvoyé |
-| W9 | Rappeler `/token/refresh/` avec l'**ancien** `refresh` | **401** (jeton blacklisté après rotation) |
-| W10 | `GET /api/v1/arcep/entries/?book=1` | Uniquement les entrées de ce carnet |
-| W11 | `POST /api/v1/probation/` avec une durée de 5 jours | **400** avec le message métier (pas de 500) |
+| 1 | Se connecter en agent, regarder le menu | Aucune entrée d'administration, de validation ni de correction |
+| 2 | Saisir `/comptes/utilisateurs` dans la barre d'adresse | « Accès refusé » |
+| 3 | Saisir `/carnet/a-viser` en tant qu'agent | « Accès refusé » |
+
+### 6.2 Par l'API (le vrai contrôle)
+
+Le filtrage du menu n'est qu'un confort : le serveur refait tous les contrôles
+(ENF2). À vérifier avec Swagger, connecté en **agent** :
+
+| Appel | Réponse attendue |
+|---|---|
+| `GET /api/v1/comptes/utilisateurs/` | **200**, mais une seule fiche : la sienne (RG15) |
+| `GET /api/v1/comptes/journal-connexions/` | **403** |
+| `POST /api/v1/carnet/carnets/{id}/valider/` | **403** — seul le chef d'unité vise |
+| `POST /api/v1/carnet/carnets/elements/` avec `agent` = un collègue | **403** (RG15) |
+| `GET /api/v1/documents/{id}/telecharger/` sur un document en attente | **403** (RG17) |
+| `GET /api/v1/evaluations/composition/{id}/` hors créneau | **403** (RG23) |
+
+Connecté en **chef d'unité d'une autre unité** :
+
+| Appel | Réponse attendue |
+|---|---|
+| `POST /api/v1/carnet/carnets/{id}/valider/` sur un carnet d'une autre unité | **403** ou **404** |
+
+### 6.3 Traçabilité
+
+| # | Action | Résultat attendu |
+|---|---|---|
+| 1 | Valider un document, puis consulter la liste | L'approbateur et la date de décision sont affichés (ENF3) |
+| 2 | Viser un carnet, puis le consulter | Le chef d'unité et la date du visa sont affichés |
+| 3 | Valider une copie, puis consulter la correction | Le correcteur et la date sont conservés |
+
+---
+
+## 7. L'API par Swagger
+
+http://127.0.0.1:8000/api/docs/
+
+La session est partagée avec l'application React : il suffit d'être connecté
+dans l'interface pour que Swagger appelle l'API sous la même identité.
+
+Pour une écriture (POST, PUT, PATCH, DELETE), Django exige le jeton CSRF.
+Swagger l'envoie si le cookie `csrftoken` est posé — ouvrir une fois
+`/api/v1/comptes/csrf/` suffit.
+
+| Module | Routes |
+|---|---|
+| comptes | `/comptes/connexion/`, `/comptes/moi/`, `/comptes/utilisateurs/`, `/comptes/unites/`, `/comptes/journal-connexions/` |
+| parcours | `/parcours/periodes-essai/`, `/parcours/mentorats/`, `/parcours/formations/`, `/parcours/qualifications/`, `/parcours/pieces-dossier/`, `/parcours/resume/` |
+| evaluations | `/evaluations/questions/`, `/evaluations/evaluations/`, `/evaluations/composition/{id}/`, `/evaluations/copies/` |
+| cours | `/cours/`, `/cours/par-theme/`, `/cours/themes/` |
+| documents | `/documents/`, `/documents/produire/`, `/documents/{id}/decider/`, `/documents/{id}/telecharger/` |
+| carnet | `/carnet/carnets/`, `/carnet/carnets/mien/`, `/carnet/carnets/elements/`, `/carnet/carnets/{id}/valider/`, `/carnet/carnets/{id}/telecharger/` |
 
 ---
 
 ## 8. Fiche de suivi
 
-À imprimer et cocher pendant la campagne de tests.
+À imprimer et à remplir pendant la séance.
 
-```
-PREPARATION
-[ ] Backend lancé                        [ ] Frontend lancé
-[ ] seed_demo exécuté                    [ ] 161 tests automatisés OK
+| § | Scénario | Compte | Attendu | Constaté | OK |
+|---|---|---|---|---|---|
+| 4.1 | Connexion, session, déconnexion | tous | | | ☐ |
+| 4.2 | Administration des comptes, unités, journal | `alassane.zongo` | UC2–UC5 | | ☐ |
+| 4.3 | Périodes d'essai, mentor, échéances | `salimata.compaore` | UC6–UC8, UC12 | | ☐ |
+| 4.4 | Banque de questions, génération, EAMAC | `mariam.ouedraogo` | UC11, UC13, UC14 | | ☐ |
+| 4.5 | Composition, pièces, notes | `fatoumata.kabore` | UC15, UC18, UC26 | | ☐ |
+| 4.6 | Correction et avis | évaluateur, responsable | UC16, UC17 | | ☐ |
+| 4.7 | Documents : produire, valider, télécharger | 3 comptes | UC21, UC22, UC25 | | ☐ |
+| 4.8 | Carnet ARCEP : consigner, viser, télécharger | 3 comptes | UC23, UC24 | | ☐ |
+| 4.9 | Cours : déposer, consulter | instructeur, agent | UC19, UC20 | | ☐ |
+| 4.10 | Évaluation du mentorat | `issa.sawadogo` | UC9 | | ☐ |
+| 5 | Les 24 règles de gestion | — | RG1–RG24 | | ☐ |
+| 6 | Cloisonnement et traçabilité | — | ENF2, ENF3, RG15 | | ☐ |
+| 7 | API par Swagger | — | — | | ☐ |
 
-PAR ROLE
-[ ] A1-A11   Administrateur
-[ ] C1-C12   Chef d'unité
-[ ] E1-E14   Évaluateur
-[ ] M1-M5    Mentor
-[ ] I1-I5    Instructeur
-[ ] P1-P5    Approbateur
-[ ] G1-G8    Agent
-[ ] R1-R3    Cumul de rôles
-
-REGLES METIER
-[ ] 5.1 Période d'essai (5 règles)
-[ ] 5.2 Évaluations (5 règles)
-[ ] 5.3 Carnet ARCEP (4 règles)
-[ ] 5.4 Maintien de qualification (4 règles)
-[ ] 5.5 Qualification initiale
-
-SECURITE
-[ ] S1-S12   Authentification et cloisonnement
-[ ] T1-T3    Traçabilité
-
-API
-[ ] W1-W11   Swagger
-```
+**Date de la séance** : ............................
+**Testeur** : ............................................
 
 ---
 
-## Annexe — Remettre la base à zéro
+## Limite connue
 
-```powershell
-cd asecna_backend
-
-# Repartir du jeu de démonstration (conserve les comptes et le référentiel)
-python manage.py seed_demo --reset --settings=config.settings.development
-
-# Repartir d'une base totalement vierge
-Remove-Item db.sqlite3
-python manage.py migrate --settings=config.settings.development
-python manage.py loaddata fixtures/initial_data.json --settings=config.settings.development
-python manage.py seed_demo --settings=config.settings.development
-```
+La **mise en page des PDF** (rapports, bordereau, carnet) est **provisoire** :
+les canevas officiels de l'unité QIP n'ont pas été fournis. Les PDF contiennent
+bien les données attendues et un espace de signature (EF27), mais leur
+présentation reste à aligner. Voir `AUDIT.md`, §10.1 écart E1.

@@ -1,0 +1,255 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+
+import { formationsApi, messageErreurApi, parcoursApi, utilisateursApi } from '../../api'
+import { useAuth } from '../../store/authContextValue'
+import type { Formation, Utilisateur, ValeurEnumeration } from '../../types'
+import PageHeader from '../../components/ui/PageHeader'
+import { GraduationCap } from 'lucide-react'
+import EtatVide from '../../components/ui/EtatVide'
+
+/**
+ * UC10 — Enregistrer les formations et les stages (DS05).
+ *
+ * Liste et formulaire des formations d'un agent. Les quatre types sont ceux
+ * du diagramme de classes : pré-qualification, stage qualifiant, stage non
+ * qualifiant et maintien (RG9).
+ */
+export default function PageFormations() {
+    const { aUnDesRoles, estAdministrateur } = useAuth()
+    const peutSaisir = estAdministrateur || aUnDesRoles('instructeur')
+
+    const [formations, setFormations] = useState<Formation[]>([])
+    const [agents, setAgents] = useState<Utilisateur[]>([])
+    const [types, setTypes] = useState<ValeurEnumeration[]>([])
+    const [filtreType, setFiltreType] = useState('')
+    const [chargement, setChargement] = useState(true)
+    const [erreur, setErreur] = useState<string | null>(null)
+    const [message, setMessage] = useState<string | null>(null)
+
+    const charger = useCallback(async () => {
+        setChargement(true)
+        try {
+            const reponse = await formationsApi.lister(
+                filtreType ? { type: filtreType } : {},
+            )
+            setFormations(reponse.data.results ?? [])
+        } catch (exception) {
+            setErreur(messageErreurApi(exception))
+        } finally {
+            setChargement(false)
+        }
+    }, [filtreType])
+
+    useEffect(() => {
+        void charger()
+    }, [charger])
+
+    useEffect(() => {
+        parcoursApi
+            .enumerations()
+            .then((r) => setTypes(r.data.typesFormation))
+            .catch(() => undefined)
+        if (peutSaisir) {
+            utilisateursApi
+                .lister({ actif: 'true' })
+                .then((r) => setAgents(r.data.results ?? []))
+                .catch(() => undefined)
+        }
+    }, [peutSaisir])
+
+    async function enregistrer(evenement: FormEvent<HTMLFormElement>) {
+        evenement.preventDefault()
+        const formulaire = evenement.currentTarget
+        const donnees = new FormData(formulaire)
+
+        setErreur(null)
+        setMessage(null)
+        try {
+            await formationsApi.creer({
+                agent: Number(donnees.get('agent')),
+                type: donnees.get('type'),
+                intitule: donnees.get('intitule'),
+                dateDebut: donnees.get('dateDebut'),
+                dateFin: donnees.get('dateFin') || null,
+                lieu: donnees.get('lieu') || '',
+            })
+            setMessage('Formation enregistrée.')
+            formulaire.reset()
+            await charger()
+        } catch (exception) {
+            setErreur(messageErreurApi(exception))
+        }
+    }
+
+    return (
+        <div className="space-y-6">
+            <PageHeader
+                titre="Formations et stages"
+                icone={GraduationCap}
+                sousTitre="UC10 — pré-qualification, stages qualifiants ou non, et maintien"
+                fil={[{ label: 'Parcours' }, { label: "Formations et stages" }]}
+            />
+
+            {message && (
+                <p className="alerte alerte-succes">
+                    {message}
+                </p>
+            )}
+            {erreur && (
+                <p role="alert" className="alerte alerte-erreur">
+                    {erreur}
+                </p>
+            )}
+
+            {peutSaisir && (
+                <form onSubmit={enregistrer} className="card space-y-4">
+                    <h2 className="text-lg font-semibold text-[var(--text-strong)]">
+                        Enregistrer une formation ou un stage
+                    </h2>
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        <div>
+                            <label htmlFor="agent" className="block text-sm font-medium text-[var(--text)] mb-1">
+                                Agent <span className="text-red-600">*</span>
+                            </label>
+                            <select
+                                id="agent" name="agent" required
+                                className="w-full form-control"
+                            >
+                                <option value="">Choisir…</option>
+                                {agents.map((agent) => (
+                                    <option key={agent.id} value={agent.id}>
+                                        {agent.matricule} — {agent.nomComplet}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <div>
+                            <label htmlFor="type" className="block text-sm font-medium text-[var(--text)] mb-1">
+                                Type <span className="text-red-600">*</span>
+                            </label>
+                            <select
+                                id="type" name="type" required
+                                className="w-full form-control"
+                            >
+                                <option value="">Choisir…</option>
+                                {types.map((type) => (
+                                    <option key={type.valeur} value={type.valeur}>{type.libelle}</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div>
+                            <label htmlFor="intitule" className="block text-sm font-medium text-[var(--text)] mb-1">
+                                Intitulé <span className="text-red-600">*</span>
+                            </label>
+                            <input
+                                id="intitule" name="intitule" type="text" required
+                                className="w-full form-control"
+                            />
+                        </div>
+                        <div>
+                            <label htmlFor="dateDebut" className="block text-sm font-medium text-[var(--text)] mb-1">
+                                Date de début <span className="text-red-600">*</span>
+                            </label>
+                            <input
+                                id="dateDebut" name="dateDebut" type="date" required
+                                className="w-full form-control"
+                            />
+                        </div>
+                        <div>
+                            <label htmlFor="dateFin" className="block text-sm font-medium text-[var(--text)] mb-1">
+                                Date de fin
+                            </label>
+                            <input
+                                id="dateFin" name="dateFin" type="date"
+                                className="w-full form-control"
+                            />
+                        </div>
+                        <div>
+                            <label htmlFor="lieu" className="block text-sm font-medium text-[var(--text)] mb-1">
+                                Lieu
+                            </label>
+                            <input
+                                id="lieu" name="lieu" type="text"
+                                className="w-full form-control"
+                            />
+                        </div>
+                    </div>
+                    <button
+                        type="submit"
+                        className="btn btn-primary text-white px-4 py-2 text-sm font-medium"
+                    >
+                        Enregistrer
+                    </button>
+                </form>
+            )}
+
+            <div>
+                <label htmlFor="filtreType" className="text-sm text-[var(--text)] mr-2">
+                    Filtrer par type :
+                </label>
+                <select
+                    id="filtreType"
+                    value={filtreType}
+                    onChange={(e) => setFiltreType(e.target.value)}
+                    className="form-control"
+                >
+                    <option value="">Tous les types</option>
+                    {types.map((type) => (
+                        <option key={type.valeur} value={type.valeur}>{type.libelle}</option>
+                    ))}
+                </select>
+            </div>
+
+            <section className="card card-flush overflow-x-auto">
+                {chargement ? (
+                    <p className="p-4 text-[var(--text-muted)]">Chargement…</p>
+                ) : formations.length === 0 ? (
+                    <EtatVide
+                        titre="Aucune formation"
+                        message="Enregistrez une formation ou un stage : la qualification en découlera une fois le résultat saisi (UC11)."
+                        icone={GraduationCap}
+                    />
+                ) : (
+                    <table className="table-admin">
+                        <caption className="sr-only">Formations et stages</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col" className="font-medium">Agent</th>
+                                <th scope="col" className="font-medium">Type</th>
+                                <th scope="col" className="font-medium">Intitulé</th>
+                                <th scope="col" className="font-medium">Période</th>
+                                <th scope="col" className="font-medium">Résultat</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--border)]">
+                            {formations.map((formation) => (
+                                <tr key={formation.id} className="hover:bg-[var(--surface-muted)]">
+                                    <td>
+                                        <div>{formation.agentDetail?.nomComplet}</div>
+                                        <div className="text-xs font-mono text-[var(--text-muted)]">
+                                            {formation.agentDetail?.matricule}
+                                        </div>
+                                    </td>
+                                    <td>{formation.libelleType}</td>
+                                    <td>{formation.intitule}</td>
+                                    <td className="text-[var(--text-muted)]">
+                                        {formaterPeriode(formation.dateDebut, formation.dateFin)}
+                                    </td>
+                                    <td>
+                                        {formation.resultat === true ? (
+                                            <span className="text-green-700">Admis</span>
+                                        ) : formation.resultat === false ? (
+                                            <span className="text-orange-700">Non admis</span>
+                                        ) : (
+                                            <span className="text-[var(--text-muted)]">En cours</span>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
+            </section>
+        </div>
+    )
+}

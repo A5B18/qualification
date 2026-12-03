@@ -1,213 +1,294 @@
-"""Views pour arcep — avec contrôle d'accès strict selon les rôles."""
+"""
+Vues API de l'application « carnet ».
 
-from rest_framework import viewsets, status
+  UC23 Consigner une activité ......... DS15 → VueCarnet.ajouter_element
+  UC24 Valider le carnet ARCEP ........ DS16 → VueCarnet.valider
+       Télécharger le carnet validé ...      → VueCarnet.telecharger
+
+RG10 — un seul carnet par agent, validé par le chef d'unité ; tout ajout
+relance la validation (la règle est portée par `CarnetARCEP.ajouterElement`).
+RG15 — un agent ne voit et ne complète que son propre carnet.
+"""
+
+from __future__ import annotations
+
+from django.core.exceptions import ValidationError as ErreurModele
+from django.http import FileResponse
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
 
-from apps.comptes.permissions import ApprobateurRequis, AdministrateurRequis, ChefUniteRequis
+from apps.comptes.models import LibelleRole
+from apps.comptes.permissions import ChefUniteRequis, EstAuthentifieEtActif
+from apps.comptes.views import erreur
 
-from apps.carnet.models import ARCEPBook, ARCEPEntry, ARCEPSignature
-from apps.carnet.serializers import ARCEPBookSerializer, ARCEPEntrySerializer, ARCEPSignatureSerializer
+from .canevas import contenu_carnet, engendrer_pdf
+from .models import CarnetARCEP, ElementCarnet
+from .serializers import (
+    AjoutElementSerializer,
+    CarnetARCEPSerializer,
+    CarnetDetailSerializer,
+    ElementCarnetSerializer,
+)
 
-
-class ARCEPBookViewSet(viewsets.ReadOnlyModelViewSet):
-    """
-    Carnet ARCEP — lecture seule via l'API.
-    Création automatique via signal (statut QUALIFIED).
-    Seul l'admin peut créer/supprimer via l'interface d'admin.
-
-    Lecture :
-      - Agent : uniquement son carnet
-      - UNIT_CHIEF / ADMIN : tous les carnets
-    """
-    serializer_class = ARCEPBookSerializer
-    # Jamais consulte a l'execution (get_queryset ci-dessous le remplace) ;
-    # present pour que drf-spectacular type le parametre de chemin `id`
-    # en entier au lieu de le deduire d'un get_queryset() qui echoue
-    # hors requete.
-    queryset = ARCEPBook.objects.none()
-
-    def get_queryset(self):
-        user = self.request.user
-        if user.estAdministrateur or user.aRole('chefUnite') or user.estApprobateur:
-            qs = ARCEPBook.objects.all().select_related('agent')
-        else:
-            qs = ARCEPBook.objects.filter(agent=user).select_related('agent')
-        # Filtre ?agent=<id> utilise par la fiche detaillee d'un agent
-        agent_id = self.request.query_params.get('agent')
-        if agent_id:
-            qs = qs.filter(agent_id=agent_id)
-        # Ordre explicite : sans lui la pagination DRF est instable
-        return qs.order_by('-opened_at', 'id')
-
-    def get_permissions(self):
-        return [IsAuthenticated()]
+#: Rôles d'encadrement : ils voient les carnets des agents de leur unité.
+#: Section 3 — le chef d'unité suit les agents de son unité ; le responsable
+#: et le mentor ont besoin de la même liste pour leur propre suivi.
+ROLES_ENCADREMENT = (
+    LibelleRole.CHEF_UNITE, LibelleRole.RESPONSABLE, LibelleRole.MENTOR,
+)
 
 
-class ARCEPEntryViewSet(viewsets.ModelViewSet):
-    """
-    Entrées du carnet ARCEP.
+class VueCarnet(viewsets.ReadOnlyModelViewSet):
+    """Carnet ARCEP : consultation, consignation, validation, édition."""
 
-    Permissions :
-      - Lecture : agent (ses propres entrées) + UNIT_CHIEF/ADMIN
-      - Création : agent (uniquement dans son propre carnet)
-      - Modification/suppression : agent concerné (tant que non validée) ou ADMIN
-    """
-    serializer_class = ARCEPEntrySerializer
-    # Jamais consulte a l'execution (get_queryset ci-dessous le remplace) ;
-    # present pour que drf-spectacular type le parametre de chemin `id`
-    # en entier au lieu de le deduire d'un get_queryset() qui echoue
-    # hors requete.
-    queryset = ARCEPEntry.objects.none()
+    serializer_class = CarnetARCEPSerializer
+    permission_classes = [EstAuthentifieEtActif]
+    queryset = CarnetARCEP.objects.none()  # remplacé par get_queryset()
 
     def get_queryset(self):
-        user = self.request.user
-        if user.estAdministrateur or user.aRole('chefUnite') or user.estApprobateur:
-            qs = ARCEPEntry.objects.all().select_related('book', 'book__agent')
-        else:
-            # Agent : uniquement ses propres entrées
-            qs = ARCEPEntry.objects.filter(book__agent=user).select_related('book', 'book__agent')
-        # Filtres ?book=<id> / ?agent=<id> : sans eux le frontend affichait
-        # toutes les entrées de tous les carnets sous chaque carnet.
-        book_id = self.request.query_params.get('book')
-        if book_id:
-            qs = qs.filter(book_id=book_id)
-        agent_id = self.request.query_params.get('agent')
-        if agent_id:
-            qs = qs.filter(book__agent_id=agent_id)
-        return qs.order_by('-entry_date', '-id')
+        utilisateur = self.request.user
+        base = CarnetARCEP.objects.select_related(
+            'agent__unite', 'chefUnite',
+        ).prefetch_related('elements')
 
-    def get_permissions(self):
-        return [IsAuthenticated()]
-
-    def perform_create(self, serializer):
-        """Vérifie que l'agent ne crée une entrée que dans son propre carnet."""
-        user = self.request.user
-        book = serializer.validated_data.get('book')
-        if book and not user.estAdministrateur and book.agent != user:
-            from rest_framework.exceptions import PermissionDenied
-            raise PermissionDenied("Vous ne pouvez ajouter des entrées que dans votre propre carnet.")
-        serializer.save()
-
-    def perform_update(self, serializer):
-        """Empêche la modification d'une entrée déjà validée (sauf admin)."""
-        user = self.request.user
-        instance = self.get_object()
-        if not user.estAdministrateur and instance.is_validated:
-            from rest_framework.exceptions import PermissionDenied
-            raise PermissionDenied("Cette entrée a été signée par le chef d'unité et ne peut plus être modifiée.")
-        if not user.estAdministrateur and instance.book.agent != user:
-            from rest_framework.exceptions import PermissionDenied
-            raise PermissionDenied("Vous ne pouvez modifier que vos propres entrées.")
-        serializer.save()
-
-
-class ARCEPSignatureViewSet(viewsets.ModelViewSet):
-    """
-    Signatures du carnet ARCEP.
-
-    Règle métier : seul un CHEF_UNITE peut signer.
-    Une signature valide toutes les entrées de la période couverte.
-
-    Lecture : agent (ses signatures) + UNIT_CHIEF + ADMIN
-    Création/modification : UNIT_CHIEF uniquement
-    """
-    serializer_class = ARCEPSignatureSerializer
-    # Jamais consulte a l'execution (get_queryset ci-dessous le remplace) ;
-    # present pour que drf-spectacular type le parametre de chemin `id`
-    # en entier au lieu de le deduire d'un get_queryset() qui echoue
-    # hors requete.
-    queryset = ARCEPSignature.objects.none()
-
-    def get_queryset(self):
-        user = self.request.user
-        base = ARCEPSignature.objects.select_related('book', 'book__agent', 'unit_chief')
-        if user.estAdministrateur or user.aRole('chefUnite') or user.estApprobateur:
+        if utilisateur.estAdministrateur:
             qs = base.all()
+        elif any(utilisateur.aRole(role) for role in ROLES_ENCADREMENT):
+            # Section 3 — le chef d'unité suit « les agents de son unité ».
+            qs = base.filter(agent__unite=utilisateur.unite)
         else:
-            qs = base.filter(book__agent=user)
-        book_id = self.request.query_params.get('book')
-        if book_id:
-            qs = qs.filter(book_id=book_id)
-        agent_id = self.request.query_params.get('agent')
-        if agent_id:
-            qs = qs.filter(book__agent_id=agent_id)
-        return qs.order_by('-signed_at', '-id')
+            # RG15 — l'agent n'accède qu'à son propre carnet.
+            return base.filter(agent=utilisateur)
 
-    def get_permissions(self):
-        # `covered_entries` est une lecture : un agent doit pouvoir consulter
-        # les entrées couvertes par la signature de son propre carnet.
-        # Elle retombait auparavant sur ChefUniteRequis et renvoyait donc 403.
-        if self.action in ('list', 'retrieve', 'covered_entries'):
-            return [IsAuthenticated()]
-        # Seul le chef d'unité peut signer
-        return [IsAuthenticated(), ChefUniteRequis()]
+        agent = self.request.query_params.get('agent')
+        if agent:
+            qs = qs.filter(agent_id=agent)
+        valide = self.request.query_params.get('valide')
+        if valide in ('true', 'false'):
+            qs = qs.filter(valide=(valide == 'true'))
+        return qs.order_by('agent__matricule')
 
-    def create(self, request, *args, **kwargs):
+    def get_serializer_class(self):
+        if self.action in ('retrieve', 'mon_carnet'):
+            return CarnetDetailSerializer
+        return CarnetARCEPSerializer
+
+    # ── Le carnet de l'agent connecté ───────────────────────────────────────
+
+    @action(detail=False, methods=['get'], url_path='mien')
+    def mon_carnet(self, request):
         """
-        Crée une signature.
+        DS15/DS16 — le carnet de l'agent connecté, ouvert au besoin.
 
-        Si la période n'est pas transmise, elle est déduite des entrées du
-        carnet qui ne sont pas encore couvertes par une signature — c'est le
-        comportement annoncé par l'interface (« la signature couvre toutes les
-        entrées non encore signées »), qui n'envoie que `book` et `comment`.
-        Le calcul est fait ici, avant la validation, car la période participe à
-        une contrainte d'unicité et DRF la rend donc obligatoire.
+        RG10 — `pourAgent()` garantit l'unicité : il récupère le carnet ou
+        l'ouvre, il n'en crée jamais un second.
         """
-        import datetime
+        carnet = CarnetARCEP.pourAgent(request.user)
+        return Response(CarnetDetailSerializer(carnet).data)
 
-        data = request.data.copy()
-        if not data.get('period_start') or not data.get('period_end'):
-            book = ARCEPBook.objects.filter(pk=data.get('book')).first()
-            if book is not None:
-                start, end = _unsigned_period(book)
-            else:
-                start = end = datetime.date.today()
-            data['period_start'] = data.get('period_start') or start.isoformat()
-            data['period_end'] = data.get('period_end') or end.isoformat()
+    # ── UC23 — Consigner une activité (DS15) ────────────────────────────────
 
-        serializer = self.get_serializer(data=data)
-        serializer.is_valid(raise_exception=True)
-        self.perform_create(serializer)
-        headers = self.get_success_headers(serializer.data)
-        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+    @action(detail=False, methods=['post'], url_path='elements')
+    def ajouter_element(self, request):
+        """
+        DS15 — ajouterElement(date, nature, description).
 
-    def perform_create(self, serializer):
-        """Force le unit_chief à l'utilisateur connecté."""
-        serializer.save(unit_chief=self.request.user)
+        RG15 — l'agent consigne dans son propre carnet. Un encadrant peut
+        consigner pour un agent de son unité en passant `agent`.
+        """
+        formulaire = AjoutElementSerializer(data=request.data)
+        if not formulaire.is_valid():
+            return erreur('donnees_invalides', 'Élément invalide.',
+                          details=formulaire.errors)
 
-    @action(detail=True, methods=['get'], url_path='covered-entries')
-    def covered_entries(self, request, pk=None):
-        """Liste les entrées couvertes par cette signature."""
-        signature = self.get_object()
-        entries = signature.book.entries.filter(
-            entry_date__gte=signature.period_start,
-            entry_date__lte=signature.period_end,
-        ).order_by('entry_date')
-        serializer = ARCEPEntrySerializer(entries, many=True)
-        return Response({'count': entries.count(), 'results': serializer.data})
+        carnet, reponse = self._carnet_cible(request)
+        if reponse is not None:
+            return reponse
+
+        etait_valide = carnet.valide
+        donnees = formulaire.validated_data
+        element = carnet.ajouterElement(
+            date=donnees['date'],
+            nature=donnees['nature'],
+            description=donnees.get('description', ''),
+        )
+        duree = donnees.get('dureeHeures') or 0
+        if duree:
+            element.dureeHeures = duree
+            element.save(update_fields=['dureeHeures'])
+
+        carnet.refresh_from_db()
+        return Response(
+            {
+                'element': ElementCarnetSerializer(element).data,
+                'carnet': CarnetARCEPSerializer(carnet).data,
+                # RG10 — l'interface signale que le visa doit être refait.
+                'validationRelancee': etait_valide and not carnet.valide,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+    def _carnet_cible(self, request):
+        """Le carnet à compléter : le sien, ou celui d'un agent de son unité."""
+        agent_demande = request.data.get('agent')
+        if not agent_demande or str(agent_demande) == str(request.user.pk):
+            return CarnetARCEP.pourAgent(request.user), None
+
+        from apps.comptes.models import Utilisateur
+
+        habilite = request.user.estAdministrateur or any(
+            request.user.aRole(role) for role in ROLES_ENCADREMENT
+        )
+        if not habilite:
+            return None, erreur(
+                'carnet_etranger',
+                "Vous ne pouvez consigner que dans votre propre carnet (RG15).",
+                http=status.HTTP_403_FORBIDDEN,
+            )
+
+        agent = Utilisateur.objects.filter(pk=agent_demande).first()
+        if agent is None:
+            return None, erreur('introuvable', 'Agent introuvable.',
+                                http=status.HTTP_404_NOT_FOUND)
+        if not request.user.estAdministrateur and agent.unite_id != request.user.unite_id:
+            return None, erreur(
+                'hors_unite',
+                "Cet agent n'appartient pas à votre unité.",
+                http=status.HTTP_403_FORBIDDEN,
+            )
+        return CarnetARCEP.pourAgent(agent), None
+
+    # ── UC24 — Consulter puis valider le carnet (DS16) ──────────────────────
+
+    @action(detail=True, methods=['get'], url_path='elements')
+    def elements(self, request, pk=None):
+        """DS16 — getElements() : les éléments consignés."""
+        carnet = self.get_object()
+        elements = carnet.getElements()
+        return Response({
+            'count': elements.count(),
+            'results': ElementCarnetSerializer(elements, many=True).data,
+        })
+
+    @action(detail=True, methods=['get'], url_path='contenu')
+    def contenu(self, request, pk=None):
+        """Aperçu du carnet, identique à ce que montre le PDF."""
+        return Response(contenu_carnet(self.get_object()))
+
+    @action(detail=True, methods=['post'], url_path='valider',
+            permission_classes=[ChefUniteRequis])
+    def valider(self, request, pk=None):
+        """
+        DS16 — valider(chefUnite, date).
+
+        RG10 — seul le chef d'unité valide, et uniquement pour un agent de son
+        unité. La validation est relancée par tout ajout ultérieur.
+        """
+        carnet = self.get_object()
+
+        if (not request.user.estAdministrateur
+                and carnet.agent.unite_id != request.user.unite_id):
+            return erreur(
+                'hors_unite',
+                "Vous ne validez que les carnets des agents de votre unité.",
+                http=status.HTTP_403_FORBIDDEN,
+            )
+
+        try:
+            carnet.valider(chefUnite=request.user)
+        except ErreurModele as exception:
+            return erreur('validation_refusee', ' '.join(exception.messages))
+
+        return Response(CarnetDetailSerializer(carnet).data)
+
+    # ── Édition du carnet validé ────────────────────────────────────────────
+
+    @action(detail=True, methods=['get'], url_path='telecharger')
+    def telecharger(self, request, pk=None):
+        """
+        UC24 — téléchargement du carnet **validé**, pour impression et
+        signature manuscrite.
+
+        Même règle que RG17 pour les documents : un carnet non validé n'est
+        pas téléchargeable. Le PDF est édité à la demande : le carnet n'est
+        pas stocké sous forme de fichier.
+        """
+        carnet = self.get_object()
+        if not carnet.valide:
+            return erreur(
+                'carnet_non_valide',
+                "Ce carnet n'est pas validé : seul un carnet validé par le "
+                "chef d'unité peut être téléchargé.",
+                http=status.HTTP_403_FORBIDDEN,
+            )
+
+        nom, contenu = engendrer_pdf(carnet)
+        return FileResponse(
+            contenu.open('rb'), as_attachment=True, filename=nom,
+            content_type='application/pdf',
+        )
 
 
-def _unsigned_period(book):
+class VueElementCarnet(viewsets.ModelViewSet):
     """
-    Retourne (debut, fin) couvrant les entrees du carnet pas encore signees.
+    Éléments du carnet, pour la correction d'une saisie.
 
-    Une entree est consideree signee si une signature existante englobe sa date.
-    Si tout est deja signe, retourne la journee courante (signature a vide).
+    Un élément consigné dans un carnet **validé** n'est plus modifiable : il
+    faudrait sinon changer le contenu d'un carnet déjà visé. L'agent ajoute un
+    nouvel élément, ce qui relance la validation (RG10).
     """
-    import datetime
 
-    signatures = list(book.signatures.values_list('period_start', 'period_end'))
+    serializer_class = ElementCarnetSerializer
+    permission_classes = [EstAuthentifieEtActif]
+    queryset = ElementCarnet.objects.none()  # remplacé par get_queryset()
+    http_method_names = ['get', 'put', 'patch', 'delete', 'head', 'options']
 
-    def already_signed(entry_date):
-        return any(start <= entry_date <= end for start, end in signatures)
+    def get_queryset(self):
+        utilisateur = self.request.user
+        base = ElementCarnet.objects.select_related('carnet__agent__unite')
 
-    dates = [
-        d for d in book.entries.values_list('entry_date', flat=True)
-        if not already_signed(d)
-    ]
-    if not dates:
-        today = datetime.date.today()
-        return today, today
-    return min(dates), max(dates)
+        if utilisateur.estAdministrateur:
+            qs = base.all()
+        elif any(utilisateur.aRole(role) for role in ROLES_ENCADREMENT):
+            qs = base.filter(carnet__agent__unite=utilisateur.unite)
+        else:
+            qs = base.filter(carnet__agent=utilisateur)
+
+        carnet = self.request.query_params.get('carnet')
+        if carnet:
+            qs = qs.filter(carnet_id=carnet)
+        agent = self.request.query_params.get('agent')
+        if agent:
+            qs = qs.filter(carnet__agent_id=agent)
+        return qs.order_by('-date', '-id')
+
+    def _refuser_si_vise(self, element):
+        if element.carnet.valide:
+            return erreur(
+                'carnet_valide',
+                "Ce carnet est validé : un élément visé par le chef d'unité "
+                "n'est plus modifiable. Ajoutez un nouvel élément, ce qui "
+                "relancera la validation (RG10).",
+                http=status.HTTP_403_FORBIDDEN,
+            )
+        if not (self.request.user.estAdministrateur
+                or element.carnet.agent == self.request.user):
+            return erreur(
+                'carnet_etranger',
+                "Vous ne modifiez que les éléments de votre propre carnet (RG15).",
+                http=status.HTTP_403_FORBIDDEN,
+            )
+        return None
+
+    def update(self, request, *args, **kwargs):
+        refus = self._refuser_si_vise(self.get_object())
+        return refus or super().update(request, *args, **kwargs)
+
+    def partial_update(self, request, *args, **kwargs):
+        refus = self._refuser_si_vise(self.get_object())
+        return refus or super().partial_update(request, *args, **kwargs)
+
+    def destroy(self, request, *args, **kwargs):
+        refus = self._refuser_si_vise(self.get_object())
+        return refus or super().destroy(request, *args, **kwargs)

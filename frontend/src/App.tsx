@@ -4,12 +4,36 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import PageFicheUtilisateur from './pages/comptes/PageFicheUtilisateur'
 import PageJournal from './pages/comptes/PageJournal'
+import PageReglages from './pages/comptes/PageReglages'
 import PageUnites from './pages/comptes/PageUnites'
 import PageUtilisateurs from './pages/comptes/PageUtilisateurs'
+import PageMonCarnet from './pages/carnet/PageMonCarnet'
+import PageValidationCarnets from './pages/carnet/PageValidationCarnets'
 import PageConnexion from './pages/connexion/PageConnexion'
+import PageCours from './pages/cours/PageCours'
+import PageDepotCours from './pages/cours/PageDepotCours'
+import PageMesDocuments from './pages/documents/PageMesDocuments'
+import PageProductionDocuments from './pages/documents/PageProductionDocuments'
+import PageValidationDocuments from './pages/documents/PageValidationDocuments'
+import PageBanqueQuestions from './pages/evaluations/PageBanqueQuestions'
+import PageComposition from './pages/evaluations/PageComposition'
+import PageCorrections from './pages/evaluations/PageCorrections'
+import PageMesEvaluations from './pages/evaluations/PageMesEvaluations'
+import PageMesNotes from './pages/evaluations/PageMesNotes'
+import PageGenerationEvaluation from './pages/evaluations/PageGenerationEvaluation'
+import PageAffectationMentor from './pages/parcours/PageAffectationMentor'
+import PageEcheancesMaintien from './pages/parcours/PageEcheancesMaintien'
+import PageEvaluationMentorat from './pages/parcours/PageEvaluationMentorat'
+import PageFormations from './pages/parcours/PageFormations'
+import PageMonParcours from './pages/parcours/PageMonParcours'
+import PagePeriodeEssai from './pages/parcours/PagePeriodeEssai'
+import PagePiecesDossier from './pages/parcours/PagePiecesDossier'
+import PageResultatEamac from './pages/parcours/PageResultatEamac'
 import NotFoundPage from './pages/NotFoundPage'
 import PageTableauDeBord from './pages/tableauDeBord/PageTableauDeBord'
 import { AuthProvider } from './store/AuthContext'
+import { ConfirmationProvider } from './components/ui/ConfirmationProvider'
+import { ThemeProvider } from './store/ThemeProvider'
 import { useAuth } from './store/authContextValue'
 import type { LibelleRole } from './types'
 
@@ -19,9 +43,9 @@ import type { LibelleRole } from './types'
  * Une page React par écran, conformément au dossier : la ligne de vie
  * « boundary » de chaque diagramme de séquence correspond à une page.
  *
- * LOT 1 : UC1 (connexion, tableau de bord) et UC2 à UC5. Les écrans des lots
- * 2 à 7 seront ajoutés à leur lot — les pages d'origine sont conservées dans
- * `src/pages/_a_reprendre_lots_2_a_7/`.
+ * Les sept lots sont en place : UC1 à UC26. Les pages d'origine, antérieures
+ * à la restructuration, restent conservées dans
+ * `src/pages/_a_reprendre_lots_2_a_7/` (exclues de la compilation).
  */
 
 /** Barrière d'accès : exige une session, et éventuellement un rôle. */
@@ -36,7 +60,7 @@ function RouteProtegee({
 
     if (chargementInitial) {
         return (
-            <div className="min-h-screen flex items-center justify-center text-slate-600">
+            <div className="min-h-screen flex items-center justify-center text-[var(--text-muted)]">
                 Vérification de la session…
             </div>
         )
@@ -50,9 +74,9 @@ function RouteProtegee({
     // évite seulement d'afficher un écran qui répondrait 403.
     if (roles.length > 0 && !aUnDesRoles(...roles)) {
         return (
-            <div className="bg-white rounded-lg shadow p-6">
-                <h1 className="text-lg font-semibold text-slate-900">Accès refusé</h1>
-                <p className="text-sm text-slate-600 mt-2">
+            <div className="bg-[var(--surface)] rounded-lg shadow p-6">
+                <h1 className="text-lg font-semibold text-[var(--text-strong)]">Accès refusé</h1>
+                <p className="text-sm text-[var(--text-muted)] mt-2">
                     Votre rôle ne vous autorise pas à consulter cet écran.
                 </p>
             </div>
@@ -103,6 +127,147 @@ function Routage() {
                     }
                 />
 
+                {/* ── Lot 2 : parcours de l'agent ───────────────────────── */}
+
+                {/* RG14 — l'étape du parcours est déduite des données */}
+                <Route path="/parcours/mon-parcours" element={<PageMonParcours />} />
+
+                {/* UC6, UC7 — période d'essai (DS02) */}
+                <Route path="/parcours/periodes-essai" element={<PagePeriodeEssai />} />
+
+                {/* UC8 — affecter un mentor (DS03) */}
+                <Route
+                    path="/parcours/mentorats"
+                    element={
+                        <RouteProtegee roles={['chefUnite']}>
+                            <PageAffectationMentor />
+                        </RouteProtegee>
+                    }
+                />
+
+                {/* UC9 — évaluer le mentorat (DS04) */}
+                <Route
+                    path="/parcours/mes-mentorats"
+                    element={
+                        <RouteProtegee roles={['mentor']}>
+                            <PageEvaluationMentorat />
+                        </RouteProtegee>
+                    }
+                />
+
+                {/* UC10 — formations et stages (DS05) */}
+                <Route path="/parcours/formations" element={<PageFormations />} />
+
+                {/* UC11 — résultat EAMAC (DS06) */}
+                <Route
+                    path="/parcours/resultats-eamac"
+                    element={
+                        <RouteProtegee roles={['evaluateur']}>
+                            <PageResultatEamac />
+                        </RouteProtegee>
+                    }
+                />
+
+                {/* UC12 — échéances de maintien (DS17) */}
+                <Route path="/parcours/echeances" element={<PageEcheancesMaintien />} />
+
+                {/* UC26 — pièces du dossier (DS14) */}
+                <Route path="/parcours/mes-pieces" element={<PagePiecesDossier />} />
+
+                {/* ── Lot 3 : banque de questions et évaluations ────────── */}
+
+                {/* UC13 — gérer la banque de questions (DS07) */}
+                <Route
+                    path="/evaluations/questions"
+                    element={
+                        <RouteProtegee roles={['evaluateur']}>
+                            <PageBanqueQuestions />
+                        </RouteProtegee>
+                    }
+                />
+
+                {/* UC14 — générer une évaluation (DS08) */}
+                <Route
+                    path="/evaluations/generer"
+                    element={
+                        <RouteProtegee roles={['evaluateur']}>
+                            <PageGenerationEvaluation />
+                        </RouteProtegee>
+                    }
+                />
+
+                {/* ── Lot 4 : composition et correction ─────────────────── */}
+
+                {/* UC15 — composer une évaluation (DS09) */}
+                <Route path="/evaluations/mes-evaluations" element={<PageMesEvaluations />} />
+                <Route path="/evaluations/composer/:id" element={<PageComposition />} />
+
+                {/* UC18 — consulter ses notes */}
+                <Route path="/evaluations/mes-notes" element={<PageMesNotes />} />
+
+                {/* UC16, UC17 — valider la correction, donner un avis */}
+                <Route path="/evaluations/corrections" element={<PageCorrections />} />
+
+                {/* ── Lot 5 : cours ─────────────────────────────────────── */}
+
+                {/* UC19 — déposer un cours (DS18) */}
+                <Route
+                    path="/cours/depot"
+                    element={
+                        <RouteProtegee roles={['instructeur']}>
+                            <PageDepotCours />
+                        </RouteProtegee>
+                    }
+                />
+
+                {/* UC20 — consulter les cours */}
+                <Route path="/cours" element={<PageCours />} />
+
+                {/* ── Lot 6 : documents ─────────────────────────────────── */}
+
+                {/* UC21 — produire un document (DS12) */}
+                <Route
+                    path="/documents/produire"
+                    element={
+                        <RouteProtegee roles={['mentor', 'evaluateur', 'instructeur']}>
+                            <PageProductionDocuments />
+                        </RouteProtegee>
+                    }
+                />
+
+                {/* UC22 — valider ou rejeter un document (DS13) */}
+                <Route
+                    path="/documents/a-valider"
+                    element={
+                        <RouteProtegee roles={['chefUnite', 'responsable']}>
+                            <PageValidationDocuments />
+                        </RouteProtegee>
+                    }
+                />
+
+                {/* UC25 — télécharger un document validé (RG17) */}
+                <Route path="/documents" element={<PageMesDocuments />} />
+
+                {/* ── Lot 7 : carnet ARCEP ──────────────────────────────── */}
+
+                {/* UC23 — consigner une activité (DS15) */}
+                <Route path="/carnet/mon-carnet" element={<PageMonCarnet />} />
+
+                {/* UC24 — valider le carnet ARCEP (DS16) */}
+                <Route
+                    path="/carnet/a-viser"
+                    element={
+                        <RouteProtegee roles={['chefUnite']}>
+                            <PageValidationCarnets />
+                        </RouteProtegee>
+                    }
+                />
+
+                {/* Réglages — profil, mot de passe, apparence.
+                    Ouverte à tout utilisateur connecté : chacun n'y modifie
+                    que ses propres champs. */}
+                <Route path="/mes-reglages" element={<PageReglages />} />
+
                 {/* UC5 — journal des connexions */}
                 <Route
                     path="/comptes/journal"
@@ -121,8 +286,12 @@ function Routage() {
 
 export default function App() {
     return (
-        <AuthProvider>
-            <Routage />
-        </AuthProvider>
+        <ThemeProvider>
+            <AuthProvider>
+                <ConfirmationProvider>
+                    <Routage />
+                </ConfirmationProvider>
+            </AuthProvider>
+        </ThemeProvider>
     )
 }

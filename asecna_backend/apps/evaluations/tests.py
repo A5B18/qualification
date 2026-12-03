@@ -1,190 +1,636 @@
 """
-Tests unitaires pour l'app evaluations.
+Tests du lot 3 — banque de questions et génération des évaluations.
 
-Couvre :
-  - Question : création et propriétés
-  - Exam : création, statuts
-  - ExamSession : workflow complet de correction manuelle
-      IN_PROGRESS → SUBMITTED → CORRECTING → PENDING_APPROVAL → GRADED / REJECTED
-  - Answer : apply_correction(), is_pending_correction
-  - compute_score_from_items() basé sur evaluator_score
+Règles couvertes : RG4 (trois parties de l'évaluation d'essai), RG11
+(difficulté 1 à 5, versions des questions), RG21 (tirage sans remise, banque
+insuffisante), plus RG18 et RG23 pour les opérations du diagramme de classes.
+
+Les scénarios T13, T14 et T15 de la section 9 sont repris ici.
 """
 
 import datetime
-from django.test import TestCase
+
 from django.core.exceptions import ValidationError
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.test import APIClient
 
-from apps.comptes.models import Utilisateur as User
-from core.test_utils import creer_utilisateur
-from apps.parcours.models import Specialty, Training
-from apps.evaluations.models import Question, Exam, ExamSession, Answer
+from core.test_utils import MOT_DE_PASSE_ESSAI, creer_utilisateur, unite_essai
 
-
-def make_user(matricule, email):
-    # Depuis le lot 1 : identifiant de connexion et unite obligatoires (RG13).
-    return creer_utilisateur(matricule, email)
-
-
-class QuestionTest(TestCase):
-    def setUp(self):
-        self.creator = make_user('ASE-2024-0300', 'qcreator@asecna.com')
-        self.specialty = Specialty.objects.create(code='QST', name='Questions')
-        self.training = Training.objects.create(
-            specialty=self.specialty,
-            title='Formation test',
-            training_type=Training.TrainingType.NON_QUALIFYING,
-        )
-
-    def test_create_mcq_question(self):
-        q = Question.objects.create(
-            training=self.training,
-            question_type=Question.QuestionType.GENERAL,
-            question_kind=Question.QuestionKind.MCQ,
-            text='Quelle est la capitale du Sénégal ?',
-            correct_answer='Dakar',
-            options=['Dakar', 'Abidjan', 'Bamako', 'Lomé'],
-            points=2,
-            created_by=self.creator,
-        )
-        self.assertEqual(q.points, 2)
-        self.assertEqual(q.question_kind, 'MCQ')
-        self.assertTrue(q.is_active)
-
-    def test_question_str_contains_difficulty(self):
-        q = Question.objects.create(
-            question_type=Question.QuestionType.TECHNICAL,
-            text='Question technique',
-            correct_answer='Bonne réponse',
-            difficulty=3,
-            created_by=self.creator,
-        )
-        self.assertIn('Diff.3', str(q))
+from .models import (
+    BanqueInsuffisante,
+    Evaluation,
+    Copie,
+    Proposition,
+    Question,
+    TypeEvaluation,
+    TypeQuestion,
+)
 
 
-class ExamWorkflowTest(TestCase):
-    """Tests du workflow complet de correction manuelle."""
+class BaseEvaluations(TestCase):
+    """Jeu d'essai : un évaluateur, un agent, et une banque de questions."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.unite = unite_essai('QIP', 'Unité QIP')
+        cls.evaluateur = creer_utilisateur('EVA-300', roles=['evaluateur'], unite=cls.unite)
+        cls.agent = creer_utilisateur('AGT-300', roles=['agent'], unite=cls.unite)
+        cls.autreAgent = creer_utilisateur('AGT-301', roles=['agent'], unite=cls.unite)
 
     def setUp(self):
-        self.agent     = make_user('ASE-2024-0301', 'agent@asecna.com')
-        self.evaluator = make_user('ASE-2024-0302', 'evaluator@asecna.com')
-        self.chief     = make_user('ASE-2024-0303', 'chief@asecna.com')
-        self.creator   = make_user('ASE-2024-0304', 'creator@asecna.com')
+        self.client = APIClient()
 
-        self.specialty = Specialty.objects.create(code='EXM', name='Examen')
-        self.training = Training.objects.create(
-            specialty=self.specialty,
-            title='Formation exam',
-            training_type=Training.TrainingType.NON_QUALIFYING,
-            passing_score=70,
+    def connecter(self, utilisateur):
+        reponse = self.client.post(
+            reverse('connexion'),
+            {'identifiant': utilisateur.identifiant, 'motDePasse': MOT_DE_PASSE_ESSAI},
+            format='json',
         )
-        # Examen avec 2 questions à 5 points chacune
-        self.exam = Exam.objects.create(
-            training=self.training,
-            title='Examen test',
-            exam_status=Exam.ExamStatus.PUBLISHED,
-            passing_score=70,
-            created_by=self.creator,
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+
+    def creer_question(self, type=TypeQuestion.GENERALITES, difficulte=1,
+                       enonce=None, avec_propositions=True, active=True):
+        question = Question.objects.create(
+            enonce=enonce or f'Question {type} niveau {difficulte}',
+            type=type, difficulte=difficulte, active=active,
+            concepteur=self.evaluateur,
         )
-        self.q1 = Question.objects.create(
-            question_type=Question.QuestionType.GENERAL,
-            text='Q1', correct_answer='A', points=5,
-            created_by=self.creator,
+        if avec_propositions:
+            question.ajouterProposition('Bonne réponse', True)
+            question.ajouterProposition('Mauvaise réponse', False)
+        return question
+
+    def remplir_banque(self, par_type=4, difficulte=1):
+        """Crée `par_type` questions actives pour chacune des trois parties."""
+        questions = []
+        for typeQuestion in TypeQuestion.values:
+            for numero in range(par_type):
+                questions.append(self.creer_question(
+                    type=typeQuestion, difficulte=difficulte,
+                    enonce=f'{typeQuestion} #{numero}',
+                ))
+        return questions
+
+    @staticmethod
+    def creneau(dans_heures=0, duree_heures=2):
+        debut = timezone.now() + datetime.timedelta(hours=dans_heures)
+        return debut, debut + datetime.timedelta(hours=duree_heures)
+
+
+# =============================================================================
+# RG11 — difficulté de 1 à 5 (test d'acceptation T13)
+# =============================================================================
+
+class TestDifficulteQuestion(BaseEvaluations):
+    """RG11."""
+
+    def test_t13_une_question_de_difficulte_6_est_refusee(self):
+        question = Question(
+            enonce='Trop difficile', type=TypeQuestion.TECHNIQUE,
+            difficulte=6, concepteur=self.evaluateur,
         )
-        self.q2 = Question.objects.create(
-            question_type=Question.QuestionType.TECHNICAL,
-            text='Q2', correct_answer='B', points=5,
-            created_by=self.creator,
+        with self.assertRaises(ValidationError):
+            question.full_clean()
+
+    def test_t13_via_api(self):
+        self.connecter(self.evaluateur)
+        reponse = self.client.post(
+            reverse('question-list'),
+            {
+                'enonce': 'Trop difficile', 'type': TypeQuestion.TECHNIQUE,
+                'difficulte': 6,
+                'propositions': [
+                    {'texte': 'A', 'estCorrecte': True},
+                    {'texte': 'B', 'estCorrecte': False},
+                ],
+            },
+            format='json',
         )
-        self.exam.questions.set([self.q1, self.q2])
+        self.assertEqual(reponse.status_code, status.HTTP_400_BAD_REQUEST)
 
-        # Session de l'agent
-        self.session = ExamSession.objects.create(
-            exam=self.exam,
-            agent=self.agent,
-            session_status=ExamSession.SessionStatus.IN_PROGRESS,
+    def test_rg11_difficulte_0_refusee(self):
+        question = Question(
+            enonce='Niveau nul', type=TypeQuestion.TECHNIQUE,
+            difficulte=0, concepteur=self.evaluateur,
         )
-        # Réponses de l'agent
-        self.answer1 = Answer.objects.create(session=self.session, question=self.q1, response='A')
-        self.answer2 = Answer.objects.create(session=self.session, question=self.q2, response='C')
+        with self.assertRaises(ValidationError):
+            question.full_clean()
 
-    def test_initial_status_in_progress(self):
-        self.assertEqual(self.session.session_status, ExamSession.SessionStatus.IN_PROGRESS)
+    def test_rg11_difficultes_1_a_5_acceptees(self):
+        for niveau in range(1, 6):
+            with self.subTest(difficulte=niveau):
+                question = Question(
+                    enonce=f'Niveau {niveau}', type=TypeQuestion.TECHNIQUE,
+                    difficulte=niveau, concepteur=self.evaluateur,
+                )
+                question.full_clean()   # ne doit pas lever
 
-    def test_answers_pending_correction(self):
-        """Toutes les réponses sont initialement en attente de correction."""
-        self.assertTrue(self.answer1.is_pending_correction)
-        self.assertTrue(self.answer2.is_pending_correction)
 
-    def test_apply_correction_to_answer(self):
-        """L'évaluateur corrige une réponse : score et is_correct mis à jour."""
-        self.answer1.apply_correction(
-            evaluator=self.evaluator,
-            score=5.0,
-            is_correct=True,
-            feedback='Bonne réponse !',
+# =============================================================================
+# RG11 — versions des questions (test d'acceptation T14)
+# =============================================================================
+
+class TestVersionsQuestion(BaseEvaluations):
+    """RG11."""
+
+    def setUp(self):
+        super().setUp()
+        self.question = self.creer_question(enonce='Énoncé initial')
+
+    def test_une_question_jamais_utilisee_est_modifiee_sur_place(self):
+        self.connecter(self.evaluateur)
+        reponse = self.client.put(
+            reverse('question-detail', args=[self.question.pk]),
+            {
+                'enonce': 'Énoncé corrigé', 'type': TypeQuestion.GENERALITES,
+                'difficulte': 2,
+                'propositions': [
+                    {'texte': 'A', 'estCorrecte': True},
+                    {'texte': 'B', 'estCorrecte': False},
+                ],
+            },
+            format='json',
         )
-        self.answer1.refresh_from_db()
-        self.assertEqual(float(self.answer1.evaluator_score), 5.0)
-        self.assertTrue(self.answer1.is_correct)
-        self.assertFalse(self.answer1.is_pending_correction)
-        self.assertEqual(self.answer1.corrected_by, self.evaluator)
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        self.assertFalse(reponse.data['nouvelleVersionCreee'])
+        self.assertEqual(reponse.data['version'], 1)
+        self.assertEqual(Question.objects.count(), 1)
 
-    def test_compute_score_from_items(self):
-        """Score calculé à partir des évaluateur_scores : Q1=5/5, Q2=0/5 → 50%."""
-        self.answer1.apply_correction(evaluator=self.evaluator, score=5.0, is_correct=True)
-        self.answer2.apply_correction(evaluator=self.evaluator, score=0.0, is_correct=False)
-        score = self.session.compute_score_from_items()
-        self.assertEqual(float(score), 50.0)
+    def test_t14_modifier_une_question_deja_utilisee_cree_une_version(self):
+        """
+        T14 — nouvelle version créée, ancienne copie inchangée.
+        """
+        debut, fin = self.creneau(dans_heures=-1)
+        evaluation = Evaluation.objects.create(
+            type=TypeEvaluation.QUALIFICATION, dateHeureDebut=debut, dateHeureFin=fin,
+            concepteur=self.evaluateur,
+        )
+        evaluation.ajouterQuestions([self.question])
+        self.assertTrue(self.question.estUtilisee)
 
-    def test_submit_for_approval(self):
-        """Évaluateur soumet → PENDING_APPROVAL avec score provisoire."""
-        self.answer1.apply_correction(evaluator=self.evaluator, score=5.0, is_correct=True)
-        self.answer2.apply_correction(evaluator=self.evaluator, score=3.0, is_correct=True)
+        nouvelle = self.question.creerNouvelleVersion(
+            enonce='Énoncé corrigé', difficulte=3,
+        )
 
-        # Session passe à CORRECTING d'abord manuellement
-        self.session.session_status = ExamSession.SessionStatus.CORRECTING
-        self.session.save()
+        # La nouvelle version est active et porte le numéro suivant.
+        self.assertEqual(nouvelle.version, 2)
+        self.assertTrue(nouvelle.active)
+        self.assertEqual(nouvelle.enonce, 'Énoncé corrigé')
+        self.assertEqual(nouvelle.propositions.count(), 2)
 
-        score = self.session.compute_score_from_items()  # 80%
-        self.session.submit_for_approval(evaluator=self.evaluator, score=score)
-        self.session.refresh_from_db()
+        # L'ancienne sort de la banque mais reste intacte.
+        self.question.refresh_from_db()
+        self.assertFalse(self.question.active)
+        self.assertEqual(self.question.enonce, 'Énoncé initial')
+        self.assertEqual(self.question.version, 1)
 
-        self.assertEqual(self.session.session_status, ExamSession.SessionStatus.PENDING_APPROVAL)
-        self.assertEqual(float(self.session.score), 80.0)
-        self.assertEqual(self.session.graded_by, self.evaluator)
+        # L'évaluation déjà constituée continue de pointer sur l'ancienne.
+        self.assertIn(self.question, evaluation.questions.all())
+        self.assertNotIn(nouvelle, evaluation.questions.all())
 
-    def test_approve_by_unit_chief(self):
-        """Chef d'unité approuve → GRADED, is_passed calculé."""
-        self.session.session_status = ExamSession.SessionStatus.PENDING_APPROVAL
-        self.session.score = 80
-        self.session.save()
+    def test_t14_via_api(self):
+        debut, fin = self.creneau(dans_heures=-1)
+        evaluation = Evaluation.objects.create(
+            type=TypeEvaluation.QUALIFICATION, dateHeureDebut=debut, dateHeureFin=fin,
+            concepteur=self.evaluateur,
+        )
+        evaluation.ajouterQuestions([self.question])
 
-        self.session.approve(unit_chief=self.chief)
-        self.session.refresh_from_db()
+        self.connecter(self.evaluateur)
+        reponse = self.client.put(
+            reverse('question-detail', args=[self.question.pk]),
+            {
+                'enonce': 'Énoncé corrigé', 'type': TypeQuestion.GENERALITES,
+                'difficulte': 3,
+                'propositions': [
+                    {'texte': 'A', 'estCorrecte': True},
+                    {'texte': 'B', 'estCorrecte': False},
+                ],
+            },
+            format='json',
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        self.assertTrue(reponse.data['nouvelleVersionCreee'])
+        self.assertEqual(reponse.data['version'], 2)
+        self.assertEqual(reponse.data['versionPrecedente'], self.question.pk)
 
-        self.assertEqual(self.session.session_status, ExamSession.SessionStatus.GRADED)
-        self.assertTrue(self.session.is_passed)  # 80 >= passing_score 70
-        self.assertEqual(self.session.approved_by, self.chief)
+        self.question.refresh_from_db()
+        self.assertFalse(self.question.active)
 
-    def test_reject_by_unit_chief_requires_reason(self):
-        """Rejet sans motif → la méthode attend un motif."""
-        self.session.session_status = ExamSession.SessionStatus.PENDING_APPROVAL
-        self.session.score = 80
-        self.session.save()
+    def test_rg11_seules_les_questions_actives_sont_tirees(self):
+        self.remplir_banque(par_type=2)
+        anciennes = list(Question.objects.filter(active=True))
+        # On désactive tout sauf trois questions, une par partie.
+        gardees = []
+        for typeQuestion in TypeQuestion.values:
+            gardees.append(
+                Question.objects.filter(active=True, type=typeQuestion).first()
+            )
+        Question.objects.exclude(pk__in=[q.pk for q in gardees]).update(active=False)
 
-        self.session.reject(unit_chief=self.chief, reason='Score trop bas')
-        self.session.refresh_from_db()
+        tirage = Question.selectionner(TypeEvaluation.ESSAI, 3)
+        self.assertEqual({q.pk for q in tirage}, {q.pk for q in gardees})
+        self.assertTrue(all(q.active for q in tirage))
+        self.assertLessEqual(len(tirage), len(anciennes))
 
-        self.assertEqual(self.session.session_status, ExamSession.SessionStatus.REJECTED)
-        self.assertEqual(self.session.rejection_reason, 'Score trop bas')
+    def test_une_question_utilisee_ne_se_supprime_pas_elle_se_desactive(self):
+        debut, fin = self.creneau(dans_heures=-1)
+        evaluation = Evaluation.objects.create(
+            type=TypeEvaluation.QUALIFICATION, dateHeureDebut=debut, dateHeureFin=fin,
+            concepteur=self.evaluateur,
+        )
+        evaluation.ajouterQuestions([self.question])
 
-    def test_is_passed_false_when_below_passing_score(self):
-        """Score < passing_score → is_passed = False après approbation."""
-        self.session.session_status = ExamSession.SessionStatus.PENDING_APPROVAL
-        self.session.score = 50  # < 70
-        self.session.save()
+        self.connecter(self.evaluateur)
+        reponse = self.client.delete(
+            reverse('question-detail', args=[self.question.pk])
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        self.question.refresh_from_db()
+        self.assertFalse(self.question.active)
+        self.assertTrue(Question.objects.filter(pk=self.question.pk).exists())
 
-        self.session.approve(unit_chief=self.chief)
-        self.session.refresh_from_db()
 
-        self.assertFalse(self.session.is_passed)
+# =============================================================================
+# RG21 — tirage sans remise (test d'acceptation T15)
+# =============================================================================
+
+class TestTirageQuestions(BaseEvaluations):
+    """RG21."""
+
+    def test_t15_generer_20_questions_quand_la_banque_en_a_15(self):
+        """T15 — message d'erreur, pas de doublon."""
+        self.remplir_banque(par_type=5)   # 15 questions actives
+        self.assertEqual(Question.objects.filter(active=True).count(), 15)
+
+        with self.assertRaises(BanqueInsuffisante):
+            Question.selectionner(TypeEvaluation.QUALIFICATION, 20)
+
+    def test_t15_via_api_aucune_evaluation_nest_creee(self):
+        self.remplir_banque(par_type=5)
+        avant = Evaluation.objects.count()
+
+        debut, fin = self.creneau(dans_heures=1)
+        self.connecter(self.evaluateur)
+        reponse = self.client.post(
+            reverse('evaluation-generer'),
+            {
+                'type': TypeEvaluation.QUALIFICATION, 'nombreQuestions': 20,
+                'dateHeureDebut': debut.isoformat(), 'dateHeureFin': fin.isoformat(),
+            },
+            format='json',
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(reponse.data['error']['code'], 'banque_insuffisante')
+        # Aucune évaluation vide ne doit rester en base.
+        self.assertEqual(Evaluation.objects.count(), avant)
+
+    def test_rg21_le_tirage_ne_contient_aucun_doublon(self):
+        self.remplir_banque(par_type=5)
+        for _ in range(20):
+            tirage = Question.selectionner(TypeEvaluation.QUALIFICATION, 10)
+            identifiants = [question.pk for question in tirage]
+            self.assertEqual(len(identifiants), len(set(identifiants)))
+
+    def test_rg21_le_tirage_rend_exactement_le_nombre_demande(self):
+        self.remplir_banque(par_type=5)
+        tirage = Question.selectionner(TypeEvaluation.QUALIFICATION, 7)
+        self.assertEqual(len(tirage), 7)
+
+    def test_rg21_filtre_par_difficulte(self):
+        self.remplir_banque(par_type=3, difficulte=2)
+        self.remplir_banque(par_type=3, difficulte=5)
+        tirage = Question.selectionner(
+            TypeEvaluation.QUALIFICATION, 5, difficulte=5,
+        )
+        self.assertTrue(all(question.difficulte == 5 for question in tirage))
+
+    def test_rg21_une_evaluation_ne_peut_pas_contenir_deux_fois_la_meme_question(self):
+        question = self.creer_question()
+        debut, fin = self.creneau()
+        evaluation = Evaluation.objects.create(
+            type=TypeEvaluation.QUALIFICATION, dateHeureDebut=debut, dateHeureFin=fin,
+            concepteur=self.evaluateur,
+        )
+        evaluation.ajouterQuestions([question, question])
+        self.assertEqual(evaluation.questions.count(), 1)
+        self.assertEqual(evaluation.nombreQuestions, 1)
+
+
+# =============================================================================
+# RG4 — l'évaluation d'essai comporte trois parties
+# =============================================================================
+
+class TestTroisPartiesEssai(BaseEvaluations):
+    """RG4."""
+
+    def test_rg4_une_evaluation_dessai_couvre_les_trois_parties(self):
+        self.remplir_banque(par_type=4)
+        tirage = Question.selectionner(TypeEvaluation.ESSAI, 9)
+
+        self.assertEqual(len(tirage), 9)
+        types_tires = {question.type for question in tirage}
+        self.assertSetEqual(types_tires, set(TypeQuestion.values))
+
+    def test_rg4_repartition_equilibree(self):
+        self.remplir_banque(par_type=4)
+        tirage = Question.selectionner(TypeEvaluation.ESSAI, 6)
+        comptes = {t: 0 for t in TypeQuestion.values}
+        for question in tirage:
+            comptes[question.type] += 1
+        self.assertEqual(sorted(comptes.values()), [2, 2, 2])
+
+    def test_rg4_moins_de_trois_questions_est_refuse(self):
+        self.remplir_banque(par_type=4)
+        with self.assertRaises(ValidationError):
+            Question.selectionner(TypeEvaluation.ESSAI, 2)
+
+    def test_rg4_une_partie_vide_empeche_le_tirage(self):
+        # Deux parties seulement sont alimentées.
+        for typeQuestion in (TypeQuestion.GENERALITES, TypeQuestion.TECHNIQUE):
+            for numero in range(5):
+                self.creer_question(type=typeQuestion, enonce=f'{typeQuestion}{numero}')
+
+        with self.assertRaises(BanqueInsuffisante):
+            Question.selectionner(TypeEvaluation.ESSAI, 6)
+
+    def test_rg4_via_api(self):
+        self.remplir_banque(par_type=4)
+        debut, fin = self.creneau(dans_heures=1)
+        self.connecter(self.evaluateur)
+        reponse = self.client.post(
+            reverse('evaluation-generer'),
+            {
+                'type': TypeEvaluation.ESSAI, 'nombreQuestions': 6,
+                'dateHeureDebut': debut.isoformat(), 'dateHeureFin': fin.isoformat(),
+            },
+            format='json',
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_201_CREATED)
+        repartition = reponse.data['repartitionParType']
+        self.assertEqual(sorted(repartition.values()), [2, 2, 2])
+
+    def test_rg4_api_refuse_moins_de_trois_questions(self):
+        self.remplir_banque(par_type=4)
+        debut, fin = self.creneau(dans_heures=1)
+        self.connecter(self.evaluateur)
+        reponse = self.client.post(
+            reverse('evaluation-generer'),
+            {
+                'type': TypeEvaluation.ESSAI, 'nombreQuestions': 2,
+                'dateHeureDebut': debut.isoformat(), 'dateHeureFin': fin.isoformat(),
+            },
+            format='json',
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+# =============================================================================
+# UC13 — cohérence des propositions
+# =============================================================================
+
+class TestPropositions(BaseEvaluations):
+    """UC13 — au moins deux propositions, dont au moins une correcte."""
+
+    def setUp(self):
+        super().setUp()
+        self.connecter(self.evaluateur)
+
+    def test_une_seule_proposition_est_refusee(self):
+        reponse = self.client.post(
+            reverse('question-list'),
+            {
+                'enonce': 'Incomplète', 'type': TypeQuestion.GENERALITES, 'difficulte': 1,
+                'propositions': [{'texte': 'Seule', 'estCorrecte': True}],
+            },
+            format='json',
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_aucune_proposition_correcte_est_refusee(self):
+        reponse = self.client.post(
+            reverse('question-list'),
+            {
+                'enonce': 'Sans bonne réponse', 'type': TypeQuestion.GENERALITES,
+                'difficulte': 1,
+                'propositions': [
+                    {'texte': 'A', 'estCorrecte': False},
+                    {'texte': 'B', 'estCorrecte': False},
+                ],
+            },
+            format='json',
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_creation_valide(self):
+        reponse = self.client.post(
+            reverse('question-list'),
+            {
+                'enonce': 'Que signifie ASECNA ?', 'type': TypeQuestion.GENERALITES,
+                'difficulte': 1,
+                'propositions': [
+                    {'texte': 'Agence pour la sécurité de la navigation aérienne',
+                     'estCorrecte': True},
+                    {'texte': 'Autre réponse', 'estCorrecte': False},
+                ],
+            },
+            format='json',
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(len(reponse.data['propositions']), 2)
+        self.assertEqual(reponse.data['version'], 1)
+        self.assertTrue(reponse.data['estCorrigeable'])
+
+    def test_deux_questions_actives_ne_peuvent_pas_avoir_le_meme_enonce(self):
+        """
+        Garde-fou au-delà de la spécification : sans lui, un tirage respectant
+        RG21 ligne à ligne pourrait quand même présenter deux fois le même
+        énoncé à l'agent.
+        """
+        self.creer_question(enonce='Que signifie le sigle ASECNA ?')
+        reponse = self.client.post(
+            reverse('question-list'),
+            {
+                'enonce': 'que signifie le sigle asecna ?',   # casse différente
+                'type': TypeQuestion.GENERALITES, 'difficulte': 1,
+                'propositions': [
+                    {'texte': 'A', 'estCorrecte': True},
+                    {'texte': 'B', 'estCorrecte': False},
+                ],
+            },
+            format='json',
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('enonce', reponse.data['error']['details'])
+
+    def test_un_enonce_identique_a_une_version_desactivee_est_accepte(self):
+        """RG11 — les versions remplacées ne bloquent pas la saisie."""
+        ancienne = self.creer_question(enonce='Énoncé recyclé')
+        ancienne.active = False
+        ancienne.save(update_fields=['active'])
+
+        reponse = self.client.post(
+            reverse('question-list'),
+            {
+                'enonce': 'Énoncé recyclé', 'type': TypeQuestion.GENERALITES,
+                'difficulte': 1,
+                'propositions': [
+                    {'texte': 'A', 'estCorrecte': True},
+                    {'texte': 'B', 'estCorrecte': False},
+                ],
+            },
+            format='json',
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_201_CREATED)
+
+    def test_les_propositions_sont_supprimees_avec_la_question(self):
+        """Composition : la proposition n'existe pas sans sa question."""
+        question = self.creer_question()
+        self.assertEqual(Proposition.objects.filter(question=question).count(), 2)
+        question.delete()
+        self.assertEqual(Proposition.objects.filter(question_id=question.pk).count(), 0)
+
+    def test_verifierPropositions(self):
+        question = Question.objects.create(
+            enonce='Vide', type=TypeQuestion.GENERALITES, concepteur=self.evaluateur,
+        )
+        with self.assertRaises(ValidationError):
+            question.verifierPropositions()
+
+        question.ajouterProposition('A', False)
+        question.ajouterProposition('B', False)
+        with self.assertRaises(ValidationError):
+            question.verifierPropositions()   # aucune correcte
+
+        question.propositions.filter(texte='A').update(estCorrecte=True)
+        question.verifierPropositions()       # ne doit plus lever
+
+
+# =============================================================================
+# UC14 — opérations de l'évaluation (RG18, RG23)
+# =============================================================================
+
+class TestOperationsEvaluation(BaseEvaluations):
+    """RG18 et RG23, portées par le diagramme de classes."""
+
+    def test_rg23_estOuverte_selon_le_creneau(self):
+        maintenant = timezone.now()
+
+        ouverte = Evaluation.objects.create(
+            type=TypeEvaluation.QUALIFICATION, concepteur=self.evaluateur,
+            dateHeureDebut=maintenant - datetime.timedelta(hours=1),
+            dateHeureFin=maintenant + datetime.timedelta(hours=1),
+        )
+        self.assertTrue(ouverte.estOuverte())
+
+        aVenir = Evaluation.objects.create(
+            type=TypeEvaluation.QUALIFICATION, concepteur=self.evaluateur,
+            dateHeureDebut=maintenant + datetime.timedelta(hours=1),
+            dateHeureFin=maintenant + datetime.timedelta(hours=2),
+        )
+        self.assertFalse(aVenir.estOuverte())
+        self.assertTrue(aVenir.estAVenir)
+
+        close = Evaluation.objects.create(
+            type=TypeEvaluation.QUALIFICATION, concepteur=self.evaluateur,
+            dateHeureDebut=maintenant - datetime.timedelta(hours=3),
+            dateHeureFin=maintenant - datetime.timedelta(hours=1),
+        )
+        self.assertFalse(close.estOuverte())
+        self.assertTrue(close.estClose)
+
+    def test_une_fin_anterieure_au_debut_est_refusee(self):
+        maintenant = timezone.now()
+        evaluation = Evaluation(
+            type=TypeEvaluation.QUALIFICATION, concepteur=self.evaluateur,
+            dateHeureDebut=maintenant,
+            dateHeureFin=maintenant - datetime.timedelta(hours=1),
+        )
+        with self.assertRaises(ValidationError):
+            evaluation.full_clean()
+
+    def test_rg18_aDejaCompose(self):
+        debut, fin = self.creneau(dans_heures=-1)
+        evaluation = Evaluation.objects.create(
+            type=TypeEvaluation.QUALIFICATION, concepteur=self.evaluateur,
+            dateHeureDebut=debut, dateHeureFin=fin,
+        )
+        self.assertFalse(evaluation.aDejaCompose(self.agent))
+
+        Copie.objects.create(evaluation=evaluation, agent=self.agent)
+        self.assertTrue(evaluation.aDejaCompose(self.agent))
+        self.assertFalse(evaluation.aDejaCompose(self.autreAgent))
+
+    def test_ajouterQuestions_met_a_jour_le_nombre(self):
+        questions = self.remplir_banque(par_type=2)
+        debut, fin = self.creneau()
+        evaluation = Evaluation.objects.create(
+            type=TypeEvaluation.QUALIFICATION, concepteur=self.evaluateur,
+            dateHeureDebut=debut, dateHeureFin=fin,
+        )
+        evaluation.ajouterQuestions(questions[:4])
+        self.assertEqual(evaluation.nombreQuestions, 4)
+        self.assertEqual(evaluation.getQuestions().count(), 4)
+
+    def test_endpoint_ouverte(self):
+        debut, fin = self.creneau(dans_heures=-1)
+        evaluation = Evaluation.objects.create(
+            type=TypeEvaluation.QUALIFICATION, concepteur=self.evaluateur,
+            dateHeureDebut=debut, dateHeureFin=fin,
+        )
+        self.connecter(self.agent)
+        reponse = self.client.get(reverse('evaluation-ouverte', args=[evaluation.pk]))
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        self.assertTrue(reponse.data['ouverte'])
+        self.assertFalse(reponse.data['dejaCompose'])
+
+
+# =============================================================================
+# ENF2 — contrôle d'accès
+# =============================================================================
+
+class TestAccesEvaluations(BaseEvaluations):
+    """ENF2."""
+
+    def test_un_agent_ne_peut_pas_consulter_la_banque_de_questions(self):
+        self.connecter(self.agent)
+        reponse = self.client.get(reverse('question-list'))
+        self.assertEqual(reponse.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_un_agent_ne_peut_pas_generer_devaluation(self):
+        self.remplir_banque(par_type=4)
+        debut, fin = self.creneau(dans_heures=1)
+        self.connecter(self.agent)
+        reponse = self.client.post(
+            reverse('evaluation-generer'),
+            {
+                'type': TypeEvaluation.QUALIFICATION, 'nombreQuestions': 3,
+                'dateHeureDebut': debut.isoformat(), 'dateHeureFin': fin.isoformat(),
+            },
+            format='json',
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_un_agent_peut_lister_les_evaluations(self):
+        self.connecter(self.agent)
+        reponse = self.client.get(reverse('evaluation-list'))
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+
+    def test_sans_session_tout_est_refuse(self):
+        for nom in ('question-list', 'evaluation-list', 'copie-list'):
+            with self.subTest(route=nom):
+                self.assertIn(
+                    self.client.get(reverse(nom)).status_code,
+                    (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN),
+                )
+
+    def test_statistiques_de_la_banque(self):
+        self.remplir_banque(par_type=3)
+        self.connecter(self.evaluateur)
+        reponse = self.client.get(reverse('question-statistiques'))
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        self.assertEqual(reponse.data['totalActives'], 9)
+        self.assertEqual(reponse.data['parType']['generalites']['total'], 3)

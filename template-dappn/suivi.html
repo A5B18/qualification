@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Plateforme Officielle de Gestion des Pupilles de la Nation - DAPPN">
+  <title>Suivi de Récépissé | Pupilles de la Nation</title>
+
+  <!-- Google Fonts Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5 CSS & Icons -->
+  <link rel="stylesheet" href="assets/css/bootstrap.min.css">
+  <link rel="stylesheet" href="assets/vendors/bootstrap-icons/bootstrap-icons.css">
+
+  <!-- Custom Public CSS -->
+  <link rel="stylesheet" href="assets/css/public.css">
+</head>
+
+<body class="public-body">
+  <!-- Navbar Institutionnelle -->
+  <nav class="navbar navbar-expand-lg public-navbar sticky-top">
+    <div class="container px-3 px-lg-4">
+      <a class="navbar-brand" href="index.html">
+        <div class="brand-logo-icon bg-white p-1">
+          <img src="assets/images/armoiries-1000x1174.png" alt="Armoiries Officielles" style="height: 36px; width: auto; object-fit: contain;">
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">PUPILLES DE LA NATION</span>
+          <span class="brand-subtitle">Plateforme Officielle DAPPN</span>
+        </div>
+      </a>
+
+      <button class="navbar-toggler border-0 text-white" type="button" data-bs-toggle="collapse" data-bs-target="#publicNavbarContent" aria-controls="publicNavbarContent" aria-expanded="false" aria-label="Toggle navigation">
+        <i class="bi bi-list fs-2"></i>
+      </button>
+
+      <div class="collapse navbar-collapse" id="publicNavbarContent">
+        <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-1">
+          <li class="nav-item">
+            <a class="public-nav-link " href="index.html">
+              <i class="bi bi-house-door"></i> Accueil
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="public-nav-link " href="demande.html">
+              <i class="bi bi-file-earmark-plus"></i> Demande
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="public-nav-link active" href="suivi.html">
+              <i class="bi bi-search"></i> Suivi
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="public-nav-link " href="a-propos.html">
+              <i class="bi bi-info-circle"></i> À propos
+            </a>
+          </li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+          <a class="btn btn-auth-outline" href="login.html">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Se connecter
+          </a>
+          <a class="btn btn-auth-solid" href="dashboard.html">
+            <i class="bi bi-person-badge me-1"></i> Espace Agent
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Contenu Principal -->
+  <main>
+    <div class="bg-light py-4 border-bottom">
+  <div class="container px-3 px-lg-4">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-1">
+        <li class="breadcrumb-item"><a href="index.html" class="text-decoration-none">Accueil</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Suivi de Récépissé & Dossier</li>
+      </ol>
+    </nav>
+    <h1 class="h3 fw-bold text-dark mb-1">Suivi de l'État d'Avancement de la Demande</h1>
+    <p class="text-muted mb-0">Entrez votre numéro de récépissé pour connaître la situation en temps réel de votre dossier.</p>
+  </div>
+</div>
+
+<section class="public-section">
+  <div class="container px-3 px-lg-4">
+    <!-- Formulaire de recherche par N° de Récépissé -->
+    <div class="row justify-content-center mb-5">
+      <div class="col-12 col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+          <form action="suivi.html" method="GET" class="row g-2">
+            <div class="col-12 col-md-8">
+              <div class="input-group input-group-lg">
+                <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                <input type="text" name="recepisse" class="form-control bg-light border-start-0 fs-6" placeholder="ex: REC-2026-8942" value="REC-2026-8942" required>
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold fs-6 shadow-sm">
+                <i class="bi bi-arrow-right-circle me-1"></i> Rechercher
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Carte de Résultats du Suivi (Affichée avec données d'exemple) -->
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-10">
+        <div class="suivi-card">
+          <!-- Header du dossier -->
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 border-bottom">
+            <div>
+              <span class="badge text-bg-primary px-3 py-2 fs-6 mb-2">Récépissé N° REC-2026-8942</span>
+              <h2 class="h4 fw-bold text-dark mb-0">Demande de Prise en Charge Scolaire & Médicale</h2>
+              <p class="text-muted small mb-0">Pupille : <strong>Sarah Ahmed</strong> | Soumis le 10 août 2026</p>
+            </div>
+            <div class="text-end">
+              <span class="badge text-bg-warning px-3 py-2 fs-6">
+                <i class="bi bi-hourglass-split me-1"></i> En cours d'instruction
+              </span>
+              <div class="mt-2">
+                <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+                  <i class="bi bi-printer me-1"></i> Imprimer Récépissé
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stepper Dynamique d'Avancement -->
+          <div class="timeline-stepper">
+            <div class="step-item completed">
+              <div class="step-circle"><i class="bi bi-check-lg"></i></div>
+              <div class="step-label">1. Soumission</div>
+              <div class="step-sub">10 août 2026</div>
+            </div>
+
+            <div class="step-item completed">
+              <div class="step-circle"><i class="bi bi-check-lg"></i></div>
+              <div class="step-label">2. Agent DAPPN</div>
+              <div class="step-sub">Pièces conformes</div>
+            </div>
+
+            <div class="step-item active">
+              <div class="step-circle"><i class="bi bi-gear-wide-connected"></i></div>
+              <div class="step-label">3. Validation Resp.</div>
+              <div class="step-sub">En cours d'avis</div>
+            </div>
+
+            <div class="step-item">
+              <div class="step-circle">4</div>
+              <div class="step-label">4. Carte / Prestation</div>
+              <div class="step-sub">À venir</div>
+            </div>
+          </div>
+
+          <!-- Détails & Historique -->
+          <div class="row g-4 mt-2">
+            <div class="col-12 col-md-6">
+              <div class="p-3 bg-light rounded-3">
+                <h3 class="h6 fw-bold text-dark mb-3"><i class="bi bi-person-lines-fill text-primary me-2"></i> Informations du Dossier</h3>
+                <ul class="list-unstyled small mb-0">
+                  <li class="mb-2"><strong>Nom & Prénom :</strong> Sarah Ahmed</li>
+                  <li class="mb-2"><strong>Décret d'Appartenance :</strong> N° 2025-142/PRES/DAPPN</li>
+                  <li class="mb-2"><strong>Tuteur Légal :</strong> M. Oumar Ahmed (+226 70 00 11 22)</li>
+                  <li class="mb-2"><strong>Province :</strong> Kadiogo (Ouagadougou)</li>
+                  <li><strong>Type de Demande :</strong> Prise en charge médicale et scolarité 2026</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <div class="p-3 bg-light rounded-3">
+                <h3 class="h6 fw-bold text-dark mb-3"><i class="bi bi-clock-history text-primary me-2"></i> Historique du Traitement</h3>
+                <div class="timeline-list small">
+                  <div class="mb-2">
+                    <span class="text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> 10/08/2026 à 14h30 :</span>
+                    <span>Demande enregistrée sur la plateforme web. Récépissé généré.</span>
+                  </div>
+                  <div class="mb-2">
+                    <span class="text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> 11/08/2026 à 09h15 :</span>
+                    <span>Vérification des pièces justificatives par l'Agent DAPPN (Pièces jugées conformes).</span>
+                  </div>
+                  <div>
+                    <span class="text-primary fw-bold"><i class="bi bi-arrow-repeat me-1"></i> 12/08/2026 à 11h00 :</span>
+                    <span>Transmis au Responsable DAPPN pour validation finale du décret et émission de la prise en charge.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+  </main>
+
+  <!-- Footer Institutionnel Dark -->
+  <footer class="public-footer">
+    <div class="container px-3 px-lg-4">
+      <div class="row g-4">
+        <div class="col-12 col-lg-4">
+          <div class="footer-brand d-flex align-items-center gap-2">
+            <img src="assets/images/armoiries-1000x1174.png" alt="Armoiries du Burkina Faso" style="height: 38px; width: auto; object-fit: contain;">
+            <span>DAPPN</span>
+          </div>
+          <p class="footer-description">
+            Direction d'Accompagnement et de Prise en charge des Pupilles de la Nation du Burkina Faso.
+            Opérateur de référence dans le recensement, la protection et le suivi des droits des pupilles.
+          </p>
+        </div>
+
+        <div class="col-6 col-lg-3">
+          <h2 class="footer-title">Liens Rapides</h2>
+          <ul class="footer-links">
+            <li><a href="demande.html"><i class="bi bi-chevron-right me-1"></i> Faire une demande</a></li>
+            <li><a href="suivi.html"><i class="bi bi-chevron-right me-1"></i> Suivre un récépissé</a></li>
+            <li><a href="a-propos.html"><i class="bi bi-chevron-right me-1"></i> Décrets & Éligibilité</a></li>
+            <li><a href="login.html"><i class="bi bi-chevron-right me-1"></i> Connexion Agent</a></li>
+          </ul>
+        </div>
+
+        <div class="col-6 col-lg-2">
+          <h2 class="footer-title">Services</h2>
+          <ul class="footer-links">
+            <li><a href="#"><i class="bi bi-chevron-right me-1"></i> Prise en charge santé</a></li>
+            <li><a href="#"><i class="bi bi-chevron-right me-1"></i> Bourses d'études</a></li>
+            <li><a href="#"><i class="bi bi-chevron-right me-1"></i> Carte de Pupille</a></li>
+            <li><a href="#"><i class="bi bi-chevron-right me-1"></i> Support Usagers</a></li>
+          </ul>
+        </div>
+
+        <div class="col-12 col-lg-3">
+          <h2 class="footer-title">Contact & Localisation</h2>
+          <p class="small text-muted mb-2"><i class="bi bi-geo-alt-fill text-primary me-2"></i> Ouagadougou, Burkina Faso</p>
+          <p class="small text-muted mb-2"><i class="bi bi-telephone-fill text-primary me-2"></i> +226 25 30 00 00</p>
+          <p class="small text-muted mb-0"><i class="bi bi-envelope-fill text-primary me-2"></i> contact@dappn.gov.bf</p>
+        </div>
+      </div>
+
+      <div class="footer-bottom text-center">
+        <p class="mb-0">© 2026 Direction d'Accompagnement et de Prise en charge des Pupilles de la Nation (DAPPN). Tous droits réservés.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

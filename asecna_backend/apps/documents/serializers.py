@@ -1,65 +1,126 @@
-"""Serializers pour reports."""
+"""
+Sérialiseurs de l'application « documents » (UC21, UC22, UC25).
+
+RG17 — `televersable` dit si le document peut être téléchargé pour signature.
+Figure D7 — un rejet exige un motif.
+"""
 
 from rest_framework import serializers
-from .models import Report
+
+from .models import Document, StatutDocument, TypeDocument
 
 
-class ReportSerializer(serializers.ModelSerializer):
-    agent_detail = serializers.SerializerMethodField()
-    created_by_detail = serializers.SerializerMethodField()
-    approved_by_detail = serializers.SerializerMethodField()
-    approver_detail = serializers.SerializerMethodField()
-    unit_chief_detail = serializers.SerializerMethodField()
+class DocumentSerializer(serializers.ModelSerializer):
+    """Document tel qu'il est listé et consulté."""
+
+    libelleType = serializers.CharField(source='get_type_display', read_only=True)
+    libelleStatut = serializers.CharField(source='get_statut_display', read_only=True)
+    agentDetail = serializers.SerializerMethodField()
+    approbateurDetail = serializers.SerializerMethodField()
+    producteurDetail = serializers.SerializerMethodField()
+    televersable = serializers.BooleanField(read_only=True)
+    sourceLibelle = serializers.SerializerMethodField()
 
     class Meta:
-        model = Report
-        fields = '__all__'
-        read_only_fields = (
-            'id', 'created_at', 'updated_at', 'submitted_at',
-            'approved_at', 'created_by', 'approver',
-        )
+        model = Document
+        fields = [
+            'id', 'type', 'libelleType', 'statut', 'libelleStatut',
+            'dateGeneration', 'fichier', 'motifRejet',
+            'periodeEssai', 'mentorat', 'formation', 'sourceLibelle',
+            'agentDetail', 'approbateur', 'approbateurDetail',
+            'producteur', 'producteurDetail', 'dateDecision', 'televersable',
+        ]
+        # Le statut, la décision et le fichier ne changent que par les
+        # opérations du modèle : produireFichier(), valider(), rejeter().
+        read_only_fields = [
+            'id', 'statut', 'dateGeneration', 'fichier', 'motifRejet',
+            'approbateur', 'producteur', 'dateDecision', 'televersable',
+        ]
 
-    def get_agent_detail(self, obj) -> dict | None:
-        if obj.agent:
-            return {
-                'id': obj.agent.id,
-                'matricule': obj.agent.matricule,
-                'prenom': obj.agent.prenom,
-                'nom': obj.agent.nom,
-            }
-        return None
+    def _resume(self, utilisateur):
+        if utilisateur is None:
+            return None
+        return {
+            'id': utilisateur.id,
+            'matricule': utilisateur.matricule,
+            'nomComplet': utilisateur.nomComplet,
+        }
 
-    def get_created_by_detail(self, obj) -> dict | None:
-        if obj.created_by:
-            return {
-                'id': obj.created_by.id,
-                'prenom': obj.created_by.prenom,
-                'nom': obj.created_by.nom,
-            }
-        return None
+    def get_agentDetail(self, obj) -> dict | None:
+        return self._resume(obj.agent)
 
-    def get_approved_by_detail(self, obj) -> dict | None:
-        # Le modele Report stocke l'approbateur dans `approver`
-        # (il n'existe pas de champ `approved_by` : l'ancienne version
-        # levait une AttributeError -> HTTP 500 sur tout /reports/).
-        if obj.approver:
-            return {
-                'id': obj.approver.id,
-                'matricule': obj.approver.matricule,
-                'prenom': obj.approver.prenom,
-                'nom': obj.approver.nom,
-            }
-        return None
+    def get_approbateurDetail(self, obj) -> dict | None:
+        return self._resume(obj.approbateur)
 
-    def get_approver_detail(self, obj) -> dict | None:
-        return self.get_approved_by_detail(obj)
+    def get_producteurDetail(self, obj) -> dict | None:
+        return self._resume(obj.producteur)
 
-    def get_unit_chief_detail(self, obj) -> dict | None:
-        if obj.unit_chief:
-            return {
-                'id': obj.unit_chief.id,
-                'matricule': obj.unit_chief.matricule,
-                'prenom': obj.unit_chief.prenom,
-                'nom': obj.unit_chief.nom,
-            }
-        return None
+    def get_sourceLibelle(self, obj) -> str:
+        source = obj.source
+        return str(source) if source is not None else '—'
+
+
+class ProductionDocumentSerializer(serializers.Serializer):
+    """
+    DS12 — demanderRapport(idSource) : choix du type et de la source.
+
+    Exactement une source doit être désignée (diagramme de classes).
+    """
+
+    type = serializers.ChoiceField(choices=TypeDocument.choices)
+    periodeEssai = serializers.IntegerField(required=False, allow_null=True)
+    mentorat = serializers.IntegerField(required=False, allow_null=True)
+    formation = serializers.IntegerField(required=False, allow_null=True)
+
+    #: Chaque type de document se rattache à une source précise.
+    SOURCE_ATTENDUE = {
+        TypeDocument.RAPPORT_PERIODE_ESSAI: 'periodeEssai',
+        TypeDocument.RAPPORT_MENTORAT: 'mentorat',
+        TypeDocument.BORDEREAU_ENVOI: 'formation',
+    }
+
+    def validate(self, donnees):
+        renseignees = [
+            champ for champ in ('periodeEssai', 'mentorat', 'formation')
+            if donnees.get(champ)
+        ]
+        if len(renseignees) != 1:
+            raise serializers.ValidationError(
+                "Désignez exactement une source : période d'essai, mentorat "
+                "ou formation."
+            )
+
+        attendue = self.SOURCE_ATTENDUE[donnees['type']]
+        if renseignees[0] != attendue:
+            libelle = dict(TypeDocument.choices)[donnees['type']]
+            raise serializers.ValidationError(
+                f"Un « {libelle} » se rattache à une source de type "
+                f"« {attendue} », pas « {renseignees[0]} »."
+            )
+        return donnees
+
+
+class DecisionDocumentSerializer(serializers.Serializer):
+    """DS13 — decider(décision, motif)."""
+
+    decision = serializers.ChoiceField(choices=['valider', 'rejeter'])
+    motif = serializers.CharField(required=False, allow_blank=True)
+
+    def validate(self, donnees):
+        # Figure D7 — rejeter(motif) [motif renseigné].
+        if donnees['decision'] == 'rejeter' and not (donnees.get('motif') or '').strip():
+            raise serializers.ValidationError({
+                'motif': "Le motif est obligatoire pour rejeter un document.",
+            })
+        return donnees
+
+
+def enumerations() -> dict:
+    return {
+        'typesDocument': [
+            {'valeur': v, 'libelle': str(l)} for v, l in TypeDocument.choices
+        ],
+        'statutsDocument': [
+            {'valeur': v, 'libelle': str(l)} for v, l in StatutDocument.choices
+        ],
+    }

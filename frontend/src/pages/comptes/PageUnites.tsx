@@ -2,6 +2,10 @@ import { useEffect, useState, type FormEvent } from 'react'
 
 import { messageErreurApi, unitesApi } from '../../api'
 import type { Unite } from '../../types'
+import PageHeader from '../../components/ui/PageHeader'
+import { Building2 } from 'lucide-react'
+import { useConfirmation } from '../../components/ui/confirmationContext'
+import EtatVide from '../../components/ui/EtatVide'
 
 /**
  * UC4 — Gérer les unités.
@@ -10,6 +14,7 @@ import type { Unite } from '../../types'
  * l'application est extensible à d'autres unités que la QIP.
  */
 export default function PageUnites() {
+    const confirmer = useConfirmation()
     const [unites, setUnites] = useState<Unite[]>([])
     const [chargement, setChargement] = useState(true)
     const [erreur, setErreur] = useState<string | null>(null)
@@ -67,7 +72,15 @@ export default function PageUnites() {
     }
 
     async function supprimer(unite: Unite) {
-        if (!window.confirm(`Supprimer l'unité « ${unite.libelle} » ?`)) return
+        // La FK `Utilisateur.unite` est PROTECT : le serveur refuse si l'unité
+        // compte encore des agents. On le dit avant, plutôt qu'après l'erreur.
+        if (!(await confirmer({
+            titre: `Supprimer l'unité « ${unite.libelle} » ?`,
+            consequence: 'La suppression est refusée si des agents y sont encore '
+                + "rattachés : réaffectez-les d'abord.",
+            libelleAction: "Supprimer l'unité",
+            gravite: 'danger',
+        }))) return
         setErreur(null)
         setMessage(null)
         try {
@@ -82,24 +95,26 @@ export default function PageUnites() {
 
     return (
         <div className="space-y-6">
-            <header>
-                <h1 className="text-2xl font-bold text-slate-900">Unités</h1>
-                <p className="text-sm text-slate-600">UC4 — gestion des unités d'affectation</p>
-            </header>
+            <PageHeader
+                titre="Unités"
+                icone={Building2}
+                sousTitre="UC4 — gestion des unités d'affectation"
+                fil={[{ label: 'Administration' }, { label: "Unités" }]}
+            />
 
             {message && (
-                <p className="text-sm text-green-800 bg-green-50 border border-green-200 rounded px-3 py-2">
+                <p className="alerte alerte-succes">
                     {message}
                 </p>
             )}
             {erreur && (
-                <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2">
+                <p role="alert" className="alerte alerte-erreur">
                     {erreur}
                 </p>
             )}
 
-            <form onSubmit={soumettre} className="bg-white rounded-lg shadow p-5 space-y-4">
-                <h2 className="text-lg font-semibold text-slate-900">
+            <form onSubmit={soumettre} className="card space-y-4">
+                <h2 className="text-lg font-semibold text-[var(--text-strong)]">
                     {enEdition ? `Modifier « ${enEdition.libelle} »` : 'Nouvelle unité'}
                 </h2>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -109,7 +124,7 @@ export default function PageUnites() {
                     <Champ nom="pays" libelle="Pays" defaut={enEdition?.pays} />
                 </div>
                 <div>
-                    <label htmlFor="description" className="block text-sm font-medium text-slate-700 mb-1">
+                    <label htmlFor="description" className="block text-sm font-medium text-[var(--text)] mb-1">
                         Description
                     </label>
                     <textarea
@@ -117,23 +132,23 @@ export default function PageUnites() {
                         name="description"
                         rows={2}
                         defaultValue={enEdition?.description ?? ''}
-                        className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full form-control"
                     />
                 </div>
                 <div className="flex gap-3">
                     <button
                         type="submit"
                         disabled={enCours}
-                        className="rounded bg-blue-700 text-white px-4 py-2 text-sm font-medium
-                                   hover:bg-blue-800 disabled:bg-slate-300"
+                        className="btn btn-primary text-white px-4 py-2 text-sm font-medium
+ disabled:bg-slate-300"
                     >
-                        {enCours ? 'Enregistrement…' : enEdition ? 'Enregistrer' : "Créer l'unité"}
+                        {enCours ? 'Enregistrement…' : enEdition ? 'Enregistrer' :"Créer l'unité"}
                     </button>
                     {enEdition && (
                         <button
                             type="button"
                             onClick={() => setEnEdition(null)}
-                            className="rounded border border-slate-300 px-4 py-2 text-sm text-slate-700"
+                            className="rounded border border-[var(--border-strong)] px-4 py-2 text-sm text-[var(--text)]"
                         >
                             Annuler
                         </button>
@@ -141,38 +156,42 @@ export default function PageUnites() {
                 </div>
             </form>
 
-            <section className="bg-white rounded-lg shadow overflow-x-auto">
+            <section className="card card-flush overflow-x-auto">
                 {chargement ? (
-                    <p className="p-4 text-slate-600">Chargement…</p>
+                    <p className="p-4 text-[var(--text-muted)]">Chargement…</p>
                 ) : unites.length === 0 ? (
-                    <p className="p-4 text-slate-600">Aucune unité enregistrée.</p>
+                    <EtatVide
+                        titre="Aucune unité"
+                        message="Créez la première unité : chaque agent doit être rattaché à une unité, et une seule (RG13)."
+                        icone={Building2}
+                    />
                 ) : (
-                    <table className="w-full text-sm">
+                    <table className="table-admin">
                         <caption className="sr-only">Liste des unités</caption>
-                        <thead className="bg-slate-50 text-left text-slate-700">
+                        <thead>
                             <tr>
-                                <th scope="col" className="px-4 py-2 font-medium">Code</th>
-                                <th scope="col" className="px-4 py-2 font-medium">Libellé</th>
-                                <th scope="col" className="px-4 py-2 font-medium">Localisation</th>
-                                <th scope="col" className="px-4 py-2 font-medium">Agents</th>
-                                <th scope="col" className="px-4 py-2 font-medium">Actions</th>
+                                <th scope="col" className="font-medium">Code</th>
+                                <th scope="col" className="font-medium">Libellé</th>
+                                <th scope="col" className="font-medium">Localisation</th>
+                                <th scope="col" className="font-medium">Agents</th>
+                                <th scope="col" className="font-medium">Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-[var(--border)]">
                             {unites.map((unite) => (
-                                <tr key={unite.id} className="hover:bg-slate-50">
-                                    <td className="px-4 py-2 font-mono text-xs">{unite.code}</td>
-                                    <td className="px-4 py-2">{unite.libelle}</td>
-                                    <td className="px-4 py-2 text-slate-600">
+                                <tr key={unite.id} className="hover:bg-[var(--surface-muted)]">
+                                    <td className="font-mono text-xs">{unite.code}</td>
+                                    <td>{unite.libelle}</td>
+                                    <td className="text-[var(--text-muted)]">
                                         {unite.localisation || '—'}
                                     </td>
-                                    <td className="px-4 py-2">{unite.nombreAgents ?? 0}</td>
-                                    <td className="px-4 py-2">
+                                    <td>{unite.nombreAgents ?? 0}</td>
+                                    <td>
                                         <div className="flex gap-3">
                                             <button
                                                 type="button"
                                                 onClick={() => setEnEdition(unite)}
-                                                className="text-blue-700 hover:underline"
+                                                className="text-asecna-700 hover:underline"
                                             >
                                                 Modifier
                                             </button>
@@ -208,7 +227,7 @@ function Champ({
 }) {
     return (
         <div>
-            <label htmlFor={nom} className="block text-sm font-medium text-slate-700 mb-1">
+            <label htmlFor={nom} className="block text-sm font-medium text-[var(--text)] mb-1">
                 {libelle} {requis && <span className="text-red-600">*</span>}
             </label>
             <input
@@ -219,7 +238,7 @@ function Champ({
                 // `key` force la réinitialisation du champ quand on passe en édition.
                 key={defaut ?? ''}
                 defaultValue={defaut ?? ''}
-                className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+                className="w-full form-control"
             />
         </div>
     )

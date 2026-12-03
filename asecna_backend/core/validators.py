@@ -15,7 +15,10 @@ MATRICULE_PATTERN = re.compile(r'^ASE-\d{4}-\d{4}$')
 
 def validate_matricule(value: str):
     """
-    Valide le format du matricule ASECNA : ASE-YYYY-NNNN
+    Valide le format du matricule ASECNA : ASE-YYYY-NNNN.
+
+    Format confirme par l'unite QIP (question 2 de l'audit, tranchee) :
+    il est conserve tel quel.
     Exemples valides : ASE-2024-0001, ASE-1998-9999
     """
     if not MATRICULE_PATTERN.match(value):
@@ -49,3 +52,55 @@ def validate_phone(value: str):
             f"Le numéro de téléphone '{value}' est invalide. "
             "Format attendu : +221771234567"
         )
+
+
+# =============================================================================
+# Taille des fichiers déposés (RG24)
+# =============================================================================
+
+def valider_taille_fichier(fichier):
+    """
+    RG24 — un fichier déposé ne doit pas dépasser 5 Mo.
+
+    Appliqué sur PieceDossier.fichier (UC26) et Cours.fichier (UC19).
+    """
+    from core.constantes import TAILLE_MAX_FICHIER_OCTETS
+
+    taille = getattr(fichier, 'size', None)
+    if taille is None:
+        return
+    if taille > TAILLE_MAX_FICHIER_OCTETS:
+        limite_mo = TAILLE_MAX_FICHIER_OCTETS / (1024 * 1024)
+        taille_mo = taille / (1024 * 1024)
+        raise ValidationError(
+            f"Le fichier fait {taille_mo:.1f} Mo : la taille maximale autorisée "
+            f"est de {limite_mo:.0f} Mo (RG24)."
+        )
+
+
+# =============================================================================
+# Arithmétique de dates (RG1, RG2, RG20)
+# =============================================================================
+
+def ajouter_mois(depart, nombre_de_mois: int):
+    """
+    Ajoute un nombre de mois à une date, en calant sur la fin de mois.
+
+    Le 31 janvier + 1 mois donne le 28 (ou 29) février : c'est le comportement
+    attendu pour une période d'essai de 3 mois (RG1) ou une échéance de
+    maintien (RG20), et il évite d'ajouter une dépendance à dateutil.
+    """
+    import calendar
+
+    if depart is None:
+        return None
+    total = depart.month - 1 + nombre_de_mois
+    annee = depart.year + total // 12
+    mois = total % 12 + 1
+    jour = min(depart.day, calendar.monthrange(annee, mois)[1])
+    return depart.replace(year=annee, month=mois, day=jour)
+
+
+def ajouter_annees(depart, nombre_d_annees: int):
+    """Ajoute un nombre d'années à une date (RG20 : échéance à +2 ans)."""
+    return ajouter_mois(depart, nombre_d_annees * 12)

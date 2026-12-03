@@ -15,6 +15,16 @@ les dates d'origine.
 Les données des applications mises de côté (`agents`) ou supprimées
 (`workflows`) ne sont pas réinjectées : elles restent disponibles dans l'export
 JSON et dans la base `asecna_dev`, laissée intacte.
+
+⚠️ COMMANDE HISTORIQUE — elle visait l'état du schéma **à la fin du lot 1**,
+seul état où l'export JSON d'avant restructuration est chargeable : elle y
+désigne les modèles sous leurs noms de l'époque (`Training`, `ProbationPeriod`,
+`Exam`, `ExamSession`, `Course`, `Report`, `ARCEPBook`…). Les lots 2 à 7 les ont
+renommés par des migrations de données, qui ont repris les lignes déjà
+transférées ; relancer cette commande sur le schéma actuel échouerait donc à
+l'import des modèles. Elle est conservée parce qu'elle documente la reprise des
+données — et parce qu'elle redeviendrait utile s'il fallait rejouer le lot 1
+depuis l'export.
 """
 
 from __future__ import annotations
@@ -115,6 +125,18 @@ class Command(BaseCommand):
         classe.objects.bulk_create(instances)
         self.stdout.write(self.style.SUCCESS(f'  {libelle} : {len(instances)}'))
 
+    def _identifiant(self, prenom: str, nom: str) -> str:
+        """Construit « prenom.nom », en numérotant les homonymes."""
+        from apps.comptes.utils import normaliser
+
+        base = f'{normaliser(prenom)}.{normaliser(nom)}'.strip('.')
+        candidat, compteur = base, 1
+        while candidat in self._identifiants_pris:
+            compteur += 1
+            candidat = f'{base}{compteur}'
+        self._identifiants_pris.add(candidat)
+        return candidat
+
     @staticmethod
     def _forcer_dates(classe, valeurs: dict[int, dict]):
         """
@@ -169,6 +191,7 @@ class Command(BaseCommand):
             for ligne in self._lignes('accounts.agentprofile')
         }
         unite_defaut = Unite.objects.order_by('pk').first()
+        self._identifiants_pris = set()
 
         instances, dates = [], {}
         for ligne in self._lignes('accounts.user'):
@@ -190,10 +213,8 @@ class Command(BaseCommand):
             instances.append(Utilisateur(
                 pk=ligne['pk'],
                 matricule=champs['matricule'],
-                # Question 1 restée ouverte : l'existant se connectait avec le
-                # matricule. On initialise donc l'identifiant avec le matricule,
-                # afin qu'aucun compte ne perde l'accès.
-                identifiant=champs['matricule'],
+                # Convention retenue (Question 1 de l'audit) : « prenom.nom ».
+                identifiant=self._identifiant(champs['first_name'], champs['last_name']),
                 nom=champs['last_name'],
                 prenom=champs['first_name'],
                 email=champs['email'],

@@ -4,6 +4,9 @@ import { Link, useParams } from 'react-router-dom'
 import { messageErreurApi, rolesApi, utilisateursApi } from '../../api'
 import type { LibelleRole, Role, Utilisateur } from '../../types'
 import { INTITULES_ROLES } from '../../types'
+import PageHeader from '../../components/ui/PageHeader'
+import { Users } from 'lucide-react'
+import { useConfirmation } from '../../components/ui/confirmationContext'
 
 /**
  * UC2 / UC3 — fiche d'un utilisateur.
@@ -12,6 +15,7 @@ import { INTITULES_ROLES } from '../../types'
  * (cases à cocher, UC3) et de désactiver ou réactiver le compte.
  */
 export default function PageFicheUtilisateur() {
+    const confirmer = useConfirmation()
     const { id } = useParams<{ id: string }>()
     const identifiantNumerique = Number(id)
 
@@ -72,6 +76,27 @@ export default function PageFicheUtilisateur() {
 
     async function basculerActivation() {
         if (!utilisateur) return
+
+        // ENF1 — un compte désactivé n'accède plus à rien : l'agent se
+        // retrouve dehors sans préavis. On fait recopier le matricule.
+        const accepte = utilisateur.actif
+            ? await confirmer({
+                titre: `Désactiver le compte de ${utilisateur.nomComplet} ?`,
+                consequence: "L'agent ne pourra plus se connecter, et perdra "
+                    + "l'accès à ses évaluations, ses documents et son carnet "
+                    + '(ENF1). Ses données sont conservées.',
+                libelleAction: 'Désactiver le compte',
+                gravite: 'danger',
+                saisieAttendue: utilisateur.matricule,
+            })
+            : await confirmer({
+                titre: `Réactiver le compte de ${utilisateur.nomComplet} ?`,
+                message: "L'agent pourra de nouveau se connecter avec son "
+                    + 'identifiant habituel.',
+                libelleAction: 'Réactiver',
+            })
+        if (!accepte) return
+
         setErreur(null)
         setMessage(null)
         try {
@@ -86,6 +111,19 @@ export default function PageFicheUtilisateur() {
     }
 
     async function reinitialiserMotDePasse() {
+        // Le mot de passe actuel de l'agent cesse de fonctionner aussitôt.
+        const accepte = await confirmer({
+            titre: 'Réinitialiser le mot de passe ?',
+            message: `Un mot de passe provisoire sera engendré pour `
+                + `${utilisateur?.nomComplet ?? "l'agent"}.`,
+            consequence: 'Son mot de passe actuel cessera immédiatement de '
+                + "fonctionner. Le provisoire ne sera affiché qu'une fois : "
+                + 'notez-le avant de fermer la page.',
+            libelleAction: 'Réinitialiser',
+            gravite: 'avertissement',
+        })
+        if (!accepte) return
+
         setErreur(null)
         setMessage(null)
         try {
@@ -98,15 +136,15 @@ export default function PageFicheUtilisateur() {
         }
     }
 
-    if (chargement) return <p className="text-slate-600">Chargement de la fiche…</p>
+    if (chargement) return <p className="text-[var(--text-muted)]">Chargement de la fiche…</p>
 
     if (erreur && !utilisateur) {
         return (
             <div className="space-y-3">
-                <p role="alert" className="text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2">
+                <p role="alert" className="alerte alerte-erreur">
                     {erreur}
                 </p>
-                <Link to="/comptes/utilisateurs" className="text-blue-700 hover:underline text-sm">
+                <Link to="/comptes/utilisateurs" className="text-asecna-700 hover:underline text-sm">
                     ← Retour à la liste
                 </Link>
             </div>
@@ -117,56 +155,106 @@ export default function PageFicheUtilisateur() {
 
     return (
         <div className="space-y-6">
-            <header>
-                <Link to="/comptes/utilisateurs" className="text-sm text-blue-700 hover:underline">
-                    ← Comptes et dossiers
-                </Link>
-                <h1 className="text-2xl font-bold text-slate-900 mt-1">
-                    {utilisateur.nomComplet}
-                </h1>
-                <p className="text-sm text-slate-600 font-mono">{utilisateur.matricule}</p>
-            </header>
+            <PageHeader
+                titre={utilisateur.nomComplet}
+                icone={Users}
+                sousTitre={
+                    <span className="font-mono">
+                        {utilisateur.matricule} · {utilisateur.identifiant}
+                    </span>
+                }
+                fil={[
+                    { label: 'Comptes et dossiers', to: '/comptes/utilisateurs' },
+                    { label: utilisateur.nomComplet },
+                ]}
+            />
 
             {message && (
-                <p className="text-sm text-green-800 bg-green-50 border border-green-200 rounded px-3 py-2">
+                <p className="alerte alerte-succes">
                     {message}
                 </p>
             )}
             {erreur && (
-                <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2">
+                <p role="alert" className="alerte alerte-erreur">
                     {erreur}
                 </p>
             )}
 
-            <section className="bg-white rounded-lg shadow p-5">
-                <h2 className="text-lg font-semibold text-slate-900 mb-3">Identité</h2>
-                <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2 text-sm">
-                    <Ligne libelle="Identifiant de connexion" valeur={utilisateur.identifiant} />
-                    <Ligne libelle="Adresse électronique" valeur={utilisateur.email} />
-                    <Ligne libelle="Téléphone" valeur={utilisateur.telephone || '—'} />
-                    <Ligne
-                        libelle="Date de recrutement"
-                        valeur={utilisateur.dateRecrutement ?? '—'}
-                    />
-                    <Ligne
-                        libelle="Unité"
-                        valeur={
-                            utilisateur.unite
+            <section className="card overflow-hidden">
+                {/* Anatomie de profil du template : bandeau, puis la photo
+                    qui déborde dessus. */}
+                <div className="profil-banniere" aria-hidden="true" />
+
+                <div className="flex flex-wrap items-end gap-4 mb-5">
+                    {utilisateur.photo ? (
+                        <img
+                            src={utilisateur.photo}
+                            alt=""
+                            aria-hidden="true"
+                            className="avatar avatar-xl profil-photo"
+                        />
+                    ) : (
+                        <span aria-hidden="true" className="avatar avatar-xl profil-photo">
+                            {`${utilisateur.prenom[0] ?? ''}${utilisateur.nom[0] ?? ''}`
+                                .toUpperCase()}
+                        </span>
+                    )}
+
+                    <div className="min-w-0 flex-1">
+                        <p className="text-lg font-bold text-[var(--admin-text)]">
+                            {utilisateur.nomComplet}
+                        </p>
+                        <p className="text-sm text-[var(--admin-muted)] font-mono">
+                            {utilisateur.matricule}
+                        </p>
+                    </div>
+
+                    <span
+                        className={`badge ${
+                            utilisateur.actif ? 'badge-success' : 'badge-danger'
+                        }`}
+                    >
+                        {utilisateur.actif ? 'Compte actif' : 'Compte désactivé'}
+                    </span>
+                </div>
+
+                <dl className="liste-infos sm:grid-cols-2">
+                    <div>
+                        <dt>Identifiant de connexion</dt>
+                        <dd className="font-mono">{utilisateur.identifiant}</dd>
+                    </div>
+                    <div>
+                        <dt>Adresse électronique</dt>
+                        <dd className="truncate">{utilisateur.email}</dd>
+                    </div>
+                    <div>
+                        <dt>Téléphone</dt>
+                        <dd>{utilisateur.telephone || '—'}</dd>
+                    </div>
+                    <div>
+                        <dt>Date de recrutement</dt>
+                        <dd>
+                            {utilisateur.dateRecrutement
+                                ? new Date(utilisateur.dateRecrutement)
+                                    .toLocaleDateString('fr-FR')
+                                : '—'}
+                        </dd>
+                    </div>
+                    <div className="sm:col-span-2">
+                        <dt>Unité</dt>
+                        <dd>
+                            {utilisateur.unite
                                 ? `${utilisateur.unite.code} — ${utilisateur.unite.libelle}`
-                                : '—'
-                        }
-                    />
-                    <Ligne
-                        libelle="État du compte"
-                        valeur={utilisateur.actif ? 'Actif' : 'Désactivé'}
-                    />
+                                : '—'}
+                        </dd>
+                    </div>
                 </dl>
             </section>
 
             {/* UC3 — attribution des rôles */}
-            <section className="bg-white rounded-lg shadow p-5">
-                <h2 className="text-lg font-semibold text-slate-900 mb-1">Rôles</h2>
-                <p className="text-xs text-slate-500 mb-3">
+            <section className="card">
+                <h2 className="text-lg font-semibold text-[var(--text-strong)] mb-1">Rôles</h2>
+                <p className="text-xs text-[var(--text-muted)] mb-3">
                     RG22 — plusieurs rôles peuvent être cumulés ; au moins un est obligatoire.
                 </p>
                 <div className="flex flex-wrap gap-3 mb-4">
@@ -185,15 +273,15 @@ export default function PageFicheUtilisateur() {
                     type="button"
                     onClick={enregistrerRoles}
                     disabled={enregistrement || rolesChoisis.length === 0}
-                    className="rounded bg-blue-700 text-white px-4 py-2 text-sm font-medium
-                               hover:bg-blue-800 disabled:bg-slate-300"
+                    className="btn btn-primary text-white px-4 py-2 text-sm font-medium
+ disabled:bg-slate-300"
                 >
                     {enregistrement ? 'Enregistrement…' : 'Enregistrer les rôles'}
                 </button>
             </section>
 
-            <section className="bg-white rounded-lg shadow p-5">
-                <h2 className="text-lg font-semibold text-slate-900 mb-3">Actions</h2>
+            <section className="card">
+                <h2 className="text-lg font-semibold text-[var(--text-strong)] mb-3">Actions</h2>
                 <div className="flex flex-wrap gap-3">
                     <button
                         type="button"
@@ -209,13 +297,13 @@ export default function PageFicheUtilisateur() {
                     <button
                         type="button"
                         onClick={reinitialiserMotDePasse}
-                        className="rounded border border-slate-300 px-4 py-2 text-sm font-medium
-                                   text-slate-700 hover:bg-slate-50"
+                        className="rounded border border-[var(--border-strong)] px-4 py-2 text-sm font-medium
+ text-[var(--text)] hover:bg-[var(--surface-muted)]"
                     >
                         Réinitialiser le mot de passe
                     </button>
                 </div>
-                <p className="text-xs text-slate-500 mt-3">
+                <p className="text-xs text-[var(--text-muted)] mt-3">
                     Un compte ne se supprime pas : la désactivation préserve l'historique (ENF3).
                 </p>
             </section>
@@ -223,11 +311,3 @@ export default function PageFicheUtilisateur() {
     )
 }
 
-function Ligne({ libelle, valeur }: { libelle: string; valeur: string }) {
-    return (
-        <div className="flex justify-between sm:block">
-            <dt className="text-slate-600">{libelle}</dt>
-            <dd className="font-medium text-slate-900">{valeur}</dd>
-        </div>
-    )
-}

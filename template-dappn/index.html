@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Plateforme Officielle de Gestion des Pupilles de la Nation - DAPPN">
+  <title>Accueil | Plateforme Officielle des Pupilles de la Nation</title>
+
+  <!-- Google Fonts Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5 CSS & Icons -->
+  <link rel="stylesheet" href="assets/css/bootstrap.min.css">
+  <link rel="stylesheet" href="assets/vendors/bootstrap-icons/bootstrap-icons.css">
+
+  <!-- Custom Public CSS -->
+  <link rel="stylesheet" href="assets/css/public.css">
+</head>
+
+<body class="public-body">
+  <!-- Navbar Institutionnelle -->
+  <nav class="navbar navbar-expand-lg public-navbar sticky-top">
+    <div class="container px-3 px-lg-4">
+      <a class="navbar-brand" href="index.html">
+        <div class="brand-logo-icon bg-white p-1">
+          <img src="assets/images/armoiries-1000x1174.png" alt="Armoiries Officielles" style="height: 36px; width: auto; object-fit: contain;">
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">PUPILLES DE LA NATION</span>
+          <span class="brand-subtitle">Plateforme Officielle DAPPN</span>
+        </div>
+      </a>
+
+      <button class="navbar-toggler border-0 text-white" type="button" data-bs-toggle="collapse" data-bs-target="#publicNavbarContent" aria-controls="publicNavbarContent" aria-expanded="false" aria-label="Toggle navigation">
+        <i class="bi bi-list fs-2"></i>
+      </button>
+
+      <div class="collapse navbar-collapse" id="publicNavbarContent">
+        <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-1">
+          <li class="nav-item">
+            <a class="public-nav-link active" href="index.html">
+              <i class="bi bi-house-door"></i> Accueil
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="public-nav-link " href="demande.html">
+              <i class="bi bi-file-earmark-plus"></i> Demande
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="public-nav-link " href="suivi.html">
+              <i class="bi bi-search"></i> Suivi
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="public-nav-link " href="a-propos.html">
+              <i class="bi bi-info-circle"></i> À propos
+            </a>
+          </li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+          <a class="btn btn-auth-outline" href="login.html">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Se connecter
+          </a>
+          <a class="btn btn-auth-solid" href="dashboard.html">
+            <i class="bi bi-person-badge me-1"></i> Espace Agent
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Contenu Principal -->
+  <main>
+    <!-- Hero Section (Inspiré de la maquette ONEA) -->
+<section class="hero-section">
+  <div class="container px-3 px-lg-4">
+    <div class="row align-items-center g-5">
+      <div class="col-12 col-lg-7">
+        <h1 class="hero-title">
+          Plateforme Officielle de <br>
+          <span class="highlight-green">Gestion des Pupilles</span>
+        </h1>
+        <p class="hero-subtitle">
+          Direction d'Accompagnement et de Prise en charge des Pupilles de la Nation (DAPPN). <br><br>
+          Effectuez vos demandes de prise en charge en ligne, transmettez vos pièces justificatives et suivez l'évolution de vos dossiers en temps réel.
+        </p>
+        <div class="hero-cta-group">
+          <a href="demande.html" class="btn-hero-primary">
+            <i class="bi bi-file-earmark-plus-fill"></i> Faire une Demande
+          </a>
+          <a href="suivi.html" class="btn-hero-secondary">
+            <i class="bi bi-card-checklist"></i> Suivre mon Dossier
+          </a>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-5">
+        <div class="hero-visual-container">
+          <!-- Bulles décoratives (Effet Glassmorphism) -->
+          <div class="glass-bubble bubble-1"></div>
+          <div class="glass-bubble bubble-2"></div>
+
+          <!-- Carte Flottante du Sceau / Logo -->
+          <div class="hero-floating-card">
+            <div class="hero-emblem-badge bg-white p-2">
+              <img src="assets/images/armoiries-1000x1174.png" alt="Armoiries du Burkina Faso" style="max-height: 90px; width: auto; object-fit: contain;">
+            </div>
+            <h2 class="hero-card-title">DAPPN</h2>
+            <p class="hero-card-sub">PUPILLES DE LA NATION</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section Piliers de Prise en Charge -->
+<section class="public-section bg-white">
+  <div class="container px-3 px-lg-4">
+    <div class="section-title-wrapper">
+      <p class="section-eyebrow">Accompagnement & Protection</p>
+      <h2 class="section-main-title">Piliers de Prise en Charge des Pupilles</h2>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-12 col-md-6 col-lg-3">
+        <article class="feature-card">
+          <div class="feature-icon-wrapper">
+            <i class="bi bi-journal-bookmark-fill"></i>
+          </div>
+          <h3>Éducation & Scolarité</h3>
+          <p>Prise en charge des frais de scolarité, fourniture de kits scolaires et octroi de bourses d'études de l'enseignement primaire au supérieur.</p>
+        </article>
+      </div>
+
+      <div class="col-12 col-md-6 col-lg-3">
+        <article class="feature-card">
+          <div class="feature-icon-wrapper">
+            <i class="bi bi-heart-pulse-fill"></i>
+          </div>
+          <h3>Couverture Médicale</h3>
+          <p>Accès gratuit et prioritaire aux soins de santé, consultations médicales spécialisées et prise en charge des ordonnances.</p>
+        </article>
+      </div>
+
+      <div class="col-12 col-md-6 col-lg-3">
+        <article class="feature-card">
+          <div class="feature-icon-wrapper">
+            <i class="bi bi-people-fill"></i>
+          </div>
+          <h3>Accompagnement Social</h3>
+          <p>Assistance psychosociale aux familles et tuteurs, enquêtes de terrain et défense des droits des pupilles sur tout le territoire.</p>
+        </article>
+      </div>
+
+      <div class="col-12 col-md-6 col-lg-3">
+        <article class="feature-card">
+          <div class="feature-icon-wrapper">
+            <i class="bi bi-person-vcard-fill"></i>
+          </div>
+          <h3>Carte de Pupille</h3>
+          <p>Délivrance de la carte officielle de Pupille de la Nation attestant du statut légal et garantissant la priorité dans les guichets publics.</p>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section Parcours Utilisateur (Basé sur le Diagramme d'Activité) -->
+<section class="public-section bg-light">
+  <div class="container px-3 px-lg-4">
+    <div class="section-title-wrapper">
+      <p class="section-eyebrow">Procédure Simplifiée</p>
+      <h2 class="section-main-title">Comment s'effectue la prise en charge ?</h2>
+    </div>
+
+    <div class="row g-4 text-center">
+      <div class="col-12 col-md-3">
+        <div class="p-4 bg-white rounded-4 shadow-sm h-100">
+          <div class="badge bg-primary rounded-circle mb-3 p-3 fs-4" style="width: 60px; height: 60px; display: inline-flex; align-items: center; justify-content: center;">1</div>
+          <h4 class="h6 fw-bold text-dark">Décret de Référence</h4>
+          <p class="small text-muted mb-0">Enregistrement préalable des décrets et listes de pupilles promulgués par l'État.</p>
+        </div>
+      </div>
+      <div class="col-12 col-md-3">
+        <div class="p-4 bg-white rounded-4 shadow-sm h-100">
+          <div class="badge bg-primary rounded-circle mb-3 p-3 fs-4" style="width: 60px; height: 60px; display: inline-flex; align-items: center; justify-content: center;">2</div>
+          <h4 class="h6 fw-bold text-dark">Initiation de la Demande</h4>
+          <p class="small text-muted mb-0">L'usager/tuteur effectue la demande en ligne et reçoit son N° de récépissé unique.</p>
+        </div>
+      </div>
+      <div class="col-12 col-md-3">
+        <div class="p-4 bg-white rounded-4 shadow-sm h-100">
+          <div class="badge bg-primary rounded-circle mb-3 p-3 fs-4" style="width: 60px; height: 60px; display: inline-flex; align-items: center; justify-content: center;">3</div>
+          <h4 class="h6 fw-bold text-dark">Vérification & Validation</h4>
+          <p class="small text-muted mb-0">Instruction du dossier par l'Agent DAPPN et validation par le Responsable DAPPN.</p>
+        </div>
+      </div>
+      <div class="col-12 col-md-3">
+        <div class="p-4 bg-white rounded-4 shadow-sm h-100">
+          <div class="badge bg-success rounded-circle mb-3 p-3 fs-4" style="width: 60px; height: 60px; display: inline-flex; align-items: center; justify-content: center;">4</div>
+          <h4 class="h6 fw-bold text-dark">Émission de la Carte</h4>
+          <p class="small text-muted mb-0">Délivrance de la Carte de Pupille et activation immédiate des droits de prise en charge.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section Chiffres Clés -->
+<section class="public-section bg-primary text-white py-5">
+  <div class="container px-3 px-lg-4 text-center">
+    <div class="row g-4">
+      <div class="col-6 col-md-3">
+        <div class="display-5 fw-bold mb-1">1 240+</div>
+        <div class="text-white-50 small text-uppercase">Pupilles Pris en Charge</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="display-5 fw-bold mb-1">98%</div>
+        <div class="text-white-50 small text-uppercase">Demandes Traitées</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="display-5 fw-bold mb-1">45</div>
+        <div class="text-white-50 small text-uppercase">Provinces Couvertes</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="display-5 fw-bold mb-1">24h/48h</div>
+        <div class="text-white-50 small text-uppercase">Délai Moyen d'Instruction</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+  </main>
+
+  <!-- Footer Institutionnel Dark -->
+  <footer class="public-footer">
+    <div class="container px-3 px-lg-4">
+      <div class="row g-4">
+        <div class="col-12 col-lg-4">
+          <div class="footer-brand d-flex align-items-center gap-2">
+            <img src="assets/images/armoiries-1000x1174.png" alt="Armoiries du Burkina Faso" style="height: 38px; width: auto; object-fit: contain;">
+            <span>DAPPN</span>
+          </div>
+          <p class="footer-description">
+            Direction d'Accompagnement et de Prise en charge des Pupilles de la Nation du Burkina Faso.
+            Opérateur de référence dans le recensement, la protection et le suivi des droits des pupilles.
+          </p>
+        </div>
+
+        <div class="col-6 col-lg-3">
+          <h2 class="footer-title">Liens Rapides</h2>
+          <ul class="footer-links">
+            <li><a href="demande.html"><i class="bi bi-chevron-right me-1"></i> Faire une demande</a></li>
+            <li><a href="suivi.html"><i class="bi bi-chevron-right me-1"></i> Suivre un récépissé</a></li>
+            <li><a href="a-propos.html"><i class="bi bi-chevron-right me-1"></i> Décrets & Éligibilité</a></li>
+            <li><a href="login.html"><i class="bi bi-chevron-right me-1"></i> Connexion Agent</a></li>
+          </ul>
+        </div>
+
+        <div class="col-6 col-lg-2">
+          <h2 class="footer-title">Services</h2>
+          <ul class="footer-links">
+            <li><a href="#"><i class="bi bi-chevron-right me-1"></i> Prise en charge santé</a></li>
+            <li><a href="#"><i class="bi bi-chevron-right me-1"></i> Bourses d'études</a></li>
+            <li><a href="#"><i class="bi bi-chevron-right me-1"></i> Carte de Pupille</a></li>
+            <li><a href="#"><i class="bi bi-chevron-right me-1"></i> Support Usagers</a></li>
+          </ul>
+        </div>
+
+        <div class="col-12 col-lg-3">
+          <h2 class="footer-title">Contact & Localisation</h2>
+          <p class="small text-muted mb-2"><i class="bi bi-geo-alt-fill text-primary me-2"></i> Ouagadougou, Burkina Faso</p>
+          <p class="small text-muted mb-2"><i class="bi bi-telephone-fill text-primary me-2"></i> +226 25 30 00 00</p>
+          <p class="small text-muted mb-0"><i class="bi bi-envelope-fill text-primary me-2"></i> contact@dappn.gov.bf</p>
+        </div>
+      </div>
+
+      <div class="footer-bottom text-center">
+        <p class="mb-0">© 2026 Direction d'Accompagnement et de Prise en charge des Pupilles de la Nation (DAPPN). Tous droits réservés.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

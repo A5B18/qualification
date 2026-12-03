@@ -71,7 +71,7 @@ class UtilisateurSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'dateCreation']
 
-    def get_roles(self, obj):
+    def get_roles(self, obj) -> list[str]:
         return obj.getRoles()
 
 
@@ -97,6 +97,12 @@ class UtilisateurEcritureSerializer(serializers.ModelSerializer):
         write_only=True, required=False, allow_blank=True, style={'input_type': 'password'},
         help_text="Si vide à la création, un mot de passe provisoire est engendré.",
     )
+    # L'identifiant de connexion suit la convention « prenom.nom » : il est
+    # construit automatiquement et n'a pas à être saisi.
+    identifiant = serializers.CharField(
+        read_only=True,
+        help_text="Construit automatiquement sous la forme « prenom.nom ».",
+    )
 
     class Meta:
         model = Utilisateur
@@ -120,8 +126,9 @@ class UtilisateurEcritureSerializer(serializers.ModelSerializer):
         # Mot de passe provisoire engendré si l'administrateur n'en fournit pas.
         motDePasse = donnees.pop('motDePasse', '') or secrets.token_urlsafe(10)
 
+        # L'identifiant n'est pas saisi : create_user() le construit sous la
+        # forme « prenom.nom » à partir du prénom et du nom.
         utilisateur = Utilisateur.objects.create_user(
-            identifiant=donnees.pop('identifiant'),
             email=donnees.pop('email'),
             password=motDePasse,
             **donnees,

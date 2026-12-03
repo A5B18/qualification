@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 
 import { journalApi, messageErreurApi, utilisateursApi } from '../../api'
 import type { TraceConnexion, Utilisateur } from '../../types'
+import PageHeader from '../../components/ui/PageHeader'
+import { FileClock } from 'lucide-react'
+import EtatVide from '../../components/ui/EtatVide'
 
 const TAILLE_PAGE = 20
 
@@ -65,23 +68,22 @@ export default function PageJournal() {
 
     return (
         <div className="space-y-6">
-            <header>
-                <h1 className="text-2xl font-bold text-slate-900">Journal des connexions</h1>
-                <p className="text-sm text-slate-600">
-                    UC5 — RG12 : toute connexion est journalisée ({total} enregistrement
-                    {total > 1 ? 's' : ''})
-                </p>
-            </header>
+            <PageHeader
+                titre="Journal des connexions"
+                icone={FileClock}
+                sousTitre={<>UC5 — RG12 : toute connexion est journalisée ({total} enregistrement {total > 1 ? 's' : ''})</>}
+                fil={[{ label: 'Administration' }, { label: "Journal des connexions" }]}
+            />
 
             {erreur && (
-                <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2">
+                <p role="alert" className="alerte alerte-erreur">
                     {erreur}
                 </p>
             )}
 
-            <section className="bg-white rounded-lg shadow p-4 grid gap-3 sm:grid-cols-4">
+            <section className="card grid gap-3 sm:grid-cols-4">
                 <div>
-                    <label htmlFor="filtreUtilisateur" className="block text-xs text-slate-600 mb-1">
+                    <label htmlFor="filtreUtilisateur" className="block text-xs text-[var(--text-muted)] mb-1">
                         Utilisateur
                     </label>
                     <select
@@ -91,7 +93,7 @@ export default function PageJournal() {
                             setFiltreUtilisateur(e.target.value)
                             setPage(1)
                         }}
-                        className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full form-control"
                     >
                         <option value="">Tous</option>
                         {utilisateurs.map((utilisateur) => (
@@ -102,7 +104,7 @@ export default function PageJournal() {
                     </select>
                 </div>
                 <div>
-                    <label htmlFor="filtreResultat" className="block text-xs text-slate-600 mb-1">
+                    <label htmlFor="filtreResultat" className="block text-xs text-[var(--text-muted)] mb-1">
                         Résultat
                     </label>
                     <select
@@ -112,7 +114,7 @@ export default function PageJournal() {
                             setFiltreResultat(e.target.value)
                             setPage(1)
                         }}
-                        className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full form-control"
                     >
                         <option value="">Tous</option>
                         <option value="succes">Succès</option>
@@ -120,7 +122,7 @@ export default function PageJournal() {
                     </select>
                 </div>
                 <div>
-                    <label htmlFor="depuis" className="block text-xs text-slate-600 mb-1">
+                    <label htmlFor="depuis" className="block text-xs text-[var(--text-muted)] mb-1">
                         Du
                     </label>
                     <input
@@ -131,11 +133,11 @@ export default function PageJournal() {
                             setDepuis(e.target.value)
                             setPage(1)
                         }}
-                        className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full form-control"
                     />
                 </div>
                 <div>
-                    <label htmlFor="jusqua" className="block text-xs text-slate-600 mb-1">
+                    <label htmlFor="jusqua" className="block text-xs text-[var(--text-muted)] mb-1">
                         Au
                     </label>
                     <input
@@ -146,48 +148,52 @@ export default function PageJournal() {
                             setJusqua(e.target.value)
                             setPage(1)
                         }}
-                        className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full form-control"
                     />
                 </div>
             </section>
 
-            <section className="bg-white rounded-lg shadow overflow-x-auto">
+            <section className="card card-flush overflow-x-auto">
                 {chargement ? (
-                    <p className="p-4 text-slate-600">Chargement…</p>
+                    <p className="p-4 text-[var(--text-muted)]">Chargement…</p>
                 ) : traces.length === 0 ? (
-                    <p className="p-4 text-slate-600">Aucune connexion pour ces critères.</p>
+                    <EtatVide
+                        titre="Aucune connexion trouvée"
+                        message="Élargissez la période ou retirez un filtre : toute tentative, réussie ou non, est pourtant journalisée (RG12)."
+                        icone={FileClock}
+                    />
                 ) : (
-                    <table className="w-full text-sm">
+                    <table className="table-admin">
                         <caption className="sr-only">Journal des connexions</caption>
-                        <thead className="bg-slate-50 text-left text-slate-700">
+                        <thead>
                             <tr>
-                                <th scope="col" className="px-4 py-2 font-medium">Date et heure</th>
-                                <th scope="col" className="px-4 py-2 font-medium">Identifiant saisi</th>
-                                <th scope="col" className="px-4 py-2 font-medium">Utilisateur</th>
-                                <th scope="col" className="px-4 py-2 font-medium">Résultat</th>
-                                <th scope="col" className="px-4 py-2 font-medium">Adresse IP</th>
+                                <th scope="col" className="font-medium">Date et heure</th>
+                                <th scope="col" className="font-medium">Identifiant saisi</th>
+                                <th scope="col" className="font-medium">Utilisateur</th>
+                                <th scope="col" className="font-medium">Résultat</th>
+                                <th scope="col" className="font-medium">Adresse IP</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-[var(--border)]">
                             {traces.map((trace) => (
-                                <tr key={trace.id} className="hover:bg-slate-50">
-                                    <td className="px-4 py-2 whitespace-nowrap">
+                                <tr key={trace.id} className="hover:bg-[var(--surface-muted)]">
+                                    <td className="whitespace-nowrap">
                                         {new Date(trace.dateHeure).toLocaleString('fr-FR')}
                                     </td>
-                                    <td className="px-4 py-2 font-mono text-xs">
+                                    <td className="font-mono text-xs">
                                         {trace.identifiantSaisi || '—'}
                                     </td>
-                                    <td className="px-4 py-2">
+                                    <td>
                                         {trace.utilisateurNom ?? '—'}
                                     </td>
-                                    <td className="px-4 py-2">
+                                    <td>
                                         {trace.resultat === 'succes' ? (
                                             <span className="text-green-700">Succès</span>
                                         ) : (
                                             <span className="text-red-700">Échec</span>
                                         )}
                                     </td>
-                                    <td className="px-4 py-2 text-slate-600 font-mono text-xs">
+                                    <td className="text-[var(--text-muted)] font-mono text-xs">
                                         {trace.adresseIP ?? '—'}
                                     </td>
                                 </tr>
@@ -203,18 +209,18 @@ export default function PageJournal() {
                         type="button"
                         onClick={() => setPage((p) => Math.max(1, p - 1))}
                         disabled={page <= 1}
-                        className="rounded border border-slate-300 px-3 py-1 text-sm disabled:opacity-40"
+                        className="rounded border border-[var(--border-strong)] px-3 py-1 text-sm disabled:opacity-40"
                     >
                         Précédent
                     </button>
-                    <span className="text-sm text-slate-600">
+                    <span className="text-sm text-[var(--text-muted)]">
                         Page {page} sur {nombreDePages}
                     </span>
                     <button
                         type="button"
                         onClick={() => setPage((p) => Math.min(nombreDePages, p + 1))}
                         disabled={page >= nombreDePages}
-                        className="rounded border border-slate-300 px-3 py-1 text-sm disabled:opacity-40"
+                        className="rounded border border-[var(--border-strong)] px-3 py-1 text-sm disabled:opacity-40"
                     >
                         Suivant
                     </button>

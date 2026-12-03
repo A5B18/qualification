@@ -1,10 +1,11 @@
 from django.contrib import admin
 
-from .models import Course
+from .models import Cours
 
 
-@admin.register(Course)
+@admin.register(Cours)
 class CoursAdmin(admin.ModelAdmin):
-    list_display = ['title', 'training', 'instructor', 'is_published', 'created_at']
-    list_filter = ['is_published', 'training']
-    search_fields = ['title', 'content']
+    list_display = ['titre', 'theme', 'instructeur', 'publie', 'datePublication']
+    list_filter = ['theme', 'publie']
+    search_fields = ['titre', 'theme', 'contenu']
+    readonly_fields = ['datePublication', 'dateModification']

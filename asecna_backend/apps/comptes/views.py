@@ -17,6 +17,8 @@ from django.contrib.auth import authenticate, login, logout
 from django.db.models import Q
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
@@ -62,6 +64,10 @@ def erreur(code: str, message: str, http=status.HTTP_400_BAD_REQUEST, details=No
 # =============================================================================
 
 @method_decorator(ensure_csrf_cookie, name='get')
+# Ces vues ne renvoient pas un objet du modele : leur reponse est un
+# dictionnaire assemble a la main. On l'annonce au generateur du schema
+# OpenAPI, qui sans cela signale une erreur de documentation.
+@extend_schema(responses={200: OpenApiTypes.OBJECT})
 class VueJetonCsrf(APIView):
     """
     Dépose le cookie `csrftoken` sur le navigateur.
@@ -130,6 +136,10 @@ class VueAuthentification(APIView):
         return Response(MoiSerializer(utilisateur).data)
 
 
+# Ces vues ne renvoient pas un objet du modele : leur reponse est un
+# dictionnaire assemble a la main. On l'annonce au generateur du schema
+# OpenAPI, qui sans cela signale une erreur de documentation.
+@extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
 class VueDeconnexion(APIView):
     """Ferme la session Django."""
 
@@ -188,13 +198,17 @@ class VueChangementMotDePasse(APIView):
 # Tableau de bord par rôle (UC1)
 # =============================================================================
 
+# Ces vues ne renvoient pas un objet du modele : leur reponse est un
+# dictionnaire assemble a la main. On l'annonce au generateur du schema
+# OpenAPI, qui sans cela signale une erreur de documentation.
+@extend_schema(responses={200: OpenApiTypes.OBJECT})
 class VueTableauDeBord(APIView):
     """
     Renvoie un bloc par rôle détenu (section 3).
 
-    Les indicateurs des lots suivants (périodes d'essai, évaluations, documents,
-    carnets) seront ajoutés à leur lot respectif : en lot 1, seuls les
-    indicateurs du module « comptes » sont renseignés.
+    Le champ `chemin` est la route **de l'application React** vers laquelle
+    mène le bloc : elle doit exister dans `App.tsx`, sinon le bloc conduit à
+    la page « introuvable ».
     """
 
     permission_classes = [EstAuthentifieEtActif]
@@ -209,17 +223,17 @@ class VueTableauDeBord(APIView):
         LibelleRole.AGENT: {
             'titre': 'Mon parcours',
             'description': "Mes évaluations, mes notes, mes pièces et mon carnet ARCEP.",
-            'chemin': '/mon-parcours',
+            'chemin': '/parcours/mon-parcours',
         },
         LibelleRole.MENTOR: {
             'titre': 'Mentorat',
             'description': "Évaluer le mentorat de mes mentorés.",
-            'chemin': '/mentorats',
+            'chemin': '/parcours/mes-mentorats',
         },
         LibelleRole.EVALUATEUR: {
             'titre': 'Évaluations',
             'description': "Banque de questions, génération et validation des corrections.",
-            'chemin': '/evaluations',
+            'chemin': '/evaluations/questions',
         },
         LibelleRole.INSTRUCTEUR: {
             'titre': 'Formations et cours',
@@ -229,7 +243,7 @@ class VueTableauDeBord(APIView):
         LibelleRole.CHEF_UNITE: {
             'titre': "Chef d'unité",
             'description': "Périodes d'essai, affectation des mentors, carnets ARCEP.",
-            'chemin': '/unite',
+            'chemin': '/parcours/periodes-essai',
         },
         LibelleRole.RESPONSABLE: {
             'titre': 'Responsable',
@@ -297,11 +311,23 @@ class VueComptes(viewsets.ModelViewSet):
         base = Utilisateur.objects.select_related('unite').prefetch_related(
             'attributions__role',
         )
-        # RG15 — un agent n'accède qu'à ses propres données.
-        if not utilisateur.estAdministrateur:
-            return base.filter(pk=utilisateur.pk)
 
-        qs = base.all()
+        if utilisateur.estAdministrateur:
+            qs = base.all()
+        elif any(
+            utilisateur.aRole(role) for role in (
+                LibelleRole.CHEF_UNITE, LibelleRole.RESPONSABLE,
+                LibelleRole.EVALUATEUR, LibelleRole.INSTRUCTEUR, LibelleRole.MENTOR,
+            )
+        ):
+            # Section 3 — le chef d'unité gère « les agents de son unité » ;
+            # les autres rôles d'encadrement ont besoin de la même liste pour
+            # choisir un agent (UC6, UC8, UC10, UC11). Ils restent cantonnés à
+            # leur propre unité.
+            qs = base.filter(unite=utilisateur.unite)
+        else:
+            # RG15 — un agent n'accède qu'à ses propres données.
+            return base.filter(pk=utilisateur.pk)
         parametres = self.request.query_params
         recherche = parametres.get('recherche')
         if recherche:

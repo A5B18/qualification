@@ -1,498 +1,542 @@
 """
-Vues API de l'application « parcours ».
+Vues API du module « parcours ».
 
-LOT 1 : regroupe les vues de probation, mentoring et training (hors cours).
-Leur mise en conformité avec DS02 à DS06 et DS14 relève du lot 2.
+  UC6  Gérer la période d'essai ......... DS02 → VuePeriodeEssai
+  UC7  Renouveler la période d'essai .... DS02 → action « renouveler »
+  UC8  Affecter un mentor ............... DS03 → VueMentorat.affecter
+  UC9  Évaluer le mentorat .............. DS04 → VueMentorat.evaluer
+  UC10 Enregistrer formations et stages . DS05 → VueFormation
+  UC11 Enregistrer le résultat EAMAC .... DS06 → VueFormation.enregistrer_resultat
+  UC12 Suivre les échéances de maintien . DS17 → VueQualification
+  UC26 Déposer les pièces du dossier .... DS14 → VuePieceDossier
+
+ENF2 — chaque vue déclare les rôles qui peuvent l'appeler.
+RG15 — un agent ne voit que ses propres données.
 """
 
-from rest_framework import viewsets, status
+from django.core.exceptions import ValidationError as ErreurModele
+from django.db.models import Q
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from django.utils import timezone
+from rest_framework.views import APIView
 
+from apps.comptes.models import LibelleRole, Utilisateur
 from apps.comptes.permissions import (
-    ApprobateurRequis, EvaluateurRequis, EvaluateurOuInstructeurRequis,
-    EvaluateurOuApprobateurRequis,
+    ChefUniteRequis,
+    EstAuthentifieEtActif,
+    EvaluateurRequis,
+    InstructeurRequis,
+    MentorRequis,
+    role_requis,
 )
-from .models import ProbationPeriod
-from .serializers import ProbationPeriodSerializer
+from apps.comptes.views import erreur
 
-
-class ProbationPeriodViewSet(viewsets.ModelViewSet):
-    """
-    CRUD des périodes d'essai.
-
-    Permissions :
-      - Lecture : agent concerné, chef d'unité, admin
-      - Création : chef d'unité ou admin
-      - Finaliser avec score : EVALUATEUR (soumet le score, passe à PASSED/FAILED)
-      - Valider le score : CHEF_UNITE/APPROBATEUR
-
-    Actions supplémentaires :
-      POST .../finalize/  → Évaluateur saisit le score → PASSED ou FAILED
-      POST .../due/       → Liste des sessions dont l'évaluation est due (J-14)
-    """
-    serializer_class = ProbationPeriodSerializer
-    # Jamais consulte a l'execution (get_queryset ci-dessous le remplace) ;
-    # present pour que drf-spectacular type le parametre de chemin `id`
-    # en entier au lieu de le deduire d'un get_queryset() qui echoue
-    # hors requete.
-    queryset = ProbationPeriod.objects.none()
-
-    def get_queryset(self):
-        user = self.request.user
-        base = ProbationPeriod.objects.select_related('agent', 'evaluated_by')
-        if (user.estAdministrateur or user.aRole('chefUnite')
-                or user.estApprobateur or user.aRole('evaluateur')):
-            qs = base.all()
-        else:
-            # Agent : uniquement ses propres périodes
-            qs = base.filter(agent=user)
-        # Filtres ?agent= / ?probation_status= utilisés par le frontend
-        agent_id = self.request.query_params.get('agent')
-        if agent_id:
-            qs = qs.filter(agent_id=agent_id)
-        probation_status = self.request.query_params.get('probation_status')
-        if probation_status:
-            qs = qs.filter(probation_status=probation_status)
-        return qs.order_by('-start_date', '-id')
-
-    def get_permissions(self):
-        if self.action in ('list', 'retrieve'):
-            return [IsAuthenticated()]
-        if self.action == 'finalize':
-            # L'évaluateur saisit le score et finalise
-            return [IsAuthenticated(), EvaluateurRequis()]
-        if self.action == 'evaluation_due':
-            # Alerte J-14 : ouverte aux évaluateurs, chefs d'unité et approbateurs.
-            # Avant, cette action retombait sur ApprobateurRequis et renvoyait
-            # donc 403 aux EVALUATEURS, alors que le corps de la vue les autorise.
-            return [IsAuthenticated(), EvaluateurOuApprobateurRequis()]
-        # Création, mise à jour, suppression → chef d'unité ou admin
-        return [IsAuthenticated(), ApprobateurRequis()]
-
-    @action(detail=True, methods=['post'], url_path='finalize')
-    def finalize(self, request, pk=None):
-        """
-        EVALUATEUR : saisit le score final et clôture la période d'essai.
-        Règles métier :
-          - Score >= 70 → PASSED (et met à jour le statut ProfilAgent vers MENTORED)
-          - Score < 70  → FAILED (et déclenchement éventuel 2ème tentative ou RETIRED)
-        Body : { score, unit_chief_comment, mentor_comment }
-        """
-        period = self.get_object()
-
-        if period.probation_status != ProbationPeriod.ProbationStatus.IN_PROGRESS:
-            return Response(
-                {'error': {'code': 'bad_request',
-                           'message': 'Seules les périodes en cours peuvent être finalisées.'}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        score = request.data.get('score')
-        if score is None:
-            return Response(
-                {'error': {'code': 'bad_request', 'message': 'Le score est obligatoire.'}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        try:
-            score = float(score)
-        except (TypeError, ValueError):
-            return Response(
-                {'error': {'code': 'bad_request', 'message': 'Le score doit être un nombre.'}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if not (0 <= score <= 100):
-            return Response(
-                {'error': {'code': 'bad_request', 'message': 'Le score doit être compris entre 0 et 100.'}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Appliquer les règles métier
-        period.score = score
-        period.evaluated_by = request.user
-        period.actual_end_date = timezone.now().date()
-        period.unit_chief_comment = request.data.get('unit_chief_comment', period.unit_chief_comment)
-        period.mentor_comment = request.data.get('mentor_comment', period.mentor_comment)
-
-        if score >= ProbationPeriod.PASSING_SCORE:
-            # Réussite : 70/100 minimum
-            period.probation_status = ProbationPeriod.ProbationStatus.PASSED
-            # Mettre à jour le statut de l'agent → en attente de mentorat
-            _update_agent_status_after_probation(period.agent, passed=True)
-        else:
-            period.probation_status = ProbationPeriod.ProbationStatus.FAILED
-            if period.is_last_attempt:
-                # 2ème tentative échouée → agent non retenu
-                _update_agent_status_after_probation(period.agent, passed=False, final=True)
-
-        period.save()
-        return Response(ProbationPeriodSerializer(period).data)
-
-    @action(detail=False, methods=['get'], url_path='evaluation-due')
-    def evaluation_due(self, request):
-        """
-        Retourne les périodes d'essai dont l'évaluation est due (à J-14 ou moins).
-        Réservé aux EVALUATEURS, CHEF_UNITE et ADMIN.
-        """
-        if not (request.user.estAdministrateur
-                or request.user.aRole('evaluateur')
-                or request.user.aRole('chefUnite')):
-            return Response({'error': {'code': 'forbidden', 'message': 'Accès refusé.'}},
-                            status=status.HTTP_403_FORBIDDEN)
-
-        import datetime
-        threshold = datetime.date.today() + datetime.timedelta(days=14)
-        due = ProbationPeriod.objects.filter(
-            probation_status=ProbationPeriod.ProbationStatus.IN_PROGRESS,
-            end_date__lte=threshold,
-        ).select_related('agent').order_by('end_date')
-
-        serializer = ProbationPeriodSerializer(due, many=True)
-        return Response({'count': due.count(), 'results': serializer.data})
-
-
-def _update_agent_status_after_probation(agent, passed: bool, final: bool = False):
-    """
-    Met à jour le statut du parcours agent après la fin de sa période d'essai.
-    passed=True → statut MENTORED (début du mentorat)
-    passed=False, final=True → statut RETIRED (non retenu)
-    """
-    from apps.comptes.models import StatutAgent
-    try:
-        profile = agent.profilAgent
-        if passed:
-            profile.status = StatutAgent.MENTORED
-        elif final:
-            profile.status = StatutAgent.RETIRED
-        profile.save(update_fields=['status'])
-    except Exception:
-        pass  # Si pas de profil, on ne bloque pas
-
-
-# =============================================================================
-# Mentorat (anciennement apps.parcours)
-# =============================================================================
-
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
-
-from apps.comptes.permissions import MentorRequis, ApprobateurRequis
-from .models import MentoringRecord
+from . import services
+from .models import (
+    Formation,
+    Mentorat,
+    PeriodeEssai,
+    PieceDossier,
+    Qualification,
+    Specialite,
+    TypeFormation,
+)
 from .serializers import (
-    MentoringRecordSerializer,
-    MentoringSubmitSerializer,
-    MentoringDecisionSerializer,
+    AffectationMentorSerializer,
+    CreationPeriodeEssaiSerializer,
+    EvaluationMentoratSerializer,
+    FormationSerializer,
+    MentoratSerializer,
+    PeriodeEssaiSerializer,
+    PieceDossierSerializer,
+    QualificationSerializer,
+    ResultatFormationSerializer,
+    ResultatPeriodeEssaiSerializer,
+    SpecialiteSerializer,
+    enumerations,
 )
 
-User = get_user_model()
+#: Rôles qui suivent le parcours sans le modifier.
+LECTEURS_PARCOURS = (
+    LibelleRole.CHEF_UNITE, LibelleRole.RESPONSABLE,
+    LibelleRole.EVALUATEUR, LibelleRole.INSTRUCTEUR, LibelleRole.MENTOR,
+)
 
 
-class MentoringRecordViewSet(viewsets.ModelViewSet):
-    """
-    CRUD des fiches de mentorat avec actions workflow.
+def peut_tout_voir(utilisateur) -> bool:
+    """Un agent simple ne voit que ses données ; les autres rôles suivent l'unité."""
+    return utilisateur.estAdministrateur or any(
+        utilisateur.aRole(role) for role in LECTEURS_PARCOURS
+    )
 
-    POST .../submit/  → Soumettre au chef d'unité (mentor)
-    POST .../approve/ → Approuver (chef d'unité)
-    POST .../reject/  → Rejeter (chef d'unité)
-    """
-    serializer_class = MentoringRecordSerializer
-    # Jamais consulte a l'execution (get_queryset ci-dessous le remplace) ;
-    # present pour que drf-spectacular type le parametre de chemin `id`
-    # en entier au lieu de le deduire d'un get_queryset() qui echoue
-    # hors requete.
-    queryset = MentoringRecord.objects.none()
 
-    def get_queryset(self):
-        user = self.request.user
-        base = MentoringRecord.objects.select_related('agent', 'mentor', 'unit_chief')
-        if user.estAdministrateur or user.aRole('chefUnite') or user.estApprobateur:
-            qs = base.all()
-        elif user.aRole('mentor'):
-            qs = base.filter(mentor=user)
-        else:
-            qs = base.filter(agent=user)
-        # Filtres ?agent= / ?mentor= / ?mentoring_status= utilisés par le frontend
-        agent_id = self.request.query_params.get('agent')
-        if agent_id:
-            qs = qs.filter(agent_id=agent_id)
-        mentor_id = self.request.query_params.get('mentor')
-        if mentor_id:
-            qs = qs.filter(mentor_id=mentor_id)
-        mentoring_status = self.request.query_params.get('mentoring_status')
-        if mentoring_status:
-            qs = qs.filter(mentoring_status=mentoring_status)
-        return qs.order_by('-created_at', '-id')
-
-    def get_permissions(self):
-        if self.action in ('list', 'retrieve'):
-            return [IsAuthenticated()]
-        if self.action in ('approve', 'reject'):
-            return [IsAuthenticated(), ApprobateurRequis()]
-        return [IsAuthenticated(), MentorRequis()]
-
-    @action(detail=True, methods=['post'])
-    def submit(self, request, pk=None):
-        """Soumettre la fiche au chef d'unité."""
-        record = self.get_object()
-        serializer = MentoringSubmitSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        try:
-            chief = User.objects.get(pk=serializer.validated_data['unit_chief'])
-            record.submit(unit_chief=chief)
-            return Response(MentoringRecordSerializer(record).data)
-        except User.DoesNotExist:
-            return Response({'error': {'code': 'not_found', 'message': 'Chef d\'unité introuvable.'}},
-                            status=status.HTTP_404_NOT_FOUND)
-        except ValidationError as e:
-            return Response({'error': {'code': 'bad_request', 'message': str(e.message)}},
-                            status=status.HTTP_400_BAD_REQUEST)
-
-    @action(detail=True, methods=['post'])
-    def approve(self, request, pk=None):
-        """Approuver la fiche (chef d'unité)."""
-        record = self.get_object()
-        serializer = MentoringDecisionSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        try:
-            record.approve(opinion=serializer.validated_data.get('opinion', ''))
-            return Response(MentoringRecordSerializer(record).data)
-        except ValidationError as e:
-            return Response({'error': {'code': 'bad_request', 'message': str(e.message)}},
-                            status=status.HTTP_400_BAD_REQUEST)
-
-    @action(detail=True, methods=['post'])
-    def reject(self, request, pk=None):
-        """Rejeter la fiche (chef d'unité)."""
-        record = self.get_object()
-        serializer = MentoringDecisionSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        try:
-            record.reject(opinion=serializer.validated_data.get('opinion', ''))
-            return Response(MentoringRecordSerializer(record).data)
-        except ValidationError as e:
-            return Response({'error': {'code': 'bad_request', 'message': str(e.message)}},
-                            status=status.HTTP_400_BAD_REQUEST)
+def restreindre_a_l_agent(queryset, utilisateur, champ='agent'):
+    """RG15 — un agent n'accède qu'à ses propres données."""
+    if peut_tout_voir(utilisateur):
+        return queryset
+    return queryset.filter(**{champ: utilisateur})
 
 
 # =============================================================================
-# Formations, stages et maintien (anciennement apps.parcours)
+# UC6 / UC7 — Période d'essai (DS02)
 # =============================================================================
 
-from rest_framework import viewsets, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-import datetime
-
-from apps.comptes.permissions import (
-    InstructeurRequis, AdministrateurRequis, EvaluateurRequis, ApprobateurRequis,
-    EvaluateurOuApprobateurRequis,
-)
-from core.mixins import SoftDeleteMixin
-from .models import Specialty, Training, Internship, QualificationMaintenance
-from .serializers import (
-    SpecialtySerializer, TrainingSerializer,
-    InternshipSerializer, QualificationMaintenanceSerializer,
-)
-
-
-class SpecialtyViewSet(viewsets.ModelViewSet):
+class VuePeriodeEssai(viewsets.ModelViewSet):
     """
-    Spécialités — gérées par l'admin uniquement, consultables par tous.
+    Fiche de la période d'essai : dates, résultat, rupture (UC6), et bouton
+    « Renouveler » visible seulement si RG2 le permet (UC7).
     """
-    queryset = Specialty.objects.filter(is_active=True).order_by('code')
-    serializer_class = SpecialtySerializer
 
-    def get_permissions(self):
-        if self.action in ('list', 'retrieve'):
-            return [IsAuthenticated()]
-        return [IsAuthenticated(), AdministrateurRequis()]
-
-
-class TrainingViewSet(viewsets.ModelViewSet):
-    """
-    Formations (qualifiantes EAMAC, e-learning, ateliers).
-    Consultation libre ; création/modification réservée à l'admin.
-    """
-    queryset = Training.objects.filter(is_active=True).order_by('title')
-    serializer_class = TrainingSerializer
-
-    def get_permissions(self):
-        if self.action in ('list', 'retrieve'):
-            return [IsAuthenticated()]
-        return [IsAuthenticated(), AdministrateurRequis()]
-
-
-
-class InternshipViewSet(viewsets.ModelViewSet):
-    """
-    Stages (qualifiants ou non qualifiants).
-    Lecture : agent (les siens) + UNIT_CHIEF + ADMIN.
-    Création/modification : ADMIN uniquement.
-    """
-    serializer_class = InternshipSerializer
-    # Jamais consulte a l'execution (get_queryset ci-dessous le remplace) ;
-    # present pour que drf-spectacular type le parametre de chemin `id`
-    # en entier au lieu de le deduire d'un get_queryset() qui echoue
-    # hors requete.
-    queryset = Internship.objects.none()
+    serializer_class = PeriodeEssaiSerializer
+    queryset = PeriodeEssai.objects.none()
 
     def get_queryset(self):
-        user = self.request.user
-        base = Internship.objects.select_related('agent', 'training')
-        if user.estAdministrateur or user.aRole('chefUnite'):
-            qs = base.all()
-        else:
-            qs = base.filter(agent=user)
-        agent_id = self.request.query_params.get('agent')
-        if agent_id:
-            qs = qs.filter(agent_id=agent_id)
-        return qs.order_by('-start_date', '-id')
+        qs = PeriodeEssai.objects.select_related('agent', 'agent__unite', 'evaluePar')
+        qs = restreindre_a_l_agent(qs, self.request.user)
+        agent = self.request.query_params.get('agent')
+        if agent:
+            qs = qs.filter(agent_id=agent)
+        return qs.order_by('-dateDebut')
 
     def get_permissions(self):
-        if self.action in ('list', 'retrieve'):
-            return [IsAuthenticated()]
-        return [IsAuthenticated(), AdministrateurRequis()]
+        if self.action in ('list', 'retrieve', 'a_evaluer'):
+            return [EstAuthentifieEtActif()]
+        # UC6, UC7 — gestion réservée au chef d'unité (section 3).
+        return [ChefUniteRequis()]
+
+    def get_serializer_class(self):
+        if self.action == 'create':
+            return CreationPeriodeEssaiSerializer
+        return PeriodeEssaiSerializer
+
+    def create(self, request, *args, **kwargs):
+        """DS02 — creerPeriodeEssai(idAgent, dateDebut). RG1 calcule la fin."""
+        formulaire = CreationPeriodeEssaiSerializer(data=request.data)
+        if not formulaire.is_valid():
+            return erreur('donnees_invalides', 'Données invalides.', details=formulaire.errors)
+        periode = formulaire.save()
+        return Response(
+            PeriodeEssaiSerializer(periode).data, status=status.HTTP_201_CREATED,
+        )
+
+    # ── UC7 — Renouveler (RG2) ──────────────────────────────────────────────
+
+    @action(detail=True, methods=['post'], url_path='renouveler')
+    def renouveler(self, request, pk=None):
+        """DS02 — renouveler() : refus si RG2 ou RG7 l'interdisent."""
+        periode = self.get_object()
+        try:
+            periode.renouveler()
+        except ErreurModele as exception:
+            return erreur('renouvellement_refuse', ' '.join(exception.messages))
+        return Response(PeriodeEssaiSerializer(periode).data)
+
+    # ── RG7 — Rompre le contrat ─────────────────────────────────────────────
+
+    @action(detail=True, methods=['post'], url_path='rompre')
+    def rompre(self, request, pk=None):
+        """RG7 — l'agent rompt son contrat pendant l'essai."""
+        periode = self.get_object()
+        try:
+            periode.rompre()
+        except ErreurModele as exception:
+            return erreur('rupture_refusee', ' '.join(exception.messages))
+        return Response(PeriodeEssaiSerializer(periode).data)
+
+    # ── Clôture de la période ───────────────────────────────────────────────
+
+    @action(detail=True, methods=['post'], url_path='enregistrer-resultat')
+    def enregistrer_resultat(self, request, pk=None):
+        """Figure D5 — [note ≥ 70/100] → concluante (RG5)."""
+        periode = self.get_object()
+        formulaire = ResultatPeriodeEssaiSerializer(data=request.data)
+        if not formulaire.is_valid():
+            return erreur('donnees_invalides', 'Données invalides.', details=formulaire.errors)
+        try:
+            periode.enregistrerResultat(
+                note=formulaire.validated_data['note'],
+                evaluateur=request.user,
+                avisChefUnite=formulaire.validated_data.get('avisChefUnite', ''),
+                avisMentor=formulaire.validated_data.get('avisMentor', ''),
+            )
+        except ErreurModele as exception:
+            return erreur('cloture_refusee', ' '.join(exception.messages))
+        return Response(PeriodeEssaiSerializer(periode).data)
+
+    # ── RG3 — Alerte à J-14 ─────────────────────────────────────────────────
+
+    @action(detail=False, methods=['get'], url_path='a-evaluer')
+    def a_evaluer(self, request):
+        """
+        RG3 — périodes d'essai dont l'évaluation est due (à J-14 ou moins).
+        Alimente le tableau de bord du chef d'unité.
+        """
+        utilisateur = request.user
+        unite = None if utilisateur.estAdministrateur else utilisateur.unite
+        periodes = services.essais_a_evaluer(unite)
+        donnees = PeriodeEssaiSerializer(periodes, many=True).data
+        return Response({'count': len(donnees), 'results': donnees})
 
 
-class QualificationMaintenanceViewSet(viewsets.ModelViewSet):
+# =============================================================================
+# UC8 / UC9 — Mentorat (DS03, DS04)
+# =============================================================================
+
+class VueMentorat(viewsets.ModelViewSet):
     """
-    Maintien de qualification (tous les 2 ans, score minimum 70/100).
-
-    Workflow :
-      1. Admin crée la session de maintien avec due_date
-      2. EVALUATEUR finalise avec le score → PASSED ou FAILED
-         - FAILED → agent passe automatiquement à SUSPENDED
-      3. UNIT_CHIEF peut dispenser (WAIVED)
-
-    Actions :
-      POST .../finalize/ → EVALUATEUR saisit le score
-      POST .../waive/    → UNIT_CHIEF dispense l'agent
-      GET  .../overdue/  → sessions en retard (due_date < aujourd'hui + PENDING)
+    Affectation d'un mentor (UC8, chef d'unité) et évaluation du mentorat
+    (UC9, mentor).
     """
-    serializer_class = QualificationMaintenanceSerializer
-    # Jamais utilisé à l'exécution (get_queryset ci-dessous prend le relais),
-    # mais permet à drf-spectacular de typer correctement le paramètre `id`
-    # du chemin : sans cet attribut, il appelait get_queryset() hors requête,
-    # l'appel échouait, et le schéma déclarait `id` comme une chaîne.
-    queryset = QualificationMaintenance.objects.none()
+
+    serializer_class = MentoratSerializer
+    queryset = Mentorat.objects.none()
 
     def get_queryset(self):
-        user = self.request.user
-        base = QualificationMaintenance.objects.select_related('agent', 'training', 'evaluated_by')
-        if (user.estAdministrateur or user.aRole('chefUnite')
-                or user.estApprobateur or user.aRole('evaluateur')):
-            qs = base.all()
-        else:
-            qs = base.filter(agent=user)
-        agent_id = self.request.query_params.get('agent')
-        if agent_id:
-            qs = qs.filter(agent_id=agent_id)
-        maintenance_status = self.request.query_params.get('maintenance_status')
-        if maintenance_status:
-            qs = qs.filter(maintenance_status=maintenance_status)
-        return qs.order_by('-due_date', '-id')
-
-    def get_permissions(self):
-        if self.action in ('list', 'retrieve'):
-            return [IsAuthenticated()]
-        if self.action in ('finalize',):
-            return [IsAuthenticated(), EvaluateurRequis()]
-        if self.action in ('waive',):
-            return [IsAuthenticated(), ApprobateurRequis()]
-        if self.action == 'overdue':
-            # Liste des retards : évaluateurs, chefs d'unité et approbateurs.
-            # Avant, cette action retombait sur AdministrateurRequis et renvoyait donc
-            # 403 aux EVALUATEURS et aux UNIT_CHIEF que la vue autorise pourtant.
-            return [IsAuthenticated(), EvaluateurOuApprobateurRequis()]
-        return [IsAuthenticated(), AdministrateurRequis()]
-
-    @action(detail=True, methods=['post'], url_path='finalize')
-    def finalize(self, request, pk=None):
-        """
-        EVALUATEUR : enregistre le résultat du contrôle de maintien.
-        Body : { score, notes }
-        Règle : score >= 70 → PASSED ; score < 70 → FAILED + agent SUSPENDED.
-        """
-        maintenance = self.get_object()
-        if maintenance.maintenance_status not in (
-            QualificationMaintenance.MaintenanceStatus.PENDING,
+        utilisateur = self.request.user
+        qs = Mentorat.objects.select_related(
+            'mentore', 'mentore__unite', 'mentor', 'chefUnite',
+        )
+        if not peut_tout_voir(utilisateur):
+            # RG15 — l'agent ne voit que ses propres mentorats.
+            qs = qs.filter(mentore=utilisateur)
+        elif utilisateur.aRole(LibelleRole.MENTOR) and not (
+            utilisateur.estAdministrateur or utilisateur.estApprobateur
         ):
-            return Response(
-                {'error': {'code': 'bad_request',
-                           'message': 'Seuls les contrôles en attente peuvent être finalisés.'}},
-                status=status.HTTP_400_BAD_REQUEST,
+            # Un mentor voit ses mentorés, et ses propres mentorats.
+            qs = qs.filter(Q(mentor=utilisateur) | Q(mentore=utilisateur))
+        agent = self.request.query_params.get('agent')
+        if agent:
+            qs = qs.filter(mentore_id=agent)
+        return qs.order_by('-dateDebut')
+
+    def get_permissions(self):
+        if self.action in ('list', 'retrieve', 'mentors_disponibles'):
+            return [EstAuthentifieEtActif()]
+        if self.action == 'evaluer':
+            # UC9 — l'évaluation du mentorat est le fait du mentor.
+            return [MentorRequis()]
+        # UC8 — l'affectation est le fait du chef d'unité.
+        return [ChefUniteRequis()]
+
+    # ── UC8 — Affecter un mentor (DS03) ─────────────────────────────────────
+
+    @action(detail=False, methods=['get'], url_path='mentors-disponibles')
+    def mentors_disponibles(self, request):
+        """DS03 — listerParRole("Mentor") : les mentors de l'unité."""
+        utilisateur = request.user
+        unite = None if utilisateur.estAdministrateur else utilisateur.unite
+        mentors = Utilisateur.listerParRole(LibelleRole.MENTOR, unite=unite)
+        return Response([
+            {
+                'id': mentor.id,
+                'matricule': mentor.matricule,
+                'nomComplet': mentor.nomComplet,
+                'unite': mentor.unite.code if mentor.unite_id else None,
+            }
+            for mentor in mentors
+        ])
+
+    @action(detail=False, methods=['post'], url_path='affecter')
+    def affecter(self, request):
+        """
+        DS03 — affecterMentor(idAgent, idMentor, dateDebut).
+
+        RG8 — refus si l'agent n'a aucune période d'essai concluante.
+        RG19 — refus s'il a déjà un mentorat en cours.
+        """
+        agent_id = request.data.get('agent')
+        formulaire = AffectationMentorSerializer(data=request.data)
+        if not agent_id or not formulaire.is_valid():
+            return erreur(
+                'donnees_invalides', "Agent, mentor, date de début et objectifs sont requis.",
+                details=formulaire.errors,
             )
 
-        score = request.data.get('score')
-        if score is None:
-            return Response(
-                {'error': {'code': 'bad_request', 'message': 'Le score est obligatoire.'}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        agent = Utilisateur.objects.filter(pk=agent_id).first()
+        mentor = Utilisateur.objects.filter(pk=formulaire.validated_data['mentor']).first()
+        if agent is None or mentor is None:
+            return erreur('introuvable', 'Agent ou mentor introuvable.',
+                          http=status.HTTP_404_NOT_FOUND)
+        if not mentor.aRole(LibelleRole.MENTOR):
+            return erreur('role_invalide', "L'utilisateur choisi n'a pas le rôle Mentor.")
 
+        mentorat = Mentorat(
+            mentore=agent,
+            mentor=mentor,
+            dateDebut=formulaire.validated_data['dateDebut'],
+            objectifs=formulaire.validated_data['objectifs'],
+            chefUnite=request.user,
+        )
         try:
-            score = float(score)
-        except (TypeError, ValueError):
-            return Response(
-                {'error': {'code': 'bad_request', 'message': 'Le score doit être un nombre.'}},
-                status=status.HTTP_400_BAD_REQUEST,
+            mentorat.save()   # save() appelle clean() : RG8 et RG19
+        except ErreurModele as exception:
+            return erreur('affectation_refusee', ' '.join(exception.messages))
+        return Response(
+            MentoratSerializer(mentorat).data, status=status.HTTP_201_CREATED,
+        )
+
+    # ── UC9 — Évaluer le mentorat (DS04) ────────────────────────────────────
+
+    @action(detail=True, methods=['post'], url_path='evaluer')
+    def evaluer(self, request, pk=None):
+        """DS04 — enregistrerEvaluation(note, appréciation) → calculerResultat()."""
+        mentorat = self.get_object()
+        if mentorat.mentor_id != request.user.pk and not request.user.estAdministrateur:
+            return erreur(
+                'acces_refuse', "Seul le mentor désigné peut évaluer ce mentorat.",
+                http=status.HTTP_403_FORBIDDEN,
             )
-
-        if not (0 <= score <= 100):
-            return Response(
-                {'error': {'code': 'bad_request', 'message': 'Score entre 0 et 100.'}},
-                status=status.HTTP_400_BAD_REQUEST,
+        formulaire = EvaluationMentoratSerializer(data=request.data)
+        if not formulaire.is_valid():
+            return erreur('donnees_invalides', 'Données invalides.', details=formulaire.errors)
+        try:
+            mentorat.enregistrerEvaluation(
+                note=formulaire.validated_data['note'],
+                appreciation=formulaire.validated_data.get('appreciation', ''),
             )
+        except ErreurModele as exception:
+            return erreur('evaluation_refusee', ' '.join(exception.messages))
+        return Response(MentoratSerializer(mentorat).data)
 
-        notes = request.data.get('notes', '')
-        maintenance.finalize(evaluator=request.user, score=score, notes=notes)
-        return Response(self.get_serializer(maintenance).data)
+    @action(detail=True, methods=['get'], url_path='details')
+    def details(self, request, pk=None):
+        """DS04 — getDetails()."""
+        return Response(self.get_object().getDetails())
 
-    @action(detail=True, methods=['post'], url_path='waive',
-            permission_classes=[IsAuthenticated, ApprobateurRequis])
-    def waive(self, request, pk=None):
-        """UNIT_CHIEF : dispense l'agent du contrôle (cas exceptionnel)."""
-        maintenance = self.get_object()
-        if maintenance.maintenance_status != QualificationMaintenance.MaintenanceStatus.PENDING:
-            return Response(
-                {'error': {'code': 'bad_request', 'message': 'Seuls les contrôles en attente peuvent être dispensés.'}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        from django.utils import timezone
-        maintenance.maintenance_status = QualificationMaintenance.MaintenanceStatus.WAIVED
-        maintenance.notes = request.data.get('notes', 'Dispensé par le chef d\'unité.')
-        maintenance.evaluated_by = request.user
-        maintenance.evaluated_at = timezone.now()
-        maintenance.save()
-        return Response(self.get_serializer(maintenance).data)
 
-    @action(detail=False, methods=['get'], url_path='overdue')
-    def overdue(self, request):
+# =============================================================================
+# UC10 / UC11 — Formations, stages et qualification (DS05, DS06)
+# =============================================================================
+
+class VueFormation(viewsets.ModelViewSet):
+    """
+    Liste et formulaire des formations d'un agent (UC10), et enregistrement
+    du résultat de qualification EAMAC (UC11).
+    """
+
+    serializer_class = FormationSerializer
+    queryset = Formation.objects.none()
+
+    def get_queryset(self):
+        qs = Formation.objects.select_related(
+            'agent', 'agent__unite', 'specialite',
+        ).prefetch_related('qualification')
+        qs = restreindre_a_l_agent(qs, self.request.user)
+        agent = self.request.query_params.get('agent')
+        if agent:
+            qs = qs.filter(agent_id=agent)
+        type_formation = self.request.query_params.get('type')
+        if type_formation:
+            qs = qs.filter(type=type_formation)
+        return qs.order_by('-dateDebut')
+
+    def get_permissions(self):
+        if self.action in ('list', 'retrieve'):
+            return [EstAuthentifieEtActif()]
+        if self.action == 'enregistrer_resultat':
+            # UC11 — le résultat EAMAC est enregistré par l'évaluateur.
+            return [EvaluateurRequis()]
+        # UC10 — formations et stages sont enregistrés par l'instructeur.
+        return [InstructeurRequis()]
+
+    # ── UC11 — Résultat EAMAC (DS06) ────────────────────────────────────────
+
+    @action(detail=True, methods=['post'], url_path='enregistrer-resultat')
+    def enregistrer_resultat(self, request, pk=None):
         """
-        Retourne les contrôles en retard (due_date < aujourd'hui et statut PENDING).
-        Réservé aux EVALUATEURS, UNIT_CHIEF et ADMIN.
+        DS06 — enregistrerResultat(résultat) ; si admis et formation
+        qualifiante, création de la Qualification et calcul de l'échéance de
+        maintien (RG20).
         """
-        if not (request.user.estAdministrateur
-                or request.user.aRole('evaluateur')
-                or request.user.aRole('chefUnite')):
-            return Response({'error': {'code': 'forbidden', 'message': 'Accès refusé.'}},
-                            status=status.HTTP_403_FORBIDDEN)
+        formation = self.get_object()
+        formulaire = ResultatFormationSerializer(data=request.data)
+        if not formulaire.is_valid():
+            return erreur('donnees_invalides', 'Données invalides.', details=formulaire.errors)
 
-        today = datetime.date.today()
-        overdue_qs = QualificationMaintenance.objects.filter(
-            maintenance_status=QualificationMaintenance.MaintenanceStatus.PENDING,
-            due_date__lt=today,
-        ).select_related('agent').order_by('due_date')
+        admis = formulaire.validated_data['resultat']
+        formation.enregistrerResultat(admis)
 
-        serializer = self.get_serializer(overdue_qs, many=True)
-        return Response({'count': overdue_qs.count(), 'results': serializer.data})
+        corps = {'formation': FormationSerializer(formation).data, 'qualification': None}
+
+        if not admis:
+            return Response(corps)
+
+        if not formation.estQualifiante:
+            # RG9 — une formation de maintien réussie repousse l'échéance.
+            if formation.type == TypeFormation.MAINTIEN:
+                qualification = (
+                    Qualification.objects
+                    .filter(formation__agent=formation.agent)
+                    .order_by('-dateEcheanceMaintien')
+                    .first()
+                )
+                if qualification is not None:
+                    qualification.enregistrerMaintien(
+                        formulaire.validated_data.get('dateObtention') or formation.dateFin
+                    )
+                    corps['qualification'] = QualificationSerializer(qualification).data
+            return Response(corps)
+
+        # Formation qualifiante admise → création de la qualification (RG20).
+        dateObtention = (
+            formulaire.validated_data.get('dateObtention')
+            or formation.dateFin
+        )
+        qualification, _creee = Qualification.objects.get_or_create(
+            formation=formation,
+            defaults={'dateObtention': dateObtention},
+        )
+        if not _creee:
+            qualification.dateObtention = dateObtention
+            qualification.calculerEcheanceMaintien()
+            qualification.save()
+        corps['qualification'] = QualificationSerializer(qualification).data
+        return Response(corps)
+
+
+class VueQualification(viewsets.ReadOnlyModelViewSet):
+    """
+    UC12 — Suivre les échéances de maintien (DS17).
+
+    listerParUnite(unité) → trierParEcheance() → liste des échéances.
+    """
+
+    serializer_class = QualificationSerializer
+    # Jamais consulte a l'execution (get_queryset le remplace) ; present
+    # pour que le schema OpenAPI type le parametre de chemin `id` en
+    # entier, au lieu de le deduire d'un get_queryset() qui echoue hors
+    # requete.
+    queryset = Qualification.objects.none()
+
+    def get_queryset(self):
+        utilisateur = self.request.user
+        if peut_tout_voir(utilisateur):
+            unite = None if utilisateur.estAdministrateur else utilisateur.unite
+            return Qualification.listerParUnite(unite)
+        # RG15 — l'agent ne voit que sa propre qualification.
+        return Qualification.listerParUnite().filter(formation__agent=utilisateur)
+
+    def get_permissions(self):
+        return [EstAuthentifieEtActif()]
+
+    @action(detail=False, methods=['get'], url_path='echeances')
+    def echeances(self, request):
+        """RG20 — échéances à moins de 3 mois, triées par échéance."""
+        utilisateur = request.user
+        unite = None if utilisateur.estAdministrateur else utilisateur.unite
+        proches = services.maintiens_a_prevoir(unite)
+        donnees = QualificationSerializer(proches, many=True).data
+        return Response({'count': len(donnees), 'results': donnees})
+
+
+# =============================================================================
+# UC26 — Pièces du dossier (DS14)
+# =============================================================================
+
+class VuePieceDossier(viewsets.ModelViewSet):
+    """
+    Téléversement et liste des pièces du dossier de l'agent.
+
+    RG24 — un fichier de plus de 5 Mo est refusé.
+    RG15 — un agent ne voit et ne dépose que ses propres pièces.
+    """
+
+    serializer_class = PieceDossierSerializer
+    permission_classes = [EstAuthentifieEtActif]
+    queryset = PieceDossier.objects.none()
+
+    def get_queryset(self):
+        qs = PieceDossier.objects.select_related('agent', 'agent__unite')
+        qs = restreindre_a_l_agent(qs, self.request.user)
+        agent = self.request.query_params.get('agent')
+        if agent:
+            qs = qs.filter(agent_id=agent)
+        return qs.order_by('-dateDepot')
+
+    def create(self, request, *args, **kwargs):
+        """
+        DS14 — deposerPiece(typePiece, fichier) → verifierFichier(fichier).
+
+        L'agent dépose dans son propre dossier ; un administrateur peut
+        déposer pour un agent en précisant `agent`.
+        """
+        formulaire = self.get_serializer(data=request.data)
+        if not formulaire.is_valid():
+            return erreur('fichier_refuse', 'Dépôt refusé.', details=formulaire.errors)
+
+        agent = request.user
+        if request.user.estAdministrateur and request.data.get('agent'):
+            agent = Utilisateur.objects.filter(pk=request.data['agent']).first() or request.user
+
+        piece = formulaire.save(agent=agent)
+        return Response(
+            PieceDossierSerializer(piece).data, status=status.HTTP_201_CREATED,
+        )
+
+    def destroy(self, request, *args, **kwargs):
+        piece = self.get_object()
+        # RG15 — on ne supprime que ses propres pièces.
+        if piece.agent_id != request.user.pk and not request.user.estAdministrateur:
+            return erreur(
+                'acces_refuse', "Vous ne pouvez retirer que vos propres pièces.",
+                http=status.HTTP_403_FORBIDDEN,
+            )
+        return super().destroy(request, *args, **kwargs)
+
+
+# =============================================================================
+# Parcours d'un agent, et listes de référence
+# =============================================================================
+
+# Ces vues ne renvoient pas un objet du modele : leur reponse est un
+# dictionnaire assemble a la main. On l'annonce au generateur du schema
+# OpenAPI, qui sans cela signale une erreur de documentation.
+@extend_schema(responses={200: OpenApiTypes.OBJECT})
+class VueResumeParcours(APIView):
+    """
+    Vue d'ensemble du parcours d'un agent (RG14 : l'étape est déduite).
+    """
+
+    permission_classes = [EstAuthentifieEtActif]
+
+    def get(self, request, agent_id=None):
+        if agent_id is None:
+            agent = request.user
+        else:
+            agent = Utilisateur.objects.filter(pk=agent_id).first()
+            if agent is None:
+                return erreur('introuvable', 'Agent introuvable.',
+                              http=status.HTTP_404_NOT_FOUND)
+            # RG15 — un agent ne consulte que son propre parcours.
+            if agent.pk != request.user.pk and not peut_tout_voir(request.user):
+                return erreur('acces_refuse', "Accès refusé (RG15).",
+                              http=status.HTTP_403_FORBIDDEN)
+        return Response(services.resume_parcours(agent))
+
+
+# Ces vues ne renvoient pas un objet du modele : leur reponse est un
+# dictionnaire assemble a la main. On l'annonce au generateur du schema
+# OpenAPI, qui sans cela signale une erreur de documentation.
+@extend_schema(responses={200: OpenApiTypes.OBJECT})
+class VueEnumerationsParcours(APIView):
+    """Valeurs des listes déroulantes du module."""
+
+    permission_classes = [EstAuthentifieEtActif]
+
+    def get(self, request):
+        return Response(enumerations())
+
+
+class VueSpecialite(viewsets.ModelViewSet):
+    """Spécialités — hors spécification, conservées (AUDIT.md §5)."""
+
+    serializer_class = SpecialiteSerializer
+    queryset = Specialite.objects.all().order_by('code')
+
+    def get_permissions(self):
+        if self.action in ('list', 'retrieve'):
+            return [EstAuthentifieEtActif()]
+        return [role_requis(LibelleRole.ADMINISTRATEUR, LibelleRole.INSTRUCTEUR)()]

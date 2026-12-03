@@ -1,106 +1,190 @@
 """
-App arcep — Carnet ARCEP (journal d'activités signé par le chef d'unité).
+Application « carnet » — carnet ARCEP de l'agent.
 
-Structure :
-  ARCEPBook  → Carnet d'un agent (un seul par agent)
-  ARCEPEntry → Entrée d'activité quotidienne
-  ARCEPSignature → Signature du chef d'unité (périodique)
+Traduction du diagramme de classes :
+  CarnetARCEP   → dateOuverture, valide, dateValidation ;
+                  agent (OneToOne), chefUnite (FK nullable) ;
+                  ajouterElement(), getElements(), valider()
+  ElementCarnet → date, nature, description ; carnet (CASCADE, composition)
+
+RG10 — un seul carnet par agent, validé par son chef d'unité ; **tout ajout
+après validation relance la validation** (figure D8 : l'état « Validé »
+revient à « Non validé » dès qu'un élément est ajouté).
 """
 
-from django.db import models
-from django.utils.translation import gettext_lazy as _
+from __future__ import annotations
+
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 
-class ARCEPBook(models.Model):
-    """Carnet ARCEP d'un agent — unique par agent."""
+class CarnetARCEP(models.Model):
+    """
+    Carnet ARCEP d'un agent (diagramme de classes : CarnetARCEP).
 
-    agent       = models.OneToOneField(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
-        related_name='arcep_book', verbose_name=_('Agent'),
-    )
-    opened_at   = models.DateField(auto_now_add=True)
-    is_active   = models.BooleanField(default=True)
-
-    class Meta:
-        db_table = 'arcep_book'
-
-    def __str__(self) -> str:
-        return f"Carnet ARCEP de {self.agent}"
-
-
-class ARCEPEntry(models.Model):
-    """Entrée d'activité dans le carnet ARCEP.
-
-    Règle métier : une entrée est valide uniquement si elle est couverte
-    par une signature du chef d'unité (la période de signature englobe sa date).
+    RG10 — la relation avec l'agent est un **OneToOne** : un agent n'a qu'un
+    seul carnet.
     """
 
-    book        = models.ForeignKey(ARCEPBook, on_delete=models.CASCADE, related_name='entries')
-    entry_date  = models.DateField(verbose_name=_('Date'))
-    activity    = models.TextField(verbose_name=_('Activité réalisée'))
-    duration_hours = models.DecimalField(max_digits=4, decimal_places=1, default=0)
-    notes       = models.TextField(blank=True)
-    created_at  = models.DateTimeField(auto_now_add=True)
-    updated_at  = models.DateTimeField(auto_now=True)
+    agent = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='carnetARCEP',
+        verbose_name=_('Agent'),
+    )
+    dateOuverture = models.DateField(
+        default=timezone.localdate, verbose_name=_("Date d'ouverture"),
+    )
+    valide = models.BooleanField(
+        default=False,
+        verbose_name=_('Validé'),
+        help_text=_("Repasse à faux dès qu'un élément est ajouté (RG10)."),
+    )
+    dateValidation = models.DateTimeField(
+        null=True, blank=True, verbose_name=_('Date de validation'),
+    )
+    chefUnite = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='carnetsValides',
+        verbose_name=_("Chef d'unité"),
+    )
+
+    # ── Champs hors spécification, conservés ────────────────────────────────
+    actif = models.BooleanField(
+        default=True,
+        verbose_name=_('Carnet actif'),
+        help_text=_("Hors conception : marque un carnet clos (agent parti). "
+                    "La conception ne connaît que l'état « validé »."),
+    )
+    archiveSignatures = models.JSONField(
+        null=True, blank=True,
+        verbose_name=_('Signatures antérieures (archive)'),
+        help_text=_("Signatures périodiques d'avant le lot 7, conservées : la "
+                    "conception ne retient qu'une validation d'ensemble."),
+    )
+    dateModification = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'arcep_entry'
-        ordering = ['-entry_date']
+        db_table = 'carnet_carnet_arcep'
+        verbose_name = _('Carnet ARCEP')
+        verbose_name_plural = _('Carnets ARCEP')
+        ordering = ['agent__matricule']
+
+    def __str__(self) -> str:
+        etat = 'validé' if self.valide else 'non validé'
+        return f"Carnet ARCEP de {self.agent.matricule} ({etat})"
+
+    # ── Opérations du diagramme de classes ──────────────────────────────────
+
+    def ajouterElement(self, date, nature: str, description: str = ''):
+        """
+        DS15 — ajouterElement(date, nature, description).
+
+        RG10 — tout ajout **relance la validation** : le carnet repasse à
+        l'état « non validé » (figure D8).
+        """
+        element = ElementCarnet.objects.create(
+            carnet=self, date=date, nature=nature, description=description,
+        )
+        if self.valide:
+            self.valide = False
+            self.dateValidation = None
+            # Le chef d'unité qui avait validé n'est plus celui du carnet
+            # courant : la validation est à refaire.
+            self.chefUnite = None
+            self.save(update_fields=[
+                'valide', 'dateValidation', 'chefUnite', 'dateModification',
+            ])
+        return element
+
+    def getElements(self):
+        """DS16 — getElements() : éléments du carnet, du plus récent au plus ancien."""
+        return self.elements.all()
+
+    def valider(self, chefUnite, date=None):
+        """
+        DS16 — valider(chefUnite, date).
+
+        RG10 — le carnet est validé par le chef d'unité de l'agent. ENF3 :
+        l'auteur et la date de la validation sont conservés.
+        """
+        if not self.elements.exists():
+            raise ValidationError(
+                _("Un carnet vide ne peut pas être validé.")
+            )
+        if self.valide:
+            raise ValidationError(_("Ce carnet est déjà validé."))
+
+        self.valide = True
+        self.chefUnite = chefUnite
+        self.dateValidation = date or timezone.now()
+        self.save(update_fields=[
+            'valide', 'chefUnite', 'dateValidation', 'dateModification',
+        ])
+        return self
+
+    # ── Confort d'affichage ─────────────────────────────────────────────────
 
     @property
-    def is_validated(self) -> bool:
-        """
-        True si cette entrée est couverte par au moins une signature du chef d'unité.
-        Règle métier : une entrée non signée n'est pas officielle.
-        """
-        return self.book.signatures.filter(
-            period_start__lte=self.entry_date,
-            period_end__gte=self.entry_date,
-        ).exists()
+    def nombreElements(self) -> int:
+        return self.elements.count()
 
-    def __str__(self) -> str:
-        validated = " ✅" if self.is_validated else " ⏳"
-        return f"Entrée {self.entry_date}{validated} — {self.book.agent}"
+    @property
+    def libelleEtat(self) -> str:
+        return str(_('Validé') if self.valide else _('Non validé'))
+
+    @property
+    def televersable(self) -> bool:
+        """Seul un carnet validé peut être téléchargé (lot 7, UC24)."""
+        return self.valide
+
+    @classmethod
+    def pourAgent(cls, agent):
+        """RG10 — récupère le carnet de l'agent, ou l'ouvre s'il n'existe pas."""
+        carnet, _cree = cls.objects.get_or_create(agent=agent)
+        return carnet
 
 
-class ARCEPSignature(models.Model):
-    """Signature périodique du chef d'unité sur le carnet ARCEP.
+class ElementCarnet(models.Model):
+    """
+    Élément consigné dans le carnet (diagramme de classes : ElementCarnet).
 
-    Règle métier : seul un UNIT_CHIEF peut signer. La signature valide
-    toutes les entrées comprises dans la période [period_start, period_end].
+    Composition : l'élément n'existe pas sans son carnet (CASCADE).
     """
 
-    book        = models.ForeignKey(ARCEPBook, on_delete=models.CASCADE, related_name='signatures')
-    unit_chief  = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
-        related_name='arcep_signatures',
+    carnet = models.ForeignKey(
+        CarnetARCEP,
+        on_delete=models.CASCADE,          # composition
+        related_name='elements',
+        verbose_name=_('Carnet'),
     )
-    period_start = models.DateField(verbose_name=_('Début période signée'))
-    period_end   = models.DateField(verbose_name=_('Fin période signée'))
-    comment      = models.TextField(blank=True, verbose_name=_('Commentaire'))
-    signed_at    = models.DateTimeField(auto_now_add=True, verbose_name=_('Signé le'))
-    updated_at   = models.DateTimeField(auto_now=True)
+    date = models.DateField(verbose_name=_('Date'))
+    nature = models.CharField(
+        max_length=120,
+        verbose_name=_('Nature'),
+        help_text=_("Nature de l'activité consignée."),
+    )
+    description = models.TextField(verbose_name=_('Description'))
+
+    # ── Champs hors spécification, conservés de l'existant ──────────────────
+    dureeHeures = models.DecimalField(
+        max_digits=4, decimal_places=1, default=0, verbose_name=_('Durée (heures)'),
+    )
+    dateCreation = models.DateTimeField(auto_now_add=True)
+    dateModification = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'arcep_signature'
-        verbose_name = _('Signature ARCEP')
-        verbose_name_plural = _('Signatures ARCEP')
-        constraints = [
-            # Eviter les signatures en doublon sur la même période pour le même carnet
-            models.UniqueConstraint(
-                fields=['book', 'period_start', 'period_end'],
-                name='unique_arcep_signature_period',
-            )
+        db_table = 'carnet_element'
+        verbose_name = _('Élément du carnet')
+        verbose_name_plural = _('Éléments du carnet')
+        ordering = ['-date', '-id']
+        indexes = [
+            models.Index(fields=['carnet', 'date'], name='idx_element_carnet_date'),
         ]
 
-    @property
-    def entries_count(self) -> int:
-        """Nombre d'entrées couvertes par cette signature."""
-        return self.book.entries.filter(
-            entry_date__gte=self.period_start,
-            entry_date__lte=self.period_end,
-        ).count()
-
     def __str__(self) -> str:
-        return f"Signature {self.period_start}→{self.period_end} — {self.book.agent} (chef: {self.unit_chief})"
+        return f"{self.date} — {self.nature}"

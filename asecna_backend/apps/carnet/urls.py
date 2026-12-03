@@ -1,11 +1,18 @@
-"""URLs pour arcep."""
+"""
+Routes de l'application « carnet » — une route par écran de la conception.
 
-from django.urls import path, include
+  UC23 Consigner une activité ..... POST /api/v1/carnet/carnets/elements/
+  UC24 Valider le carnet .......... POST /api/v1/carnet/carnets/{id}/valider/
+       Télécharger .............. GET  /api/v1/carnet/carnets/{id}/telecharger/
+"""
+
+from django.urls import include, path
 from rest_framework.routers import DefaultRouter
-from .views import ARCEPBookViewSet, ARCEPEntryViewSet, ARCEPSignatureViewSet
 
-router = DefaultRouter()
-router.register(r'books',      ARCEPBookViewSet,      basename='arcep-book')
-router.register(r'entries',    ARCEPEntryViewSet,     basename='arcep-entry')
-router.register(r'signatures', ARCEPSignatureViewSet, basename='arcep-signature')
-urlpatterns = [path('', include(router.urls))]
+from .views import VueCarnet, VueElementCarnet
+
+routeur = DefaultRouter()
+routeur.register(r'carnets', VueCarnet, basename='carnet')
+routeur.register(r'elements', VueElementCarnet, basename='element-carnet')
+
+urlpatterns = [path('', include(routeur.urls))]

@@ -151,8 +151,12 @@ class Utilisateur(AbstractBaseUser, PermissionsMixin):
     identifiant = models.CharField(
         max_length=50,
         unique=True,
+        blank=True,
         verbose_name=_('Identifiant de connexion'),
-        help_text=_("Identifiant saisi sur la page de connexion (DS01)."),
+        help_text=_(
+            "Identifiant saisi sur la page de connexion (DS01). "
+            "Construit automatiquement sous la forme « prenom.nom » s'il est laissé vide."
+        ),
     )
     nom = models.CharField(max_length=100, verbose_name=_('Nom'))
     prenom = models.CharField(max_length=100, verbose_name=_('Prénom'))
@@ -216,6 +220,21 @@ class Utilisateur(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self) -> str:
         return f"{self.matricule} — {self.nomComplet}"
+
+    def save(self, *args, **kwargs):
+        """
+        Construit l'identifiant de connexion s'il n'a pas été fourni.
+
+        Convention retenue : « prenom.nom », en minuscules et sans accents,
+        avec un numéro en cas d'homonymie (voir utils.construire_identifiant).
+        """
+        if not self.identifiant:
+            from .utils import construire_identifiant
+
+            self.identifiant = construire_identifiant(
+                self.prenom, self.nom, exclure_pk=self.pk,
+            )
+        super().save(*args, **kwargs)
 
     # ── Compatibilité avec django.contrib.auth ───────────────────────────────
     # Le cadriciel interroge `is_active` (backend d'authentification, session,

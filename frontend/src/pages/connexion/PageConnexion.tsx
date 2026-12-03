@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import { Eye, EyeOff, Loader2 } from 'lucide-react'
 
 import { messageErreurApi } from '../../api'
 import { useAuth } from '../../store/authContextValue'
@@ -7,11 +8,18 @@ import { useAuth } from '../../store/authContextValue'
 /**
  * UC1 — S'authentifier (DS01).
  *
- * L'agent saisit son identifiant et son mot de passe ; la vue API vérifie les
- * identifiants, journalise la connexion (RG12) et renvoie les rôles, à partir
- * desquels le tableau de bord se compose.
+ * L'agent saisit son **identifiant** (`prenom.nom`, distinct du matricule) et
+ * son mot de passe ; la vue API vérifie les identifiants, journalise la
+ * connexion (RG12) et renvoie les rôles, à partir desquels le tableau de bord
+ * se compose. Un compte désactivé est refusé avec un message explicite (ENF1).
  *
- * Un compte désactivé est refusé avec un message explicite (réponse P2).
+ * Cette page est routée **hors du `Layout`** (voir `App.tsx`) : elle n'a donc
+ * ni barre latérale, ni barre du haut.
+ *
+ * Disposition : le panneau centré sur la photo, comme dans l'application
+ * d'origine — l'unité y tient. `h-screen` et `overflow-hidden` pour qu'elle
+ * tienne sur un écran sans défilement ; si l'écran est très court, c'est le
+ * panneau qui défile, jamais la page.
  */
 export default function PageConnexion() {
     const { utilisateur, connexion, connexionEnCours } = useAuth()
@@ -19,6 +27,7 @@ export default function PageConnexion() {
 
     const [identifiant, setIdentifiant] = useState('')
     const [motDePasse, setMotDePasse] = useState('')
+    const [motDePasseVisible, setMotDePasseVisible] = useState(false)
     const [erreur, setErreur] = useState<string | null>(null)
 
     // Déjà connecté : on ne réaffiche pas la page de connexion.
@@ -38,37 +47,66 @@ export default function PageConnexion() {
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4">
-            <div className="w-full max-w-md">
-                <header className="text-center mb-8">
-                    <h1 className="text-2xl font-bold text-slate-900">
+        <div
+            className="h-screen overflow-hidden relative flex items-center justify-center
+                       bg-asecna-950 bg-cover bg-center"
+            style={{ backgroundImage: "url('/asecna_bg.jpg')" }}
+        >
+            {/* Voile sombre : il garantit le contraste du texte quelle que
+                soit la photo. */}
+            <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-br from-black/75
+                           via-asecna-950/70 to-black/85"
+            />
+
+            {/* C'est cette colonne qui défile si l'écran est très court. */}
+            <div className="relative w-full max-w-md max-h-full overflow-y-auto px-4 py-6">
+                <header className="text-center mb-6">
+                    <img
+                        src="/asecna_logo.png"
+                        alt="Logo de l'ASECNA"
+                        className="w-20 h-20 object-contain mx-auto mb-3 rounded-full
+                                   border-4 border-white/25 bg-white/10 p-1.5"
+                    />
+                    <h1 className="text-3xl font-bold text-white tracking-wide">ASECNA</h1>
+                    <p className="text-asecna-200 text-xs mt-1 uppercase tracking-[0.14em]">
                         Suivi des agents — unité QIP
-                    </h1>
-                    <p className="text-sm text-slate-600 mt-1">
-                        ASECNA · service MIRE-I · Burkina Faso
                     </p>
+                    <div className="flex items-center justify-center gap-2 mt-2.5">
+                        <span aria-hidden="true" className="h-px w-10 bg-white/25" />
+                        <span className="text-white/50 text-xs">
+                            Service MIRE-I · Burkina Faso
+                        </span>
+                        <span aria-hidden="true" className="h-px w-10 bg-white/25" />
+                    </div>
                 </header>
 
                 <form
                     onSubmit={soumettre}
-                    className="bg-white rounded-lg shadow p-6 space-y-5"
                     noValidate
+                    className="bg-white/10 backdrop-blur-xl rounded-2xl p-6 sm:p-7
+                               border border-white/20 shadow-admin-lg"
                 >
-                    <h2 className="text-lg font-semibold text-slate-900">Connexion</h2>
+                    <h2 className="text-lg font-bold text-white mb-1">Connexion</h2>
+                    <p className="text-white/60 text-sm mb-5">
+                        Votre identifiant est de la forme <strong>prénom.nom</strong>.
+                    </p>
 
                     {erreur && (
                         <p
                             role="alert"
-                            className="text-sm text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2"
+                            className="bg-refus-600/25 border border-refus-500/40 rounded-lg
+                                       px-3 py-2 mb-4 text-sm text-white"
                         >
                             {erreur}
                         </p>
                     )}
 
-                    <div>
+                    <div className="mb-4">
                         <label
                             htmlFor="identifiant"
-                            className="block text-sm font-medium text-slate-700 mb-1"
+                            className="block text-sm font-semibold text-white/90 mb-1.5"
                         >
                             Identifiant
                         </label>
@@ -80,43 +118,77 @@ export default function PageConnexion() {
                             required
                             autoFocus
                             value={identifiant}
-                            onChange={(e) => setIdentifiant(e.target.value)}
-                            className="w-full rounded border border-slate-300 px-3 py-2
-                                       focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            onChange={(evenement) => setIdentifiant(evenement.target.value)}
+                            placeholder="prenom.nom"
+                            className="w-full bg-white/10 border border-white/25 rounded-lg
+                                       px-3.5 py-2.5 text-white placeholder-white/35 text-sm
+                                       focus:outline-none focus:border-asecna-300
+                                       focus:ring-4 focus:ring-asecna-400/25 transition"
                         />
                     </div>
 
-                    <div>
+                    <div className="mb-5">
                         <label
                             htmlFor="motDePasse"
-                            className="block text-sm font-medium text-slate-700 mb-1"
+                            className="block text-sm font-semibold text-white/90 mb-1.5"
                         >
                             Mot de passe
                         </label>
-                        <input
-                            id="motDePasse"
-                            name="motDePasse"
-                            type="password"
-                            autoComplete="current-password"
-                            required
-                            value={motDePasse}
-                            onChange={(e) => setMotDePasse(e.target.value)}
-                            className="w-full rounded border border-slate-300 px-3 py-2
-                                       focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
+                        <div className="relative">
+                            <input
+                                id="motDePasse"
+                                name="motDePasse"
+                                type={motDePasseVisible ? 'text' : 'password'}
+                                autoComplete="current-password"
+                                required
+                                value={motDePasse}
+                                onChange={(evenement) => setMotDePasse(evenement.target.value)}
+                                placeholder="••••••••"
+                                className="w-full bg-white/10 border border-white/25 rounded-lg
+                                           px-3.5 py-2.5 pr-11 text-white placeholder-white/35 text-sm
+                                           focus:outline-none focus:border-asecna-300
+                                           focus:ring-4 focus:ring-asecna-400/25 transition"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setMotDePasseVisible((visible) => !visible)}
+                                aria-label={
+                                    motDePasseVisible
+                                        ? 'Masquer le mot de passe'
+                                        : 'Afficher le mot de passe'
+                                }
+                                tabIndex={-1}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1
+                                           text-white/50 hover:text-white transition-colors"
+                            >
+                                {motDePasseVisible ? <EyeOff size={16} /> : <Eye size={16} />}
+                            </button>
+                        </div>
                     </div>
 
                     <button
                         type="submit"
                         disabled={connexionEnCours || !identifiant || !motDePasse}
-                        className="w-full rounded bg-blue-700 text-white py-2 font-medium
-                                   hover:bg-blue-800 disabled:bg-slate-300 disabled:cursor-not-allowed"
+                        className="btn btn-primary btn-block btn-lg"
                     >
-                        {connexionEnCours ? 'Connexion…' : 'Se connecter'}
+                        {connexionEnCours ? (
+                            <>
+                                <Loader2 size={17} className="animate-spin" aria-hidden="true" />
+                                Connexion…
+                            </>
+                        ) : (
+                            'Se connecter'
+                        )}
                     </button>
+
+                    <p className="mt-5 pt-4 border-t border-white/10 text-center
+                                  text-xs text-white/45 leading-relaxed">
+                        Accès réservé au personnel de l'unité QIP.<br />
+                        En cas de difficulté, contactez votre administrateur.
+                    </p>
                 </form>
 
-                <p className="text-center text-xs text-slate-500 mt-6">
+                <p className="text-center text-white/35 text-xs mt-4">
                     Application interne — réseau local, non publiée sur Internet.
                 </p>
             </div>

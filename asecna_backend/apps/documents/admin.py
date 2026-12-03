@@ -1,12 +1,15 @@
-"""Admin pour l'app reports."""
-
 from django.contrib import admin
-from .models import Report
+
+from .models import Document
 
 
-@admin.register(Report)
-class ReportAdmin(admin.ModelAdmin):
-    list_display = ('title', 'report_type', 'agent', 'report_status', 'created_at')
-    list_filter = ('report_type', 'report_status')
-    search_fields = ('title', 'agent__matricule')
-    readonly_fields = ('created_at', 'updated_at', 'submitted_at', 'approved_at')
+@admin.register(Document)
+class DocumentAdmin(admin.ModelAdmin):
+    """Le statut ne change que par valider() et rejeter() (figure D7)."""
+
+    list_display = ['type', 'statut', 'dateGeneration', 'approbateur', 'dateDecision']
+    list_filter = ['type', 'statut']
+    readonly_fields = [
+        'statut', 'dateGeneration', 'fichier', 'motifRejet',
+        'approbateur', 'dateDecision', 'dateModification',
+    ]

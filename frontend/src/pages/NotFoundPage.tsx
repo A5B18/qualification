@@ -1,20 +1,44 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Compass } from 'lucide-react'
 
-/** Page affichée pour toute URL ne correspondant à aucune route. */
+/**
+ * Page affichée pour toute URL ne correspondant à aucune route.
+ *
+ * Anatomie de la page d'erreur du template DAPPN : le code en gros, la
+ * carte posée au milieu, et le retour vers un point connu.
+ *
+ * L'adresse demandée est rappelée : c'est souvent une faute de frappe, ou un
+ * lien périmé — et sans elle, l'utilisateur ne sait pas quoi signaler.
+ */
 export default function NotFoundPage() {
+    const emplacement = useLocation()
+
     return (
         <div className="min-h-screen flex items-center justify-center p-6">
-            <div className="card max-w-md text-center">
-                <Compass size={44} className="mx-auto mb-4 text-asecna-500" />
-                <h1 className="text-2xl font-bold text-gray-900">Page introuvable</h1>
-                <p className="text-gray-500 text-sm mt-2">
-                    L'adresse demandée n'existe pas ou n'est plus accessible.
+            <div className="carte-erreur">
+                <p className="code-erreur">404</p>
+
+                <Compass
+                    size={36}
+                    aria-hidden="true"
+                    className="mx-auto mb-4 text-[var(--admin-muted)]"
+                />
+
+                <h1 className="text-xl font-bold text-[var(--admin-text)]">
+                    Page introuvable
+                </h1>
+
+                <p className="text-sm text-[var(--admin-muted)] mt-2">
+                    L'adresse demandée n'existe pas, ou n'est plus accessible.
                 </p>
-                <Link
-                    to="/tableau-de-bord"
-                    className="inline-block mt-6 px-4 py-2.5 rounded-xl bg-asecna-600 text-white text-sm font-medium hover:bg-asecna-700 transition-colors"
-                >
+
+                <p className="mt-3 px-3 py-2 rounded-lg bg-[var(--admin-surface-soft)]
+                              border border-[var(--admin-border)] font-mono text-xs
+                              text-[var(--admin-muted)] break-all">
+                    {emplacement.pathname}
+                </p>
+
+                <Link to="/tableau-de-bord" className="btn btn-primary mt-6">
                     Retour au tableau de bord
                 </Link>
             </div>

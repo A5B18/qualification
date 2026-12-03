@@ -12,10 +12,19 @@ from django.utils.translation import gettext_lazy as _
 class UtilisateurManager(BaseUserManager):
     """Création des utilisateurs et des superutilisateurs."""
 
-    def create_user(self, identifiant: str, email: str, password: str = None, **extra):
-        """Crée un utilisateur ordinaire."""
+    def create_user(self, identifiant: str = '', email: str = '', password: str = None, **extra):
+        """
+        Crée un utilisateur ordinaire.
+
+        `identifiant` peut être omis : il est alors construit sous la forme
+        « prenom.nom » par Utilisateur.save().
+        """
         if not identifiant:
-            raise ValueError(_("L'identifiant de connexion est obligatoire."))
+            from .utils import construire_identifiant
+
+            identifiant = construire_identifiant(
+                extra.get('prenom', ''), extra.get('nom', ''),
+            )
         if not email:
             raise ValueError(_("L'adresse électronique est obligatoire."))
         # RG13 : un agent appartient à une seule unité, qui est obligatoire.
@@ -31,7 +40,7 @@ class UtilisateurManager(BaseUserManager):
         utilisateur.save(using=self._db)
         return utilisateur
 
-    def create_superuser(self, identifiant: str, email: str, password: str = None, **extra):
+    def create_superuser(self, identifiant: str = '', email: str = '', password: str = None, **extra):
         """Crée un superutilisateur (accès à l'administration Django)."""
         extra.setdefault('is_staff', True)
         extra.setdefault('is_superuser', True)

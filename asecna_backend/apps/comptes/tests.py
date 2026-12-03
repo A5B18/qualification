@@ -310,6 +310,39 @@ class TestCloisonnementDesDonnees(BaseComptes):
         )
         self.assertEqual(reponse.status_code, status.HTTP_404_NOT_FOUND)
 
+    def test_le_chef_dunite_voit_les_agents_de_son_unite(self):
+        """
+        Section 3 — le chef d'unité gère « les agents de son unité ». Il doit
+        donc pouvoir les lister, sans voir ceux des autres unités (RG15).
+        """
+        chef = self.creerUtilisateur('chef2', 'CHF-002', ['chefUnite'])
+        ailleurs = self.creerUtilisateur(
+            'agent3', 'AGT-003', ['agent'], unite=self.autreUnite,
+        )
+
+        self.connecter(chef)
+        reponse = self.client.get(reverse('utilisateur-list'))
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+
+        resultats = reponse.data['results'] if 'results' in reponse.data else reponse.data
+        matricules = {ligne['matricule'] for ligne in resultats}
+        self.assertIn(self.agent.matricule, matricules)
+        self.assertNotIn(ailleurs.matricule, matricules)
+
+    def test_le_chef_dunite_ne_peut_pas_creer_de_compte(self):
+        """Lister n'est pas administrer : la création reste à l'administrateur (ENF2)."""
+        chef = self.creerUtilisateur('chef3', 'CHF-003', ['chefUnite'])
+        self.connecter(chef)
+        reponse = self.client.post(
+            reverse('utilisateur-list'),
+            {
+                'matricule': 'NEW-003', 'nom': 'NOUVEAU', 'prenom': 'Essai',
+                'email': 'nouveau3@qip.local', 'unite': self.unite.pk, 'roles': ['agent'],
+            },
+            format='json',
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_403_FORBIDDEN)
+
     def test_rg15_ladministrateur_voit_tous_les_comptes(self):
         self.connecter(self.administrateur)
         reponse = self.client.get(reverse('utilisateur-list'))
@@ -446,6 +479,42 @@ class TestOperationsDuModele(BaseComptes):
         informations = self.agent.getInformations()
         self.assertEqual(informations['matricule'], self.agent.matricule)
         self.assertEqual(informations['roles'], ['agent'])
+
+    def test_identifiant_construit_en_prenom_point_nom(self):
+        """Convention retenue : l'identifiant est « prenom.nom », sans accents."""
+        from .utils import construire_identifiant
+
+        utilisateur = Utilisateur.objects.create_user(
+            email='rasmane.nikiema@qip.local',
+            password=MOT_DE_PASSE,
+            matricule='CNV-001',
+            nom='NIKIEMA',
+            prenom='Rasmané',
+            unite=self.unite,
+        )
+        self.assertEqual(utilisateur.identifiant, 'rasmane.nikiema')
+        self.assertEqual(construire_identifiant('Jean-Pierre', "DA SILVA"), 'jean-pierre.da-silva')
+
+    def test_identifiant_numerote_les_homonymes(self):
+        """Deux agents de même nom reçoivent des identifiants distincts."""
+        premier = Utilisateur.objects.create_user(
+            email='h1@qip.local', password=MOT_DE_PASSE, matricule='HOM-001',
+            nom='OUEDRAOGO', prenom='Paul', unite=self.unite,
+        )
+        second = Utilisateur.objects.create_user(
+            email='h2@qip.local', password=MOT_DE_PASSE, matricule='HOM-002',
+            nom='OUEDRAOGO', prenom='Paul', unite=self.unite,
+        )
+        self.assertEqual(premier.identifiant, 'paul.ouedraogo')
+        self.assertEqual(second.identifiant, 'paul.ouedraogo2')
+
+    def test_identifiant_fourni_explicitement_est_conserve(self):
+        utilisateur = Utilisateur.objects.create_user(
+            identifiant='identifiant.impose',
+            email='impose@qip.local', password=MOT_DE_PASSE, matricule='IMP-001',
+            nom='IMPOSE', prenom='Test', unite=self.unite,
+        )
+        self.assertEqual(utilisateur.identifiant, 'identifiant.impose')
 
     def test_matricule_et_identifiant_sont_uniques(self):
         with self.assertRaises(IntegrityError):

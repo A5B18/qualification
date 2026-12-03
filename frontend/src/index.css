@@ -1,53 +1,848 @@
 @import "tailwindcss";
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   Habillage — extrait du template DAPPN / adminHMD
+
+   Le template est écrit pour Bootstrap 5 : ses fichiers ne peuvent pas tourner
+   ici sans retirer Tailwind, et l'essai l'a montré — la mise en page s'était
+   nettement dégradée. Ce sont donc ses **styles, ses couleurs et son dessin**
+   qui sont repris, réimplémentés dans la couche de thème Tailwind.
+
+   Relevé fidèlement depuis `template-dappn/assets/css/style.css` :
+
+     couleurs        les variables `--admin-*`, valeurs exactes
+     fond            le dégradé vertical du `body`
+     rayons          8 px sur les cartes, les boutons et les pastilles
+     ombres          l'échelle `--admin-shadow-sm/-/-lg`, portées et douces
+     barre latérale  claire en mode clair, sombre en mode sombre, avec les
+                     tuiles d'icônes et l'entrée active sur fond `-soft`
+     barre du haut   72 px, translucide, voilée (`backdrop-filter`)
+     tableaux        en-têtes en petites capitales, 0,78 rem
+     métriques       filet de couleur de 4 px sur le bord gauche
+     typographie     Segoe UI, graisse 700 sur les libellés et les boutons
+
+   Les couleurs, elles, viennent du **logo de l'ASECNA** : l'analyse de
+   `public/asecna_logo.png` donne quatre dominantes, qui remplacent le bleu
+   générique `#2563eb` du template. Le dessin du template est conservé tel
+   quel — seules les teintes changent.
+
+     #203070  bleu marine   anneau du sceau            → marque
+     #40A0E0  bleu ciel     le ciel du médaillon       → information
+     #F0D020  or            les étoiles et la pyramide → alertes, attente
+     #908040  kaki          les bandes de terre        → formations, cours
+
+   L'or ne contraste qu'à 1,7:1 sur blanc : il ne porte jamais de texte blanc,
+   il sert de fond de pastille et de liseré, le texte prenant la nuance 700.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
 @theme {
-  --color-asecna-50: #eef2ff;
-  --color-asecna-100: #e0e7ff;
-  --color-asecna-200: #c7d2fe;
-  --color-asecna-300: #a5b4fc;
-  --color-asecna-400: #818cf8;
-  --color-asecna-500: #6366f1;
-  --color-asecna-600: #4f46e5;
-  --color-asecna-700: #4338ca;
-  --color-asecna-800: #3730a3;
-  --color-asecna-900: #312e81;
+  /* ── Teintes du template, pour les utilitaires Tailwind ──────────────── */
+  --color-marque-50:  #eef1f9;
+  --color-marque-100: #d9e0f2;
+  --color-marque-200: #b4c2e5;
+  --color-marque-300: #8599cf;
+  --color-marque-400: #5a72b8;
+  --color-marque-500: #3d539d;
+  --color-marque-600: #2c3f82;  /* boutons — 8,0:1 sur blanc */
+  --color-marque-700: #203070;  /* la teinte exacte du logo */
+  --color-marque-800: #1a2659;
+  --color-marque-900: #151e46;
+  --color-marque-950: #0c112a;
+
+  /* Les trois familles d'état du template, valeurs exactes. */
+  --color-succes-50:  #ecfdf5;
+  --color-succes-100: #ccfbf1;
+  --color-succes-500: #14b8a6;
+  --color-succes-600: #0f766e;  /* --admin-success */
+  --color-succes-700: #115e59;
+
+  --color-attente-50:  #fdf9e7;
+  --color-attente-100: #fbf0bd;
+  --color-attente-500: #f0d020;  /* la teinte exacte du logo */
+  --color-attente-600: #a88e00;
+  --color-attente-700: #7d6900;  /* texte — AA sur blanc */
+
+  --color-refus-50:  #fef2f2;
+  --color-refus-100: #fee2e2;
+  --color-refus-500: #ef4444;
+  --color-refus-600: #dc2626;  /* --admin-danger */
+  --color-refus-700: #b91c1c;
+
+  /* Information — le bleu ciel du médaillon. */
+  --color-ciel-50:  #eff8fe;
+  --color-ciel-100: #d9eefc;
+  --color-ciel-400: #40a0e0;  /* la teinte exacte du logo */
+  --color-ciel-600: #146aa6;  /* AA sur blanc */
+  --color-ciel-700: #125587;
+
+  /* Formations et cours — le kaki des bandes de terre. */
+  --color-kaki-50:  #f8f7f0;
+  --color-kaki-100: #eeecd9;
+  --color-kaki-400: #908040;  /* la teinte exacte du logo */
+  --color-kaki-600: #7c7239;  /* AA sur blanc */
+  --color-kaki-700: #625a30;
+
+  /* L'ancienne famille `asecna-*` reste définie : des écrans la nomment
+     encore. Elle pointe désormais sur la marque du template. */
+  --color-asecna-50:  #eef1f9;
+  --color-asecna-100: #d9e0f2;
+  --color-asecna-200: #b4c2e5;
+  --color-asecna-300: #8599cf;
+  --color-asecna-400: #5a72b8;
+  --color-asecna-500: #3d539d;
+  --color-asecna-600: #2c3f82;
+  --color-asecna-700: #203070;
+  --color-asecna-800: #1a2659;
+  --color-asecna-900: #151e46;
+  --color-asecna-950: #0c112a;
+
+  --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+
+  /* Échelle d'ombres du template : portées et très douces. */
+  --shadow-admin-sm: 0 10px 24px rgb(15 23 42 / 0.06);
+  --shadow-admin: 0 18px 46px rgb(15 23 42 / 0.09);
+  --shadow-admin-lg: 0 26px 70px rgb(15 23 42 / 0.12);
 }
 
+/* Les utilitaires `dark:` suivent la classe `.dark` posée sur <html>, et non
+   la préférence du système : c'est ce qui permet la bascule explicite de
+   l'en-tête. */
+@custom-variant dark (&:is(.dark *));
+
+/* ── Variables du template, reprises telles quelles ─────────────────────── */
+
+:root {
+  --admin-bg: #f5f7fb;
+  --admin-surface: #ffffff;
+  --admin-surface-soft: #f8fafc;
+  --admin-border: #dbe4ef;
+  --admin-text: #1f2937;
+  --admin-muted: #6b7280;
+  --admin-primary: #2c3f82;       /* marine du logo */
+  --admin-primary-dark: #203070;  /* la teinte exacte du sceau */
+  --admin-success: #0f766e;
+  --admin-warning: #a88e00;       /* l'or du logo, assombri pour le texte */
+  --admin-danger: #dc2626;
+
+  /* Barre latérale : claire en mode clair, comme le template. */
+  --admin-sidebar: #ffffff;
+  --admin-sidebar-soft: #eef1f9;
+  --admin-sidebar-border: #dbe4ef;
+  --admin-sidebar-text: #475569;
+  --admin-sidebar-text-strong: #0f172a;
+  --admin-sidebar-muted: #64748b;
+  --admin-sidebar-icon-bg: #e8ecf7;
+  --admin-sidebar-icon: #2c3f82;
+  --admin-sidebar-shadow: 18px 0 42px rgb(15 23 42 / 0.08);
+
+  --admin-shadow-sm: 0 10px 24px rgb(15 23 42 / 0.06);
+  --admin-shadow: 0 18px 46px rgb(15 23 42 / 0.09);
+  --admin-shadow-lg: 0 26px 70px rgb(15 23 42 / 0.12);
+  --admin-ring: 0 0 0 4px rgb(32 48 112 / 0.14);
+
+  --rayon: 8px;
+
+  /* Jetons conservés pour les écrans qui les nomment déjà. */
+  --page: var(--admin-bg);
+  --surface: var(--admin-surface);
+  --surface-muted: var(--admin-surface-soft);
+  --surface-sunken: #eef2f8;
+  --border: var(--admin-border);
+  --border-strong: #c6d5e8;
+  --text: var(--admin-text);
+  --text-strong: #0f172a;
+  --text-muted: var(--admin-muted);
+  --text-faint: #9aa8bd;
+  --side: var(--admin-sidebar);
+  --side-border: var(--admin-sidebar-border);
+  --side-text: var(--admin-sidebar-text);
+  --side-text-muted: var(--admin-sidebar-muted);
+  --side-hover: var(--admin-sidebar-soft);
+  --side-active-bg: var(--admin-sidebar-soft);
+  --side-active-text: var(--admin-sidebar-text-strong);
+  --radius-card: var(--rayon);
+  --radius-control: var(--rayon);
+  --radius-tile: var(--rayon);
+  --focus-ring: var(--admin-ring);
+  --brand-50: var(--color-marque-50);
+  --brand-100: var(--color-marque-100);
+  --brand-500: var(--color-marque-500);
+  --brand-600: var(--admin-primary);
+  --brand-700: var(--admin-primary-dark);
+
+  color-scheme: light;
+}
+
+.dark {
+  --admin-bg: #0f172a;
+  --admin-surface: #182235;
+  --admin-surface-soft: #111827;
+  --admin-border: #2f3b52;
+  --admin-text: #e5edf7;
+  --admin-muted: #9aa8bd;
+  /* En sombre, le marine du sceau devient illisible : on remonte vers le
+     bleu clair du logo. */
+  --admin-primary: #8599cf;
+  --admin-primary-dark: #b4c2e5;
+  --admin-success: #2dd4bf;
+  --admin-warning: #f0d020;      /* l'or du logo */
+  --admin-danger: #f87171;
+
+  --admin-sidebar: #090f1d;
+  --admin-sidebar-soft: #172033;
+  --admin-sidebar-border: rgb(255 255 255 / 0.08);
+  --admin-sidebar-text: #d1d5db;
+  --admin-sidebar-text-strong: #ffffff;
+  --admin-sidebar-muted: #9ca3af;
+  --admin-sidebar-icon-bg: rgb(255 255 255 / 0.08);
+  --admin-sidebar-icon: #b4c2e5;
+  --admin-sidebar-shadow: 18px 0 42px rgb(0 0 0 / 0.34);
+
+  --admin-shadow-sm: 0 10px 24px rgb(0 0 0 / 0.24);
+  --admin-shadow: 0 18px 46px rgb(0 0 0 / 0.32);
+  --admin-shadow-lg: 0 26px 70px rgb(0 0 0 / 0.42);
+  --admin-ring: 0 0 0 4px rgb(133 153 207 / 0.22);
+
+  --surface-sunken: #0d1420;
+  --border-strong: #3d4c68;
+  --text-strong: #f8fafc;
+  --text-faint: #6b7a93;
+
+  color-scheme: dark;
+}
+
+/* Le dégradé vertical du template, et non un aplat : c'est lui qui donne la
+   profondeur de l'écran. */
 body {
-  background-color: #f9fafb;
-  color: #111827;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  min-height: 100vh;
+  margin: 0;
+  background: linear-gradient(180deg, #f7f9fd 0%, var(--admin-bg) 42%, #eef2f9 100%);
+  background-attachment: fixed;
+  color: var(--admin-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Composants réutilisables */
-.card {
-  background: white;
-  border-radius: 0.75rem;
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.04);
-  border: 1px solid #f3f4f6;
-  padding: 1.5rem;
+.dark body {
+  background: linear-gradient(180deg, #111827 0%, var(--admin-bg) 48%, #0b1120 100%);
+  background-attachment: fixed;
 }
+
+/* Un seul anneau de focus pour toute l'application, celui du template. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: none;
+  box-shadow: var(--admin-ring);
+  border-radius: var(--rayon);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Classes de composants
+
+   Déclarées dans `@layer components` : les utilitaires Tailwind, qui vivent
+   dans une couche déclarée après, peuvent donc les ajuster au cas par cas
+   (`class="card p-0"` applique bien `p-0`).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@layer components {
+
+/* ── Cartes — rayon 8 px, bordure fine, ombre portée douce ───────────────── */
+
+.card {
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--rayon);
+  box-shadow: var(--admin-shadow);
+  padding: 1.35rem;
+}
+
+.card-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--admin-text);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.card-flush { padding: 0; overflow: hidden; }
+
+.card-head {
+  padding: 1.35rem 1.35rem 1rem;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+/* ── Carte de métrique — le filet de couleur du template ─────────────────── */
+
+.small-box {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--rayon);
+  box-shadow: var(--admin-shadow);
+  padding: 1.35rem;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+/* Le liseré vertical de 4 px, signature des métriques du template. */
+.small-box::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--teinte-metrique, var(--admin-primary));
+}
+
+a.small-box:hover,
+button.small-box:hover,
+.small-box:hover {
+  border-color: #b4c2e5;
+  box-shadow: var(--admin-shadow-lg);
+  transform: translateY(-3px);
+}
+
+.dark .small-box:hover { border-color: #3d4c68; }
+
+.metrique-succes  { --teinte-metrique: var(--admin-success); }
+.metrique-attente { --teinte-metrique: var(--admin-warning); }
+.metrique-refus   { --teinte-metrique: var(--admin-danger); }
+
+/* La tuile d'icône, carrée et teintée, du template. */
+.small-box-tile {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--rayon);
+  background: var(--admin-sidebar-icon-bg);
+  color: var(--admin-primary-dark);
+  flex-shrink: 0;
+}
+
+.small-box-label {
+  color: var(--admin-muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.small-box-value {
+  margin-top: 0.35rem;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--admin-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.small-box-foot {
+  margin-top: 1rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+/* ── En-tête de contenu et fil d'Ariane ─────────────────────────────────── */
+
+.content-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.35rem;
+}
+
+.content-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--admin-text);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  letter-spacing: 0;
+}
+
+.content-subtitle {
+  font-size: 0.875rem;
+  color: var(--admin-muted);
+  margin-top: 0.25rem;
+}
+
+/* L'« eyebrow » du template : la rubrique, au-dessus du titre. */
+.eyebrow {
+  color: var(--admin-primary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--admin-muted);
+}
+
+.breadcrumb a:hover { color: var(--admin-primary); }
+
+/* La pastille d'icône de l'en-tête, 48 px, comme `.page-icon`. */
+.page-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--rayon);
+  background: var(--admin-sidebar-icon-bg);
+  color: var(--admin-primary-dark);
+  font-size: 1.25rem;
+}
+
+/* ── Boutons — rayon 8 px, graisse 700, et le léger soulèvement ──────────── */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  padding: 0.6rem 1rem;
+  border-radius: var(--rayon);
+  border: 1px solid transparent;
+  box-shadow: 0 8px 18px rgb(15 23 42 / 0.05);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.16s ease, background 0.16s ease,
+              box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.btn:hover:not(:disabled),
+.btn:focus-visible:not(:disabled) { transform: translateY(-1px); }
+
+.btn-sm { font-size: 0.8125rem; padding: 0.45rem 0.75rem; gap: 0.375rem; }
+.btn-lg { font-size: 0.9375rem; padding: 0.75rem 1.25rem; }
+.btn-block { width: 100%; }
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.btn-primary {
+  background: var(--admin-primary);
+  border-color: var(--admin-primary);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--admin-primary-dark);
+  border-color: var(--admin-primary-dark);
+}
+
+.btn-secondary {
+  background: var(--admin-surface);
+  border-color: var(--admin-border);
+  color: var(--admin-text);
+}
+.btn-secondary:hover:not(:disabled) { background: var(--admin-surface-soft); }
+
+.btn-success { background: var(--admin-success); border-color: var(--admin-success); color: #fff; }
+.btn-success:hover:not(:disabled) { filter: brightness(0.92); }
+
+.btn-danger { background: var(--admin-danger); border-color: var(--admin-danger); color: #fff; }
+.btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
+
+.btn-warning { background: var(--admin-warning); border-color: var(--admin-warning); color: #fff; }
+.btn-warning:hover:not(:disabled) { filter: brightness(0.92); }
+
+.btn-ghost { background: transparent; color: var(--admin-muted); box-shadow: none; }
+.btn-ghost:hover:not(:disabled) { background: var(--admin-surface-soft); color: var(--admin-text); }
+
+/* Variantes atténuées : une action répétée sur chaque ligne d'une liste ne
+   doit pas crier plus fort que l'action principale de l'écran. */
+.btn-soft-success { background: var(--color-succes-50); color: var(--color-succes-700); box-shadow: none; }
+.btn-soft-danger  { background: var(--color-refus-50);  color: var(--color-refus-700);  box-shadow: none; }
+.btn-soft-info    { background: var(--color-marque-50); color: var(--color-marque-700); box-shadow: none; }
+.btn-soft-asecna  { background: var(--color-marque-50); color: var(--color-marque-700); box-shadow: none; }
+.btn-soft-warning { background: var(--color-attente-50); color: var(--color-attente-700); box-shadow: none; }
+.btn-soft-accent  { background: var(--color-marque-50); color: var(--color-marque-700); box-shadow: none; }
+.btn-soft-gray    { background: var(--admin-surface-soft); color: var(--admin-text); box-shadow: none; }
+
+.dark .btn-soft-success, .dark .btn-soft-danger, .dark .btn-soft-info,
+.dark .btn-soft-asecna, .dark .btn-soft-warning, .dark .btn-soft-accent {
+  background: var(--admin-surface-soft);
+}
+
+.btn-icon { padding: 0.6rem; width: 2.65rem; height: 2.65rem; }
+.btn-sm.btn-icon { padding: 0.45rem; width: 2.25rem; height: 2.25rem; }
+
+/* ── Pastilles — rayon 8 px, comme `.badge` du template ──────────────────── */
 
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.125rem 0.625rem;
-  border-radius: 9999px;
+  gap: 0.25rem;
+  border-radius: var(--rayon);
+  padding: 0.45rem 0.65rem;
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 1;
 }
 
-.btn-primary {
-  background-color: var(--color-asecna-600);
-  color: white;
-  font-weight: 500;
-  padding: 0.5rem 1rem;
-  border-radius: 0.5rem;
-  transition: background-color 0.2s;
+.badge-success { background: var(--color-succes-50);  color: var(--color-succes-700); }
+.badge-warning { background: var(--color-attente-50); color: var(--color-attente-700); }
+.badge-danger  { background: var(--color-refus-50);   color: var(--color-refus-700); }
+.badge-info    { background: var(--color-marque-50);  color: var(--color-marque-700); }
+.badge-accent  { background: var(--color-marque-50);  color: var(--color-marque-700); }
+.badge-asecna  { background: var(--color-marque-50);  color: var(--color-marque-700); }
+.badge-gray    { background: var(--admin-surface-soft); color: var(--admin-muted); }
+
+.dark .badge-success, .dark .badge-warning, .dark .badge-danger,
+.dark .badge-info, .dark .badge-accent, .dark .badge-asecna {
+  background: rgb(255 255 255 / 0.08);
+}
+
+/* ── Tableaux — en-têtes en petites capitales, 0,78 rem ──────────────────── */
+
+.table-admin { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+
+.table-admin thead th {
+  text-align: left;
+  color: var(--admin-muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  padding: 0.85rem 1.35rem;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.table-admin tbody td {
+  padding: 1rem 1.35rem;
+  border-bottom: 1px solid var(--admin-border);
+  color: var(--admin-text);
+}
+
+.table-admin tbody tr:last-child td { border-bottom: none; }
+
+.table-admin tbody tr.is-linked { cursor: pointer; }
+.table-admin tbody tr.is-linked:hover { background: var(--admin-surface-soft); }
+
+/* ── Barre latérale ─────────────────────────────────────────────────────── */
+
+.sidebar {
+  background: var(--admin-sidebar);
+  color: var(--admin-sidebar-text-strong);
+  border-right: 1px solid var(--admin-sidebar-border);
+  box-shadow: var(--admin-sidebar-shadow);
+}
+
+.sidebar-brand { border-bottom: 1px solid var(--admin-sidebar-border); }
+
+.sidebar-heading {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--admin-sidebar-muted);
+}
+
+/* Entrées du menu : 48 px de hauteur, graisse 700, et le léger décalage au
+   survol — exactement le comportement du template. */
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 48px;
+  padding: 0.78rem 0.9rem;
+  border-radius: var(--rayon);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--admin-sidebar-text);
+  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+  white-space: nowrap;
+}
+
+.nav-link:hover,
+.nav-link:focus-visible,
+.nav-link.is-active {
+  background: var(--admin-sidebar-soft);
+  color: var(--admin-sidebar-text-strong);
+}
+
+.nav-link:hover,
+.nav-link:focus-visible { transform: translateX(2px); }
+
+/* La tuile d'icône du menu, teintée. */
+.nav-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--rayon);
+  background: var(--admin-sidebar-icon-bg);
+  color: var(--admin-sidebar-icon);
+  flex-shrink: 0;
+}
+
+/* ── Barre du haut — 72 px, translucide et voilée ────────────────────────── */
+
+.navbar-admin {
+  min-height: 72px;
+  background: rgb(255 255 255 / 0.94);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--admin-border);
+  box-shadow: var(--admin-shadow-sm);
+}
+
+.dark .navbar-admin { background: rgb(24 34 53 / 0.92); }
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--rayon);
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.icon-button:hover { background: var(--admin-surface-soft); }
+
+/* ── Champs de formulaire ───────────────────────────────────────────────── */
+
+.form-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--admin-text);
+  margin-bottom: 0.4rem;
+}
+
+.form-control {
+  width: 100%;
+  padding: 0.6rem 0.85rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  color: var(--admin-text);
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--rayon);
+}
+
+.form-control::placeholder { color: var(--admin-muted); opacity: 0.75; }
+
+.form-control:focus {
+  outline: none;
+  border-color: #8599cf;
+  box-shadow: var(--admin-ring);
+}
+
+.form-control:disabled { background: var(--admin-surface-soft); color: var(--admin-muted); }
+
+.form-hint { font-size: 0.8125rem; color: var(--admin-muted); margin-top: 0.375rem; }
+.form-error { font-size: 0.8125rem; color: var(--admin-danger); margin-top: 0.375rem; }
+
+/* ── Bandeaux de message ────────────────────────────────────────────────── */
+
+.alerte {
+  border-radius: var(--rayon);
+  padding: 0.7rem 0.95rem;
+  font-size: 0.875rem;
+  border: 1px solid transparent;
+}
+
+.alerte-succes { background: var(--color-succes-50);  border-color: var(--color-succes-100);  color: var(--color-succes-700); }
+.alerte-erreur { background: var(--color-refus-50);   border-color: var(--color-refus-100);   color: var(--color-refus-700); }
+.alerte-info   { background: var(--color-marque-50);  border-color: var(--color-marque-100);  color: var(--color-marque-700); }
+.alerte-alerte { background: var(--color-attente-50); border-color: var(--color-attente-100); color: var(--color-attente-700); }
+
+.dark .alerte-succes, .dark .alerte-erreur,
+.dark .alerte-info, .dark .alerte-alerte {
+  background: var(--admin-surface-soft);
+  border-color: var(--admin-border);
+}
+
+
+/* ── Cellule d'agent dans un tableau ────────────────────────────────────── */
+/* `table-media` du template : la pastille et le nom tiennent dans une seule
+   cellule, au lieu de deux colonnes qui se répètent. */
+
+.cellule-agent {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+/* ── Pastilles d'identité ───────────────────────────────────────────────── */
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  object-fit: cover;
+  object-position: center;
+  background: var(--admin-primary);
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.avatar-sm { width: 34px; height: 34px; border-radius: 10px; font-size: 0.75rem; }
+.avatar-md { width: 42px; height: 42px; border-radius: 12px; font-size: 0.85rem; }
+.avatar-xl { width: 78px; height: 78px; border-radius: 50%; font-size: 1.5rem; }
+
+/* ── Anatomie de la fiche profil ────────────────────────────────────────── */
+
+.profil-banniere {
+  margin: -1.35rem -1.35rem 0.9rem;
+  height: 96px;
+  border-bottom: 1px solid var(--admin-border);
+  background: linear-gradient(120deg, var(--admin-primary-dark),
+                              var(--admin-primary) 55%, var(--asecna-ciel, #40a0e0));
+}
+
+.profil-photo {
+  margin-top: -44px;
+  border: 4px solid var(--admin-surface);
+  box-shadow: var(--admin-shadow-sm);
+}
+
+/* ── Liste d'informations ───────────────────────────────────────────────── */
+
+.liste-infos { display: grid; gap: 0.85rem; }
+
+.liste-infos > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--rayon);
+  background: var(--admin-surface-soft);
+  font-size: 0.875rem;
+}
+
+.liste-infos dt { color: var(--admin-muted); }
+.liste-infos dd { margin: 0; font-weight: 600; text-align: right; }
+
+/* ── Page d'erreur ──────────────────────────────────────────────────────── */
+
+.carte-erreur {
+  width: min(100%, 460px);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--rayon);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-lg);
+  padding: 2rem;
+  text-align: center;
+}
+
+.code-erreur {
+  color: var(--admin-primary);
+  font-size: clamp(5rem, 18vw, 8rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* ── Accordéon ──────────────────────────────────────────────────────────── */
+
+.accordeon-entete {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.9rem 1.1rem;
+  text-align: left;
+  background: transparent;
+  border: 0;
   cursor: pointer;
-  border: none;
+  transition: background-color 0.15s ease;
 }
 
-.btn-primary:hover {
-  background-color: var(--color-asecna-700);
+.accordeon-entete:hover { background: var(--admin-surface-soft); }
+
+.accordeon-corps {
+  padding: 0 1.1rem 1.1rem;
+  border-top: 1px solid var(--admin-border);
+}
+
+.accordeon-chevron { transition: transform 0.18s ease; flex-shrink: 0; }
+.accordeon-chevron[data-ouvert="true"] { transform: rotate(90deg); }
+
+}  /* @layer components */
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Impression des documents officiels
+   (carnet ARCEP, rapports, bordereau)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+
+  /* L'impression repasse en clair quel que soit le mode : un carnet sorti sur
+     fond sombre serait illisible une fois photocopié. */
+  :root, .dark {
+    --admin-surface: #ffffff;
+    --admin-surface-soft: #ffffff;
+    --admin-border: #d0d5dd;
+    --admin-text: #101828;
+    --admin-muted: #475467;
+    color-scheme: light;
+  }
+
+  html, body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  /* Tout ce qui relève de l'application, et non du document, disparaît. */
+  .print\:hidden,
+  .no-print,
+  aside,
+  header.app-header { display: none !important; }
+
+  .card, .small-box {
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  /* La feuille occupe la page, sans cadre ni ombre d'interface
+     (cf. components/ui/DocumentOfficiel). */
+  .document-officiel {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  main, .app-main { padding: 0 !important; margin: 0 !important; overflow: visible !important; }
+
+  table { break-inside: auto; }
+  thead { display: table-header-group; }
+  tr, .break-inside-avoid { break-inside: avoid; }
+
+  a { color: inherit !important; text-decoration: none; }
 }

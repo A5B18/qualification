@@ -1,31 +1,44 @@
-"""Sérialiseurs de l'application « cours » (UC19, UC20)."""
+"""
+Sérialiseurs de l'application « cours » (UC19, UC20).
+
+RG24 — la taille du fichier est contrôlée par le validateur du modèle ; le
+message d'erreur remonte ici en 400.
+"""
 
 from rest_framework import serializers
 
-from .models import Course
+from .models import Cours
 
 
-class CourseSerializer(serializers.ModelSerializer):
-    """Support de cours. Le lot 5 ajoutera le thème et le contrôle de taille (RG24)."""
+class CoursSerializer(serializers.ModelSerializer):
+    """Support de cours, tel qu'il est listé et téléchargé (UC20)."""
 
-    formation = serializers.SerializerMethodField()
-    instructeur = serializers.SerializerMethodField()
+    instructeurDetail = serializers.SerializerMethodField()
+    nomFichier = serializers.CharField(read_only=True)
+    tailleFichier = serializers.IntegerField(read_only=True)
 
     class Meta:
-        model = Course
-        fields = '__all__'
-        read_only_fields = ('id', 'created_at', 'updated_at')
+        model = Cours
+        fields = [
+            'id', 'titre', 'theme', 'fichier', 'nomFichier', 'tailleFichier',
+            'contenu', 'ordre', 'publie',
+            'instructeur', 'instructeurDetail', 'datePublication',
+        ]
+        read_only_fields = ['id', 'instructeur', 'datePublication']
 
-    def get_formation(self, obj) -> dict | None:
-        if obj.training_id:
-            return {'id': obj.training.id, 'intitule': obj.training.title}
-        return None
+    def get_instructeurDetail(self, obj) -> dict | None:
+        if obj.instructeur_id is None:
+            return None
+        return {
+            'id': obj.instructeur.id,
+            'matricule': obj.instructeur.matricule,
+            'nomComplet': obj.instructeur.nomComplet,
+        }
 
-    def get_instructeur(self, obj) -> dict | None:
-        if obj.instructor_id:
-            return {
-                'id': obj.instructor.id,
-                'matricule': obj.instructor.matricule,
-                'nomComplet': obj.instructor.nomComplet,
-            }
-        return None
+    def validate_theme(self, valeur):
+        valeur = (valeur or '').strip()
+        if not valeur:
+            raise serializers.ValidationError(
+                "Le thème est obligatoire : il sert au regroupement des cours (UC20)."
+            )
+        return valeur

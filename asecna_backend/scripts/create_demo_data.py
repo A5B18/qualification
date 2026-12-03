@@ -5,6 +5,22 @@ Cree tous les roles fonctionnels : ADMIN, UNIT_CHIEF, MENTOR, EVALUATOR, INSTRUC
 
 Usage :
     python scripts/create_demo_data.py
+
+/!\ SCRIPT HISTORIQUE, INOPERANT DEPUIS LE LOT 1.
+
+Il s'adresse a l'organisation d'avant la restructuration : il importe
+`apps.arcep`, `apps.probation`, `apps.training`... qui n'existent plus, et
+nomme les roles a l'anglaise (ADMIN, UNIT_CHIEF...) alors que la conception
+retient sept roles francais (administrateur, chefUnite...).
+
+Il est remplace par une commande de gestion, qui cree le meme genre de jeu de
+donnees mais sous les modeles de la conception :
+
+    python manage.py donnees_demo
+    python manage.py donnees_demo --reinitialiser
+
+Ce fichier est conserve parce que rien n'est supprime sans accord : il peut
+etre retire des que vous le validez (voir AUDIT.md, §10.4).
 """
 import os
 import sys

@@ -1,246 +1,324 @@
 """
-Sérialiseurs de l'application « parcours ».
+Sérialiseurs du module « parcours ».
 
-LOT 1 : regroupe les sérialiseurs de probation, mentoring et training.
-Leur mise en conformité avec le diagramme de classes relève du lot 2.
+Les sérialiseurs sont l'un des trois endroits où une règle de gestion peut être
+appliquée côté serveur. Ici : RG1 (la date de fin est calculée, jamais saisie),
+RG8 (mentor affecté après un essai concluant), RG19 (un seul mentor à la fois)
+et RG24 (taille du fichier déposé).
 """
 
 from rest_framework import serializers
-from .models import ProbationPeriod
 
-
-class ProbationPeriodSerializer(serializers.ModelSerializer):
-    is_last_attempt = serializers.BooleanField(read_only=True)
-    is_renewable    = serializers.BooleanField(read_only=True)
-    agent_detail    = serializers.SerializerMethodField()
-    evaluated_by_detail = serializers.SerializerMethodField()
-
-    class Meta:
-        model  = ProbationPeriod
-        fields = '__all__'
-        read_only_fields = ('id', 'created_at', 'updated_at', 'finalized_at')
-
-    def get_agent_detail(self, obj) -> dict | None:
-        if obj.agent:
-            return {
-                'id': obj.agent.id,
-                'matricule': obj.agent.matricule,
-                'prenom': obj.agent.prenom,
-                'nom': obj.agent.nom,
-            }
-        return None
-
-    def get_evaluated_by_detail(self, obj) -> dict | None:
-        evaluated_by = getattr(obj, 'evaluated_by', None)
-        if evaluated_by:
-            return {
-                'id': evaluated_by.id,
-                'prenom': evaluated_by.prenom,
-                'nom': evaluated_by.nom,
-            }
-        return None
-
-
-# =============================================================================
-# Mentorat (anciennement apps.parcours)
-# =============================================================================
-
-from rest_framework import serializers
-from .models import MentoringRecord
-
-
-class MentoringRecordSerializer(serializers.ModelSerializer):
-    agent_detail     = serializers.SerializerMethodField()
-    mentor_detail    = serializers.SerializerMethodField()
-    unit_chief_detail = serializers.SerializerMethodField()
-    approved_by_detail = serializers.SerializerMethodField()
-
-    class Meta:
-        model  = MentoringRecord
-        fields = '__all__'
-        read_only_fields = (
-            'id', 'created_at', 'updated_at', 'submitted_at', 'approved_at',
-        )
-
-    def get_agent_detail(self, obj) -> dict | None:
-        if obj.agent:
-            return {
-                'id': obj.agent.id,
-                'matricule': obj.agent.matricule,
-                'prenom': obj.agent.prenom,
-                'nom': obj.agent.nom,
-            }
-        return None
-
-    def get_mentor_detail(self, obj) -> dict | None:
-        if obj.mentor:
-            return {
-                'id': obj.mentor.id,
-                'prenom': obj.mentor.prenom,
-                'nom': obj.mentor.nom,
-            }
-        return None
-
-    def get_unit_chief_detail(self, obj) -> dict | None:
-        unit_chief = getattr(obj, 'unit_chief', None)
-        if unit_chief:
-            return {
-                'id': unit_chief.id,
-                'prenom': unit_chief.prenom,
-                'nom': unit_chief.nom,
-            }
-        return None
-
-    def get_approved_by_detail(self, obj) -> dict | None:
-        approved_by = getattr(obj, 'approved_by', None)
-        if approved_by:
-            return {
-                'id': approved_by.id,
-                'prenom': approved_by.prenom,
-                'nom': approved_by.nom,
-            }
-        return None
-
-
-class MentoringSubmitSerializer(serializers.Serializer):
-    """Soumettre une fiche au chef d'unité."""
-    unit_chief = serializers.IntegerField(help_text="ID du chef d'unité")
-
-
-class MentoringDecisionSerializer(serializers.Serializer):
-    """Approuver ou rejeter une fiche."""
-    opinion = serializers.CharField(required=False, allow_blank=True, default='')
-
-
-# =============================================================================
-# Formations, stages et maintien (anciennement apps.parcours)
-# =============================================================================
-
-from rest_framework import serializers
 from .models import (
-    Specialty, Training, Internship, QualificationMaintenance,
+    EtatPeriodeEssai,
+    Formation,
+    Mentorat,
+    PeriodeEssai,
+    PieceDossier,
+    Qualification,
+    Specialite,
+    TypeFormation,
+    TypePieceDossier,
 )
 
 
-class SpecialtySerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Specialty
-        fields = '__all__'
-
-
-class TrainingSerializer(serializers.ModelSerializer):
-    specialty_detail = serializers.SerializerMethodField()
-    created_by_detail = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Training
-        fields = '__all__'
-        read_only_fields = ('id', 'created_at', 'created_by')
-
-    def get_specialty_detail(self, obj) -> dict | None:
-        if obj.specialty:
-            return {'id': obj.specialty.id, 'code': obj.specialty.code, 'name': obj.specialty.name}
+def agent_resume(agent) -> dict | None:
+    """Identité minimale d'un agent, pour les listes."""
+    if agent is None:
         return None
-
-    def get_created_by_detail(self, obj) -> dict | None:
-        created_by = getattr(obj, 'created_by', None)
-        if created_by:
-            return {'id': created_by.id, 'prenom': created_by.prenom, 'nom': created_by.nom}
-        return None
-
-
-
-class InternshipSerializer(serializers.ModelSerializer):
-    agent_detail    = serializers.SerializerMethodField()
-    training_detail = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Internship
-        fields = '__all__'
-        read_only_fields = ('id', 'created_at')
-
-    def get_agent_detail(self, obj) -> dict | None:
-        if obj.agent:
-            return {
-                'id': obj.agent.id,
-                'matricule': obj.agent.matricule,
-                'prenom': obj.agent.prenom,
-                'nom': obj.agent.nom,
-            }
-        return None
-
-    def get_training_detail(self, obj) -> dict | None:
-        if obj.training:
-            return {
-                'id': obj.training.id,
-                'title': obj.training.title,
-                'duration_days': obj.training.duration_days,
-            }
-        return None
+    return {
+        'id': agent.id,
+        'matricule': agent.matricule,
+        'nomComplet': agent.nomComplet,
+        'unite': agent.unite.code if agent.unite_id else None,
+    }
 
 
-class QualificationMaintenanceSerializer(serializers.ModelSerializer):
+# =============================================================================
+# UC6 / UC7 — Période d'essai (DS02)
+# =============================================================================
+
+class PeriodeEssaiSerializer(serializers.ModelSerializer):
     """
-    Contrôle de maintien de qualification (tous les 2 ans, minimum 70/100).
+    Fiche d'une période d'essai.
 
-    Ce serializer était jusqu'ici absent du module : le `get_serializer_class()`
-    de `QualificationMaintenanceViewSet` tentait de l'importer dans un
-    `try/except ImportError` et retombait donc **systématiquement** sur une
-    classe anonyme `_FallbackSerializer`. Conséquences : aucun champ `*_detail`
-    exposé (la page Maintien QF affichait des lignes sans identité d'agent) et
-    un schéma OpenAPI incorrect (deux composants nommés « _Fallback »).
+    RG1 — `dateFin` est en lecture seule : elle vaut toujours
+    `dateDebut` + 3 mois, recalculée à chaque enregistrement.
     """
 
-    agent_detail        = serializers.SerializerMethodField()
-    training_detail     = serializers.SerializerMethodField()
-    evaluated_by_detail = serializers.SerializerMethodField()
-    score_passed        = serializers.BooleanField(read_only=True)
-    is_overdue          = serializers.SerializerMethodField()
+    agentDetail = serializers.SerializerMethodField()
+    evaluateurDetail = serializers.SerializerMethodField()
+    etat = serializers.CharField(read_only=True)
+    libelleEtat = serializers.CharField(source='get_etat_display', read_only=True)
+    renouvelable = serializers.BooleanField(read_only=True)
+    dateEvaluationPrevue = serializers.DateField(read_only=True)
+    evaluationAFaire = serializers.BooleanField(read_only=True)
+    joursAvantEvaluation = serializers.IntegerField(read_only=True)
 
     class Meta:
-        model  = QualificationMaintenance
-        fields = '__all__'
-        # Le score, l'évaluateur et l'horodatage sont posés par finalize()/waive()
-        read_only_fields = (
-            'id', 'created_at', 'updated_at', 'evaluated_at', 'evaluated_by',
-            'score', 'maintenance_status',
-        )
+        model = PeriodeEssai
+        fields = [
+            'id', 'agent', 'agentDetail', 'dateDebut', 'dateFin',
+            'nombreRenouvellements', 'concluante', 'contratRompu',
+            'note', 'dateFinReelle', 'avisChefUnite', 'avisMentor',
+            'evaluePar', 'evaluateurDetail',
+            'etat', 'libelleEtat', 'renouvelable',
+            'dateEvaluationPrevue', 'evaluationAFaire', 'joursAvantEvaluation',
+            'dateCreation', 'dateModification',
+        ]
+        read_only_fields = [
+            'id', 'dateFin', 'nombreRenouvellements', 'concluante', 'contratRompu',
+            'note', 'dateFinReelle', 'evaluePar', 'dateCreation', 'dateModification',
+        ]
 
-    def get_agent_detail(self, obj) -> dict | None:
-        if obj.agent_id and obj.agent:
-            return {
-                'id': obj.agent.id,
-                'matricule': obj.agent.matricule,
-                'prenom': obj.agent.prenom,
-                'nom': obj.agent.nom,
-                'nomComplet': obj.agent.nomComplet,
-            }
-        return None
+    def get_agentDetail(self, obj) -> dict | None:
+        return agent_resume(obj.agent)
 
-    def get_training_detail(self, obj) -> dict | None:
-        if obj.training_id and obj.training:
-            return {
-                'id': obj.training.id,
-                'title': obj.training.title,
-                'passing_score': obj.training.passing_score,
-            }
-        return None
+    def get_evaluateurDetail(self, obj) -> dict | None:
+        return agent_resume(obj.evaluePar)
 
-    def get_evaluated_by_detail(self, obj) -> dict | None:
-        if obj.evaluated_by_id and obj.evaluated_by:
-            return {
-                'id': obj.evaluated_by.id,
-                'matricule': obj.evaluated_by.matricule,
-                'prenom': obj.evaluated_by.prenom,
-                'nom': obj.evaluated_by.nom,
-            }
-        return None
 
-    def get_is_overdue(self, obj) -> bool:
-        """True si l'échéance est dépassée et le contrôle toujours en attente."""
-        import datetime
-        return (
-            obj.maintenance_status == QualificationMaintenance.MaintenanceStatus.PENDING
-            and obj.due_date is not None
-            and obj.due_date < datetime.date.today()
-        )
+class CreationPeriodeEssaiSerializer(serializers.ModelSerializer):
+    """DS02 — saisirPeriode(dateDebut) : seule la date de début est saisie."""
+
+    class Meta:
+        model = PeriodeEssai
+        fields = ['agent', 'dateDebut']
+
+    def validate(self, donnees):
+        agent = donnees['agent']
+        # Une seule période d'essai par agent : le renouvellement se fait
+        # sur la même ligne (RG2), il ne crée pas de seconde période.
+        requete = PeriodeEssai.objects.filter(agent=agent)
+        if requete.exists():
+            raise serializers.ValidationError(
+                "Cet agent a déjà une période d'essai. Utilisez le renouvellement (RG2)."
+            )
+        return donnees
+
+
+class ResultatPeriodeEssaiSerializer(serializers.Serializer):
+    """Clôture de la période d'essai : note et avis."""
+
+    note = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=0, max_value=100)
+    avisChefUnite = serializers.CharField(required=False, allow_blank=True)
+    avisMentor = serializers.CharField(required=False, allow_blank=True)
+
+
+# =============================================================================
+# UC8 / UC9 — Mentorat (DS03, DS04)
+# =============================================================================
+
+class MentoratSerializer(serializers.ModelSerializer):
+    mentoreDetail = serializers.SerializerMethodField()
+    mentorDetail = serializers.SerializerMethodField()
+    enCours = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = Mentorat
+        fields = [
+            'id', 'mentore', 'mentoreDetail', 'mentor', 'mentorDetail',
+            'dateDebut', 'dateFin', 'objectifs', 'observations',
+            'note', 'appreciation', 'reussi', 'enCours', 'chefUnite',
+            'dateCreation', 'dateModification',
+        ]
+        # RG5 — `reussi` est calculé à partir de la note, jamais saisi.
+        read_only_fields = ['id', 'reussi', 'dateCreation', 'dateModification']
+
+    def get_mentoreDetail(self, obj) -> dict | None:
+        return agent_resume(obj.mentore)
+
+    def get_mentorDetail(self, obj) -> dict | None:
+        return agent_resume(obj.mentor)
+
+    def validate(self, donnees):
+        """
+        RG8 et RG19 sont portées par Mentorat.clean(), appelée par save().
+        On les rejoue ici pour renvoyer une erreur 400 lisible plutôt qu'une
+        exception de modèle.
+        """
+        from django.core.exceptions import ValidationError as ErreurModele
+
+        instance = Mentorat(**{**self._valeurs_actuelles(), **donnees})
+        instance.pk = self.instance.pk if self.instance else None
+        try:
+            instance.clean()
+        except ErreurModele as erreur:
+            raise serializers.ValidationError(list(erreur.messages))
+        return donnees
+
+    def _valeurs_actuelles(self) -> dict:
+        if not self.instance:
+            return {}
+        return {
+            'mentore': self.instance.mentore,
+            'mentor': self.instance.mentor,
+            'dateDebut': self.instance.dateDebut,
+            'dateFin': self.instance.dateFin,
+            'objectifs': self.instance.objectifs,
+        }
+
+
+class AffectationMentorSerializer(serializers.Serializer):
+    """DS03 — choisirMentor(idMentor, dateDebut)."""
+
+    mentor = serializers.IntegerField(help_text="Identifiant de l'utilisateur mentor.")
+    dateDebut = serializers.DateField()
+    objectifs = serializers.CharField()
+
+
+class EvaluationMentoratSerializer(serializers.Serializer):
+    """DS04 — saisirEvaluation(note, appréciation)."""
+
+    note = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=0, max_value=100)
+    appreciation = serializers.CharField(required=False, allow_blank=True)
+
+
+# =============================================================================
+# UC10 — Formations et stages (DS05)
+# =============================================================================
+
+class FormationSerializer(serializers.ModelSerializer):
+    agentDetail = serializers.SerializerMethodField()
+    libelleType = serializers.CharField(source='get_type_display', read_only=True)
+    estQualifiante = serializers.BooleanField(read_only=True)
+    qualificationId = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Formation
+        fields = [
+            'id', 'agent', 'agentDetail', 'type', 'libelleType', 'intitule',
+            'dateDebut', 'dateFin', 'resultat', 'lieu', 'compteRendu',
+            'specialite', 'estQualifiante', 'qualificationId',
+            'dateCreation', 'dateModification',
+        ]
+        read_only_fields = ['id', 'dateCreation', 'dateModification']
+
+    def get_agentDetail(self, obj) -> dict | None:
+        return agent_resume(obj.agent)
+
+    def get_qualificationId(self, obj) -> int | None:
+        qualification = getattr(obj, 'qualification', None)
+        return qualification.pk if qualification else None
+
+    def validate(self, donnees):
+        debut = donnees.get('dateDebut', getattr(self.instance, 'dateDebut', None))
+        fin = donnees.get('dateFin', getattr(self.instance, 'dateFin', None))
+        if debut and fin and fin < debut:
+            raise serializers.ValidationError(
+                "La date de fin ne peut pas précéder la date de début."
+            )
+        return donnees
+
+
+class ResultatFormationSerializer(serializers.Serializer):
+    """
+    DS06 — saisirResultat(idFormation, résultat, dateObtention).
+
+    Si la formation est qualifiante et le résultat « admis », la vue crée la
+    Qualification et calcule l'échéance de maintien (RG20).
+    """
+
+    resultat = serializers.BooleanField(help_text='Admis (vrai) ou non admis (faux).')
+    dateObtention = serializers.DateField(
+        required=False,
+        help_text="Date d'obtention de la qualification ; par défaut, la date de fin.",
+    )
+
+
+# =============================================================================
+# UC11 / UC12 — Qualification et échéances de maintien (DS06, DS17)
+# =============================================================================
+
+class QualificationSerializer(serializers.ModelSerializer):
+    agentDetail = serializers.SerializerMethodField()
+    intituleFormation = serializers.CharField(source='formation.intitule', read_only=True)
+    enAlerte = serializers.BooleanField(read_only=True)
+    echue = serializers.BooleanField(read_only=True)
+    joursAvantEcheance = serializers.IntegerField(read_only=True)
+    dateDebutAlerte = serializers.DateField(read_only=True)
+
+    class Meta:
+        model = Qualification
+        fields = [
+            'id', 'formation', 'intituleFormation', 'agentDetail',
+            'dateObtention', 'dateEcheanceMaintien', 'dateDebutAlerte',
+            'enAlerte', 'echue', 'joursAvantEcheance',
+            'dateCreation', 'dateModification',
+        ]
+        # RG20 — l'échéance est calculée, jamais saisie.
+        read_only_fields = [
+            'id', 'dateEcheanceMaintien', 'dateCreation', 'dateModification',
+        ]
+
+    def get_agentDetail(self, obj) -> dict | None:
+        return agent_resume(obj.agent)
+
+
+# =============================================================================
+# UC26 — Pièces du dossier (DS14)
+# =============================================================================
+
+class PieceDossierSerializer(serializers.ModelSerializer):
+    """
+    DS14 — deposerPiece(typePiece, fichier) puis verifierFichier(fichier).
+
+    RG24 — la taille du fichier est contrôlée par le validateur du modèle ;
+    le message d'erreur remonte ici en 400.
+    """
+
+    agentDetail = serializers.SerializerMethodField()
+    libelleType = serializers.CharField(source='get_typePiece_display', read_only=True)
+    nomFichier = serializers.SerializerMethodField()
+    tailleFichier = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PieceDossier
+        fields = [
+            'id', 'agent', 'agentDetail', 'typePiece', 'libelleType',
+            'fichier', 'nomFichier', 'tailleFichier', 'dateDepot',
+        ]
+        read_only_fields = ['id', 'agent', 'dateDepot']
+
+    def get_agentDetail(self, obj) -> dict | None:
+        return agent_resume(obj.agent)
+
+    def get_nomFichier(self, obj) -> str:
+        import os
+
+        return os.path.basename(obj.fichier.name) if obj.fichier else ''
+
+    def get_tailleFichier(self, obj) -> int | None:
+        try:
+            return obj.fichier.size if obj.fichier else None
+        except (OSError, ValueError):
+            return None
+
+
+# =============================================================================
+# Modèles transitoires, hors spécification
+# =============================================================================
+
+class SpecialiteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Specialite
+        fields = ['id', 'code', 'libelle', 'description', 'active']
+
+
+# =============================================================================
+# Énumérations exposées à l'interface
+# =============================================================================
+
+def enumerations() -> dict:
+    """Valeurs des listes déroulantes, pour éviter de les coder dans React."""
+    return {
+        'typesFormation': [
+            {'valeur': v, 'libelle': str(l)} for v, l in TypeFormation.choices
+        ],
+        'typesPiece': [
+            {'valeur': v, 'libelle': str(l)} for v, l in TypePieceDossier.choices
+        ],
+        'etatsPeriodeEssai': [
+            {'valeur': v, 'libelle': str(l)} for v, l in EtatPeriodeEssai.choices
+        ],
+    }

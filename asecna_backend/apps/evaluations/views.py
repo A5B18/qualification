@@ -1,330 +1,640 @@
-"""Views pour evaluations — correction manuelle par les évaluateurs."""
+"""
+Vues API du module « evaluations ».
 
-from rest_framework import viewsets, status
+  UC13 Gérer la banque de questions ... DS07 → VueQuestion
+  UC14 Générer une évaluation ......... DS08 → VueEvaluation.generer
+  UC15 Composer une évaluation ........ DS09 → VueComposition
+  UC16 Valider la correction .......... DS10 → VueCopie.valider
+  UC17 Donner un avis ................. DS11 → VueCopie.donner_avis
+  UC18 Consulter ses notes ............       → VueCopie (filtrée par agent)
+
+ENF2 — la banque de questions et la génération sont réservées à l'évaluateur.
+RG15 — un agent ne voit que ses propres copies.
+"""
+
+from django.core.exceptions import ValidationError as ErreurModele
+from django.db.models import Q
+from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema, extend_schema_view
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from django.utils import timezone
+from rest_framework.views import APIView
 
-from apps.comptes.permissions import EvaluateurRequis, ChefUniteRequis, EvaluateurOuInstructeurRequis, ApprobateurRequis
-from .models import Question, Exam, ExamSession, Answer
+from apps.comptes.permissions import EstAuthentifieEtActif, EvaluateurRequis
+from apps.comptes.views import erreur
+
+from .models import (
+    AvisCorrection,
+    BanqueInsuffisante,
+    Copie,
+    Evaluation,
+    Question,
+    StatutCopie,
+)
 from .serializers import (
-    QuestionSerializer, ExamSerializer, ExamSessionSerializer,
-    AnswerSerializer, AnswerSubmitSerializer,
+    AvisCorrectionSerializer,
+    CopieCorrectionSerializer,
+    CopieSerializer,
+    EnregistrementReponsesSerializer,
+    EvaluationDetailSerializer,
+    EvaluationSerializer,
+    GenerationEvaluationSerializer,
+    QuestionEcritureSerializer,
+    QuestionSerializer,
+    QuestionSujetSerializer,
+    ReponseSujetSerializer,
+    ValidationCorrectionSerializer,
+    enumerations,
 )
 
 
 # =============================================================================
-# Questions — banque de questions (EVALUATEUR / INSTRUCTEUR uniquement)
+# UC13 — Gérer la banque de questions (DS07)
 # =============================================================================
 
-class QuestionViewSet(viewsets.ModelViewSet):
+class VueQuestion(viewsets.ModelViewSet):
     """
-    Banque de questions d'évaluation.
-    Lecture : tout agent authentifié.
-    Création / modification / suppression : EVALUATEUR ou INSTRUCTEUR.
+    Liste filtrable et formulaire de question (UC13).
+
+    RG11 — modifier une question **déjà utilisée** ne l'écrase pas : une
+    nouvelle version est créée et l'ancienne est désactivée. La réponse
+    renvoie donc la nouvelle question, avec un `version` incrémenté.
     """
-    queryset = (Question.objects.filter(is_active=True)
-                .select_related('training', 'created_by')
-                .order_by('-created_at', '-id'))
-    serializer_class = QuestionSerializer
 
-    def get_permissions(self):
-        if self.action in ('list', 'retrieve'):
-            return [IsAuthenticated()]
-        # Création, modification, suppression → EVALUATEUR ou INSTRUCTEUR
-        return [IsAuthenticated(), EvaluateurOuInstructeurRequis()]
-
-    def perform_create(self, serializer):
-        serializer.save(created_by=self.request.user)
-
-
-# =============================================================================
-# Exams — création/publication des examens
-# =============================================================================
-
-class ExamViewSet(viewsets.ModelViewSet):
-    """
-    Examens. Création réservée aux EVALUATEURS/INSTRUCTEURS.
-    Les agents authentifiés peuvent lister et démarrer une session.
-    """
-    queryset = Exam.objects.all().order_by('-created_at').select_related('training', 'created_by')
-    serializer_class = ExamSerializer
-
-    def get_permissions(self):
-        if self.action in ('list', 'retrieve', 'start_session'):
-            return [IsAuthenticated()]
-        return [IsAuthenticated(), EvaluateurOuInstructeurRequis()]
-
-    def perform_create(self, serializer):
-        serializer.save(created_by=self.request.user)
-
-    @action(detail=True, methods=['post'], url_path='start-session')
-    def start_session(self, request, pk=None):
-        """Un agent démarre une session d'examen."""
-        exam = self.get_object()
-        if exam.exam_status != Exam.ExamStatus.PUBLISHED:
-            return Response(
-                {'error': {'code': 'bad_request', 'message': "L'examen n'est pas publié."}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        session, created = ExamSession.objects.get_or_create(
-            exam=exam, agent=request.user,
-            defaults={'session_status': ExamSession.SessionStatus.IN_PROGRESS},
-        )
-        return Response(
-            ExamSessionSerializer(session).data,
-            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
-        )
-
-
-# =============================================================================
-# ExamSessions — soumission (agent) + correction manuelle (évaluateur) +
-#               approbation (chef d'unité)
-# =============================================================================
-
-class ExamSessionViewSet(viewsets.ReadOnlyModelViewSet):
-    """
-    Sessions d'examen.
-
-    Workflow :
-      1. Agent → submit-answers  (IN_PROGRESS → SUBMITTED)
-      2. Évaluateur → grade-answer (SUBMITTED → CORRECTING, réponse par réponse)
-      3. Évaluateur → submit-for-approval (CORRECTING → PENDING_APPROVAL)
-      4. Chef d'unité → approve / reject (PENDING_APPROVAL → GRADED | REJECTED)
-    """
-    serializer_class = ExamSessionSerializer
-    # Jamais consulte a l'execution (get_queryset ci-dessous le remplace) ;
-    # present pour que drf-spectacular type le parametre de chemin `id`
-    # en entier au lieu de le deduire d'un get_queryset() qui echoue
-    # hors requete.
-    queryset = ExamSession.objects.none()
+    permission_classes = [EvaluateurRequis]
 
     def get_queryset(self):
-        user = self.request.user
-        base = ExamSession.objects.select_related(
-            'exam', 'agent', 'graded_by', 'approved_by',
+        qs = Question.objects.select_related('concepteur').prefetch_related(
+            'propositions', 'evaluations',
         )
-        if user.estAdministrateur or user.aRole('evaluateur') or user.aRole('chefUnite'):
+        parametres = self.request.query_params
+
+        recherche = parametres.get('recherche')
+        if recherche:
+            qs = qs.filter(Q(enonce__icontains=recherche))
+        if parametres.get('type'):
+            qs = qs.filter(type=parametres['type'])
+        if parametres.get('difficulte'):
+            qs = qs.filter(difficulte=parametres['difficulte'])
+        # Par défaut, la banque n'affiche que les questions actives :
+        # les versions remplacées restent accessibles via ?active=false.
+        actif = parametres.get('active')
+        if actif in ('true', 'false'):
+            qs = qs.filter(active=(actif == 'true'))
+        elif actif != 'toutes':
+            qs = qs.filter(active=True)
+
+        return qs.order_by('-dateCreation', '-id')
+
+    def get_serializer_class(self):
+        if self.action in ('create', 'update', 'partial_update'):
+            return QuestionEcritureSerializer
+        return QuestionSerializer
+
+    def create(self, request, *args, **kwargs):
+        formulaire = self.get_serializer(data=request.data)
+        if not formulaire.is_valid():
+            return erreur('donnees_invalides', 'Question invalide.', details=formulaire.errors)
+        question = formulaire.save()
+        return Response(
+            QuestionSerializer(question).data, status=status.HTTP_201_CREATED,
+        )
+
+    def update(self, request, *args, **kwargs):
+        """RG11 — crée une nouvelle version si la question a déjà servi."""
+        instance = self.get_object()
+        etaitUtilisee = instance.estUtilisee
+
+        formulaire = self.get_serializer(
+            instance, data=request.data, partial=kwargs.pop('partial', False),
+        )
+        if not formulaire.is_valid():
+            return erreur('donnees_invalides', 'Question invalide.', details=formulaire.errors)
+        question = formulaire.save()
+
+        corps = QuestionSerializer(question).data
+        corps['nouvelleVersionCreee'] = etaitUtilisee
+        if etaitUtilisee:
+            corps['versionPrecedente'] = instance.pk
+        return Response(corps)
+
+    def destroy(self, request, *args, **kwargs):
+        """
+        Une question utilisée ne se supprime pas : elle se désactive, pour que
+        les copies déjà composées restent lisibles (RG11).
+        """
+        question = self.get_object()
+        if question.estUtilisee:
+            question.active = False
+            question.save(update_fields=['active'])
+            return Response(QuestionSerializer(question).data)
+        return super().destroy(request, *args, **kwargs)
+
+    @action(detail=True, methods=['post'], url_path='desactiver')
+    def desactiver(self, request, pk=None):
+        question = self.get_object()
+        question.active = False
+        question.save(update_fields=['active'])
+        return Response(QuestionSerializer(question).data)
+
+    @action(detail=True, methods=['post'], url_path='reactiver')
+    def reactiver(self, request, pk=None):
+        question = self.get_object()
+        question.active = True
+        question.save(update_fields=['active'])
+        return Response(QuestionSerializer(question).data)
+
+    @action(detail=True, methods=['get'], url_path='versions')
+    def versions(self, request, pk=None):
+        """Toutes les versions d'une même question, pour la traçabilité (RG11)."""
+        question = self.get_object()
+        famille = Question.objects.filter(
+            enonce=question.enonce,
+        ).order_by('version') if question.version == 1 else Question.objects.filter(
+            Q(pk=question.pk) | Q(enonce=question.enonce),
+        ).order_by('version')
+        return Response(QuestionSerializer(famille, many=True).data)
+
+    @action(detail=False, methods=['get'], url_path='statistiques')
+    def statistiques(self, request):
+        """
+        État de la banque, par type et par difficulté.
+
+        Sert à l'écran UC14 : l'évaluateur voit immédiatement si la banque
+        suffit pour le tirage qu'il envisage (RG21).
+        """
+        actives = Question.objects.filter(active=True)
+        parType = {}
+        for typeQuestion, libelle in Question._meta.get_field('type').choices:
+            parType[typeQuestion] = {
+                'libelle': str(libelle),
+                'total': actives.filter(type=typeQuestion).count(),
+            }
+        parDifficulte = {
+            niveau: actives.filter(difficulte=niveau).count() for niveau in range(1, 6)
+        }
+        return Response({
+            'totalActives': actives.count(),
+            'totalInactives': Question.objects.filter(active=False).count(),
+            'parType': parType,
+            'parDifficulte': parDifficulte,
+        })
+
+
+# =============================================================================
+# UC14 — Générer une évaluation (DS08)
+# =============================================================================
+
+class VueEvaluation(viewsets.ModelViewSet):
+    """
+    Génération et consultation des évaluations.
+
+    RG21 — le tirage est sans remise, et une banque insuffisante donne une
+    erreur explicite plutôt qu'une évaluation incomplète.
+    RG4 — une évaluation d'essai couvre les trois parties.
+    """
+
+    def get_queryset(self):
+        qs = Evaluation.objects.select_related('concepteur').prefetch_related('questions')
+        parametres = self.request.query_params
+        if parametres.get('type'):
+            qs = qs.filter(type=parametres['type'])
+        return qs.order_by('-dateHeureDebut')
+
+    def get_serializer_class(self):
+        if self.action == 'retrieve':
+            return EvaluationDetailSerializer
+        return EvaluationSerializer
+
+    def get_permissions(self):
+        # `ouverte` renseigne l'agent sur l'accessibilité de l'évaluation
+        # (RG23) et sur le fait qu'il ait déjà composé (RG18) : il doit donc
+        # pouvoir l'appeler. Le sujet lui-même (`questions`) reste réservé à
+        # l'évaluateur ; la composition est l'objet du lot 4.
+        if self.action in ('list', 'retrieve', 'ouverte'):
+            return [EstAuthentifieEtActif()]
+        return [EvaluateurRequis()]
+
+    @action(detail=False, methods=['post'], url_path='generer')
+    def generer(self, request):
+        """
+        DS08 — parametrer(…) → selectionner(…) → create Evaluation
+        → ajouterQuestions(liste).
+        """
+        formulaire = GenerationEvaluationSerializer(data=request.data)
+        if not formulaire.is_valid():
+            return erreur('donnees_invalides', 'Paramètres invalides.',
+                          details=formulaire.errors)
+
+        parametres = formulaire.validated_data
+
+        # RG21 — le tirage précède la création : si la banque est insuffisante,
+        # aucune évaluation vide n'est laissée en base.
+        try:
+            questions = Question.selectionner(
+                typeEvaluation=parametres['type'],
+                nombreQuestions=parametres['nombreQuestions'],
+                difficulte=parametres.get('difficulte'),
+            )
+        except BanqueInsuffisante as exception:
+            return erreur('banque_insuffisante', ' '.join(exception.messages))
+        except ErreurModele as exception:
+            return erreur('tirage_impossible', ' '.join(exception.messages))
+
+        evaluation = Evaluation.objects.create(
+            type=parametres['type'],
+            intitule=parametres.get('intitule', ''),
+            dateHeureDebut=parametres['dateHeureDebut'],
+            dateHeureFin=parametres['dateHeureFin'],
+            dureeMinutes=parametres.get('dureeMinutes', 60),
+            concepteur=request.user,
+        )
+        evaluation.ajouterQuestions(questions)
+
+        return Response(
+            EvaluationDetailSerializer(evaluation).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    @action(detail=True, methods=['get'], url_path='questions')
+    def questions_de_levaluation(self, request, pk=None):
+        """DS09 — getQuestions() : sujet présenté à l'agent (lot 4)."""
+        evaluation = self.get_object()
+        return Response(QuestionSerializer(evaluation.getQuestions(), many=True).data)
+
+    @action(detail=True, methods=['get'], url_path='ouverte')
+    def ouverte(self, request, pk=None):
+        """RG23 — l'évaluation est-elle accessible en ce moment ?"""
+        evaluation = self.get_object()
+        return Response({
+            'ouverte': evaluation.estOuverte(),
+            'etat': evaluation.libelleEtat,
+            'dateHeureDebut': evaluation.dateHeureDebut,
+            'dateHeureFin': evaluation.dateHeureFin,
+            # RG18 — l'agent a-t-il déjà composé ?
+            'dejaCompose': evaluation.aDejaCompose(request.user),
+        })
+
+
+# =============================================================================
+# UC15 — Composer une évaluation (DS09)
+# =============================================================================
+
+def soumettre_copies_expirees(evaluation=None):
+    """
+    RG23 — soumission automatique à l'heure de fin.
+
+    Toute copie encore en cours de composition sur une évaluation dont le
+    créneau est passé est soumise, puis corrigée automatiquement. La fonction
+    est appelée paresseusement à chaque accès au module, et par la commande
+    `soumettre_copies_expirees` que le planificateur du serveur lance
+    régulièrement.
+    """
+    copies = Copie.objects.filter(
+        statut=StatutCopie.EN_COURS,
+        evaluation__dateHeureFin__lt=timezone.now(),
+    ).select_related('evaluation')
+    if evaluation is not None:
+        copies = copies.filter(evaluation=evaluation)
+
+    soumises = 0
+    for copie in copies:
+        try:
+            copie.soumettre(automatique=True)
+            soumises += 1
+        except ErreurModele:
+            continue
+    return soumises
+
+
+# Ces vues ne renvoient pas un objet du modele : leur reponse est un
+# dictionnaire assemble a la main. On l'annonce au generateur du schema
+# OpenAPI, qui sans cela signale une erreur de documentation.
+@extend_schema_view(
+    get=extend_schema(responses={200: OpenApiTypes.OBJECT}),
+    post=extend_schema(request=OpenApiTypes.OBJECT,
+                       responses={200: OpenApiTypes.OBJECT}),
+    put=extend_schema(request=OpenApiTypes.OBJECT,
+                      responses={200: OpenApiTypes.OBJECT}),
+)
+class VueComposition(APIView):
+    """
+    DS09 — Composer une évaluation.
+
+    ouvrirEvaluation(idEvaluation) → verifierAcces(agent) → getQuestions()
+    → soumettre(réponses) → create Copie → corrigerAutomatiquement().
+
+    RG23 — l'accès est refusé hors du créneau d'ouverture.
+    RG18 — l'accès est refusé si l'agent a déjà composé.
+    """
+
+    permission_classes = [EstAuthentifieEtActif]
+
+    def get(self, request, evaluation_id):
+        """Ouvre le sujet, ou explique le refus (DS09, fragment alt)."""
+        evaluation = self._evaluation(evaluation_id)
+        if evaluation is None:
+            return erreur('introuvable', 'Évaluation introuvable.',
+                          http=status.HTTP_404_NOT_FOUND)
+
+        soumettre_copies_expirees(evaluation)
+        refus = self._verifier_acces(evaluation, request.user)
+        if refus is not None:
+            return refus
+
+        copie = self._copie_en_cours(evaluation, request.user)
+        return Response({
+            'evaluation': EvaluationSerializer(evaluation).data,
+            'copie': CopieSerializer(copie).data,
+            'questions': QuestionSujetSerializer(
+                evaluation.getQuestions(), many=True,
+            ).data,
+            'reponses': ReponseSujetSerializer(
+                copie.reponses.prefetch_related('propositions'), many=True,
+            ).data,
+            # Le compte à rebours de l'écran s'aligne sur l'heure de fin.
+            'dateHeureFin': evaluation.dateHeureFin,
+            'secondesRestantes': max(
+                0, int((evaluation.dateHeureFin - timezone.now()).total_seconds()),
+            ),
+        })
+
+    def post(self, request, evaluation_id):
+        """RG23 — sauvegarde périodique des réponses."""
+        evaluation = self._evaluation(evaluation_id)
+        if evaluation is None:
+            return erreur('introuvable', 'Évaluation introuvable.',
+                          http=status.HTTP_404_NOT_FOUND)
+
+        soumettre_copies_expirees(evaluation)
+        refus = self._verifier_acces(evaluation, request.user)
+        if refus is not None:
+            return refus
+
+        formulaire = EnregistrementReponsesSerializer(data=request.data)
+        if not formulaire.is_valid():
+            return erreur('donnees_invalides', 'Réponses invalides.',
+                          details=formulaire.errors)
+
+        copie = self._copie_en_cours(evaluation, request.user)
+        try:
+            enregistrees = copie.enregistrerReponses(formulaire.validated_data['reponses'])
+        except ErreurModele as exception:
+            return erreur('enregistrement_refuse', ' '.join(exception.messages))
+        return Response({'reponsesEnregistrees': enregistrees})
+
+    # ── Soumission ──────────────────────────────────────────────────────────
+
+    def put(self, request, evaluation_id):
+        """
+        DS09 — soumettre(réponses) : enregistre une dernière fois puis soumet.
+        La correction automatique suit immédiatement (figure D6).
+        """
+        evaluation = self._evaluation(evaluation_id)
+        if evaluation is None:
+            return erreur('introuvable', 'Évaluation introuvable.',
+                          http=status.HTTP_404_NOT_FOUND)
+
+        copie = Copie.objects.filter(evaluation=evaluation, agent=request.user).first()
+        if copie is None:
+            return erreur('aucune_copie', "Aucune composition en cours.")
+        if copie.statut != StatutCopie.EN_COURS:
+            return erreur(
+                'deja_soumise',
+                "Cette évaluation a déjà été composée (RG18).",
+            )
+
+        # Les dernières réponses accompagnent souvent la soumission.
+        if request.data.get('reponses'):
+            formulaire = EnregistrementReponsesSerializer(data=request.data)
+            if formulaire.is_valid():
+                copie.enregistrerReponses(formulaire.validated_data['reponses'])
+
+        try:
+            copie.soumettre()
+        except ErreurModele as exception:
+            return erreur('soumission_refusee', ' '.join(exception.messages))
+
+        return Response({
+            'copie': CopieSerializer(copie).data,
+            # RG16 — la note provisoire n'est pas communiquée à l'agent.
+            'message': "Copie soumise. Votre note vous sera communiquée "
+                       "après validation par l'évaluateur (RG16).",
+        })
+
+    # ── Utilitaires ─────────────────────────────────────────────────────────
+
+    @staticmethod
+    def _evaluation(evaluation_id):
+        return Evaluation.objects.filter(pk=evaluation_id).first()
+
+    @staticmethod
+    def _verifier_acces(evaluation, agent):
+        """DS09 — verifierAcces(agent) : RG23 puis RG18."""
+        if not evaluation.estOuverte():
+            return erreur(
+                'hors_horaire',
+                f"L'évaluation n'est pas accessible : elle est "
+                f"{evaluation.libelleEtat.lower()} (RG23).",
+                http=status.HTTP_403_FORBIDDEN,
+            )
+        copie = Copie.objects.filter(evaluation=evaluation, agent=agent).first()
+        if copie is not None and copie.statut != StatutCopie.EN_COURS:
+            return erreur(
+                'deja_composee',
+                "Vous avez déjà composé cette évaluation (RG18).",
+                http=status.HTTP_403_FORBIDDEN,
+            )
+        return None
+
+    @staticmethod
+    def _copie_en_cours(evaluation, agent):
+        copie, _creee = Copie.objects.get_or_create(evaluation=evaluation, agent=agent)
+        return copie
+
+
+# =============================================================================
+# UC16 / UC17 / UC18 — Copies, validation et avis (DS10, DS11)
+# =============================================================================
+
+class VueCopie(viewsets.ReadOnlyModelViewSet):
+    """
+    Consultation des copies (UC18 pour l'agent), validation de la correction
+    (UC16, évaluateur) et avis sur une correction (UC17, approbateur).
+
+    RG15 — un agent ne voit que ses propres copies.
+    RG16 — le sérialiseur de l'agent masque la note tant que la copie n'est
+    pas validée.
+    """
+
+    permission_classes = [EstAuthentifieEtActif]
+    # Jamais consulte a l'execution (get_queryset le remplace) ; present
+    # pour que le schema OpenAPI type le parametre de chemin `id` en
+    # entier, au lieu de le deduire d'un get_queryset() qui echoue hors
+    # requete.
+    queryset = Copie.objects.none()
+
+    def get_queryset(self):
+        soumettre_copies_expirees()
+        utilisateur = self.request.user
+        base = Copie.objects.select_related(
+            'evaluation', 'agent', 'correcteur',
+        ).prefetch_related('avis')
+
+        if self._voit_toutes_les_copies(utilisateur):
             qs = base.all()
+            agent = self.request.query_params.get('agent')
+            if agent:
+                qs = qs.filter(agent_id=agent)
         else:
-            # Agent standard : uniquement ses propres sessions
-            qs = base.filter(agent=user)
-        agent_id = self.request.query_params.get('agent')
-        if agent_id:
-            qs = qs.filter(agent_id=agent_id)
-        exam_id = self.request.query_params.get('exam')
-        if exam_id:
-            qs = qs.filter(exam_id=exam_id)
-        session_status = self.request.query_params.get('session_status')
-        if session_status:
-            qs = qs.filter(session_status=session_status)
-        # Ordre explicite : sans lui la pagination DRF est instable
-        return qs.order_by('-started_at', '-id')
+            # RG15 — l'agent n'accède qu'à ses propres copies.
+            qs = base.filter(agent=utilisateur)
 
-    # ── 1. Agent soumet ses réponses ──────────────────────────────────────────
+        statut = self.request.query_params.get('statut')
+        if statut:
+            qs = qs.filter(statut=statut)
+        evaluation = self.request.query_params.get('evaluation')
+        if evaluation:
+            qs = qs.filter(evaluation_id=evaluation)
+        return qs.order_by('-dateSoumission', '-dateDebut')
 
-    @action(detail=True, methods=['post'], url_path='submit-answer')
-    def submit_answer(self, request, pk=None):
-        """Soumettre une réponse à une question (agent uniquement)."""
-        session = self.get_object()
-        if session.agent != request.user:
-            return Response(
-                {'error': {'code': 'forbidden', 'message': 'Vous ne pouvez soumettre que vos propres réponses.'}},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-        if session.session_status != ExamSession.SessionStatus.IN_PROGRESS:
-            return Response(
-                {'error': {'code': 'bad_request', 'message': 'La session n\'est plus en cours.'}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        serializer = AnswerSubmitSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        try:
-            question = Question.objects.get(pk=serializer.validated_data['question'])
-            answer, _ = Answer.objects.update_or_create(
-                session=session, question=question,
-                defaults={'response': serializer.validated_data['response']},
-            )
-            return Response(AnswerSerializer(answer).data)
-        except Question.DoesNotExist:
-            return Response(
-                {'error': {'code': 'not_found', 'message': 'Question introuvable.'}},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-    @action(detail=True, methods=['post'], url_path='finalize')
-    def finalize(self, request, pk=None):
-        """Agent finalise et soumet sa copie → statut SUBMITTED."""
-        session = self.get_object()
-        if session.agent != request.user:
-            return Response({'error': {'code': 'forbidden', 'message': 'Accès refusé.'}},
-                            status=status.HTTP_403_FORBIDDEN)
-        if session.session_status != ExamSession.SessionStatus.IN_PROGRESS:
-            return Response({'error': {'code': 'bad_request', 'message': 'Session déjà soumise ou clôturée.'}},
-                            status=status.HTTP_400_BAD_REQUEST)
-        session.session_status = ExamSession.SessionStatus.SUBMITTED
-        session.submitted_at = timezone.now()
-        session.save(update_fields=['session_status', 'submitted_at', 'updated_at'])
-        return Response(ExamSessionSerializer(session).data)
-
-    # ── 2. Évaluateur corrige réponse par réponse ────────────────────────────
-
-    @action(detail=True, methods=['post'], url_path='grade-answer',
-            permission_classes=[IsAuthenticated, EvaluateurRequis])
-    def grade_answer(self, request, pk=None):
-        """
-        EVALUATEUR : corrige une réponse spécifique.
-        Body : { answer_id, is_correct, evaluator_score, feedback }
-        """
-        session = self.get_object()
-        if session.session_status not in (
-            ExamSession.SessionStatus.SUBMITTED,
-            ExamSession.SessionStatus.CORRECTING,
-            ExamSession.SessionStatus.REJECTED,  # re-correction après rejet
-        ):
-            return Response(
-                {'error': {'code': 'bad_request',
-                           'message': 'La session doit être SUBMITTED, CORRECTING ou REJECTED pour être corrigée.'}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        answer_id      = request.data.get('answer_id')
-        is_correct     = request.data.get('is_correct')
-        evaluator_score = request.data.get('evaluator_score')
-        feedback       = request.data.get('feedback', '')
-
-        if answer_id is None or is_correct is None or evaluator_score is None:
-            return Response(
-                {'error': {'code': 'bad_request',
-                           'message': 'Champs requis : answer_id, is_correct, evaluator_score.'}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        try:
-            answer = Answer.objects.select_related('question').get(pk=answer_id, session=session)
-        except Answer.DoesNotExist:
-            return Response({'error': {'code': 'not_found', 'message': 'Réponse introuvable.'}},
-                            status=status.HTTP_404_NOT_FOUND)
-
-        # Le score était converti par un float() non protégé : une valeur non
-        # numérique (champ laissé vide côté formulaire) provoquait une ValueError
-        # non interceptée, donc une 500 au lieu d'une erreur de saisie.
-        try:
-            score_value = float(evaluator_score)
-        except (TypeError, ValueError):
-            return Response(
-                {'error': {'code': 'bad_request',
-                           'message': 'Le score attribué doit être un nombre.'}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        max_points = answer.question.points
-        if not (0 <= score_value <= max_points):
-            return Response(
-                {'error': {'code': 'bad_request',
-                           'message': f'Le score doit être compris entre 0 et '
-                                      f'{max_points} (barème de la question).'}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # bool('false') vaut True : on interprète explicitement les valeurs texte
-        if isinstance(is_correct, str):
-            if is_correct.strip().lower() not in ('true', 'false', '1', '0'):
-                return Response(
-                    {'error': {'code': 'bad_request',
-                               'message': "Le champ is_correct doit être un booléen."}},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            is_correct_value = is_correct.strip().lower() in ('true', '1')
-        else:
-            is_correct_value = bool(is_correct)
-
-        answer.apply_correction(
-            evaluator=request.user,
-            score=score_value,
-            is_correct=is_correct_value,
-            feedback=feedback,
+    @staticmethod
+    def _voit_toutes_les_copies(utilisateur) -> bool:
+        # Hors requête (génération du schéma OpenAPI), aucun utilisateur n'est
+        # authentifié : on retient alors le sérialiseur le plus restreint.
+        if not getattr(utilisateur, 'is_authenticated', False):
+            return False
+        return (
+            utilisateur.estAdministrateur
+            or utilisateur.estApprobateur
+            or utilisateur.aRole('evaluateur')
         )
 
-        # Passer la session en CORRECTING si elle était SUBMITTED
-        if session.session_status == ExamSession.SessionStatus.SUBMITTED:
-            session.session_status = ExamSession.SessionStatus.CORRECTING
-            session.save(update_fields=['session_status', 'updated_at'])
+    def get_serializer_class(self):
+        if self._voit_toutes_les_copies(getattr(self.request, 'user', None)):
+            return CopieCorrectionSerializer
+        # RG16 — l'agent ne voit ni la note provisoire, ni la note finale
+        # avant validation.
+        return CopieSerializer
 
-        return Response(AnswerSerializer(answer).data)
+    # ── UC16 — Valider la correction (DS10) ─────────────────────────────────
 
-    # ── 3. Évaluateur soumet pour approbation ─────────────────────────────────
+    @action(detail=True, methods=['get'], url_path='details')
+    def details(self, request, pk=None):
+        """DS10 — getDetails() : réponses et note provisoire."""
+        copie = self.get_object()
+        if not self._voit_toutes_les_copies(request.user):
+            return erreur(
+                'acces_refuse',
+                "Le détail d'une copie est réservé au correcteur (RG16).",
+                http=status.HTTP_403_FORBIDDEN,
+            )
+        return Response(copie.getDetails())
 
-    @action(detail=True, methods=['post'], url_path='submit-for-approval',
-            permission_classes=[IsAuthenticated, EvaluateurRequis])
-    def submit_for_approval(self, request, pk=None):
+    @action(detail=True, methods=['post'], url_path='valider',
+            permission_classes=[EvaluateurRequis])
+    def valider(self, request, pk=None):
         """
-        EVALUATEUR : soumet la correction au chef d'unité.
-        Calcule le score automatiquement à partir des scores par réponse.
-        Session → PENDING_APPROVAL.
+        DS10 — validerCorrection(idCopie, note) → valider(note, évaluateur)
+        → calculerResultat().
         """
-        session = self.get_object()
-        if session.session_status not in (
-            ExamSession.SessionStatus.CORRECTING,
-            ExamSession.SessionStatus.REJECTED,
-        ):
+        copie = self.get_object()
+        formulaire = ValidationCorrectionSerializer(data=request.data)
+        if not formulaire.is_valid():
+            return erreur('donnees_invalides', 'Note invalide.', details=formulaire.errors)
+
+        try:
+            copie.valider(
+                note=formulaire.validated_data.get('note'),
+                evaluateur=request.user,
+            )
+        except ErreurModele as exception:
+            return erreur('validation_refusee', ' '.join(exception.messages))
+
+        return Response(CopieCorrectionSerializer(copie).data)
+
+    @action(detail=True, methods=['post'], url_path='corriger',
+            permission_classes=[EvaluateurRequis])
+    def corriger(self, request, pk=None):
+        """Relance la correction automatique d'une copie soumise."""
+        copie = self.get_object()
+        try:
+            note = copie.corrigerAutomatiquement()
+        except ErreurModele as exception:
+            return erreur('correction_refusee', ' '.join(exception.messages))
+        return Response({
+            'noteProvisoire': note,
+            'copie': CopieCorrectionSerializer(copie).data,
+        })
+
+    # ── UC17 — Donner un avis (DS11) ────────────────────────────────────────
+
+    @action(detail=True, methods=['get', 'post'], url_path='avis',
+            permission_classes=[EstAuthentifieEtActif])
+    def avis(self, request, pk=None):
+        """
+        DS11 — donnerAvis(idCopie, commentaire).
+
+        L'avis est consultatif : il ne change ni la note, ni le statut.
+        """
+        copie = self.get_object()
+
+        if request.method == 'GET':
+            # L'agent peut lire les avis portés sur sa propre copie.
             return Response(
-                {'error': {'code': 'bad_request',
-                           'message': 'La session doit être CORRECTING ou REJECTED pour soumettre.'}},
-                status=status.HTTP_400_BAD_REQUEST,
+                AvisCorrectionSerializer(copie.avis.all(), many=True).data
             )
 
-        # Vérifier que toutes les réponses ont été corrigées
-        uncorrected = session.answers.filter(evaluator_score__isnull=True).count()
-        if uncorrected > 0:
-            return Response(
-                {'error': {'code': 'incomplete',
-                           'message': f'{uncorrected} réponse(s) n\'ont pas encore été corrigées.'}},
-                status=status.HTTP_400_BAD_REQUEST,
+        if not (request.user.estApprobateur or request.user.estAdministrateur):
+            return erreur(
+                'acces_refuse',
+                "Seul un approbateur (chef d'unité ou responsable) peut "
+                "donner un avis sur une correction.",
+                http=status.HTTP_403_FORBIDDEN,
             )
 
-        score = session.compute_score_from_items()
-        session.submit_for_approval(evaluator=request.user, score=score)
-        return Response(ExamSessionSerializer(session).data)
+        formulaire = AvisCorrectionSerializer(data=request.data)
+        if not formulaire.is_valid():
+            return erreur('donnees_invalides', 'Avis invalide.', details=formulaire.errors)
 
-    # ── 4. Chef d'unité approuve ou rejette ──────────────────────────────────
+        avis = AvisCorrection.objects.create(
+            copie=copie,
+            approbateur=request.user,
+            commentaire=formulaire.validated_data['commentaire'],
+        )
+        return Response(
+            AvisCorrectionSerializer(avis).data, status=status.HTTP_201_CREATED,
+        )
 
-    @action(detail=True, methods=['post'], url_path='approve',
-            permission_classes=[IsAuthenticated, ApprobateurRequis])
-    def approve(self, request, pk=None):
-        """
-        CHEF_UNITE / APPROBATEUR : approuve la correction.
-        Le score devient officiel, is_passed est calculé.
-        """
-        session = self.get_object()
-        if session.session_status != ExamSession.SessionStatus.PENDING_APPROVAL:
-            return Response(
-                {'error': {'code': 'bad_request',
-                           'message': 'La session doit être en PENDING_APPROVAL pour être approuvée.'}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        session.approve(unit_chief=request.user)
-        return Response(ExamSessionSerializer(session).data)
+    # ── UC18 — Consulter ses notes ──────────────────────────────────────────
 
-    @action(detail=True, methods=['post'], url_path='reject',
-            permission_classes=[IsAuthenticated, ApprobateurRequis])
-    def reject(self, request, pk=None):
+    @action(detail=False, methods=['get'], url_path='mes-notes')
+    def mes_notes(self, request):
         """
-        CHEF_UNITE / APPROBATEUR : rejette la correction.
-        L'évaluateur devra recorriger.
-        Body : { reason }
+        UC18 — liste des copies **validées** de l'agent.
+
+        RG16 — seules les copies validées portent une note communicable.
         """
-        session = self.get_object()
-        if session.session_status != ExamSession.SessionStatus.PENDING_APPROVAL:
-            return Response(
-                {'error': {'code': 'bad_request',
-                           'message': 'La session doit être en PENDING_APPROVAL pour être rejetée.'}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        reason = request.data.get('reason', '')
-        if not reason:
-            return Response({'error': {'code': 'bad_request', 'message': 'Un motif de rejet est obligatoire.'}},
-                            status=status.HTTP_400_BAD_REQUEST)
-        session.reject(unit_chief=request.user, reason=reason)
-        return Response(ExamSessionSerializer(session).data)
+        soumettre_copies_expirees()
+        copies = Copie.objects.filter(
+            agent=request.user, statut=StatutCopie.VALIDEE,
+        ).select_related('evaluation').order_by('-dateSoumission')
+        return Response({
+            'count': copies.count(),
+            'results': CopieSerializer(copies, many=True).data,
+        })
+
+
+# Ces vues ne renvoient pas un objet du modele : leur reponse est un
+# dictionnaire assemble a la main. On l'annonce au generateur du schema
+# OpenAPI, qui sans cela signale une erreur de documentation.
+@extend_schema(responses={200: OpenApiTypes.OBJECT})
+class VueEnumerationsEvaluations(APIView):
+    """Valeurs des listes déroulantes du module."""
+
+    permission_classes = [EstAuthentifieEtActif]
+
+    def get(self, request):
+        return Response(enumerations())

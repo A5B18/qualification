@@ -14,6 +14,7 @@
 |---|---|---|
 | **Architecture d'interface** | Back-end Django/DRF + front-end React. La spécification révisée l'impose ; l'architecture existante est donc **conforme**. | Aucun gabarit Django à écrire. Le travail porte sur les modèles, les règles, les vues API et l'adaptation des pages React. |
 | **Correction des copies** | Passage à la correction automatique. Migration de tout ce qui est convertible, **archivage du texte brut** des anciennes réponses, **rapport des questions non convertibles** à reprendre à la main. | Lots 3 et 4. |
+| **Identifiant de connexion** (Question 1) | L'identifiant est **distinct du matricule** et vaut **`prenom.nom`**, en minuscules et sans accents, numéroté en cas d'homonymie. | Appliqué au lot 1 (migration `comptes.0002`). |
 | **Applications hors spécification** | `apps.agents` **mise de côté** (code et données conservés, hors applications actives). `apps.workflows` **supprimée**. | Lot 1. |
 
 ---
@@ -682,18 +683,112 @@ La base de développement contient des données (`db.sqlite3` de 647 Ko, fixture
 
 | # | Point | Référence |
 |---|---|---|
-| 1 | **Question 1** : `identifiant` distinct du `matricule` ? | §2 |
-| 2 | **Question 2** : format réel des matricules QIP | §2 |
-| 3 | **Question 3** : `AgentProfile.status` remplacé par une propriété calculée ? | §2 |
-| 4 | **Rôle « Approbateur »** : concret en base, ou abstrait avec « Responsable » ? | §2 |
-| 5 | **`training.Specialty`** : conservée ou supprimée ? | §5 ligne 4 |
-| 6 | **`Question.points`** : barème par question, ou uniforme ? | §5 ligne 7 |
-| 7 | **Seuil EAMAC** : 70/100 (RG5) ou 80/100 (existant) ? | §5 ligne 8 |
-| 8 | **Documentation OpenAPI** et **`django-cors-headers`** : conservées ou retirées ? | §5 lignes 9 et 10 |
+| ~~1~~ | ~~**Question 1** : `identifiant` distinct du `matricule` ?~~ — **tranchée** : `prenom.nom` | §0 |
+| ~~2~~ | ~~**Question 2** : format réel des matricules QIP ?~~ — **tranchée** : le format `ASE-YYYY-NNNN` est **conservé tel quel** | §2 |
+| ~~3~~ | ~~**Question 3** : `AgentProfile.status` remplacé par une propriété calculée ?~~ — **fait au lot 2** : l'étape est déduite par `parcours.services.etape_parcours` (RG14) ; l'ancienne valeur est archivée dans `ProfilAgent.statutArchive` | §2 |
+| ~~4~~ | ~~**Rôle « Approbateur »** : concret ou abstrait ?~~ — **tranchée au lot 1** : rôle **abstrait**, exprimé par `role_requis(*ROLES_APPROBATEUR)`, jamais stocké | §2 |
+| 5 | **`parcours.Specialite`** : conservée (aucune suppression sans votre accord), mais **hors diagramme de classes** — à trancher | §5 ligne 4 |
+| ~~6~~ | ~~**`Question.points`** : barème par question ?~~ — **conservé** : barème par question, valeur par défaut uniforme | §5 ligne 7 |
+| ~~7~~ | ~~**Seuil EAMAC** : 70 ou 80 ?~~ — **tranchée au lot 2** : seuil unique **70/100** (RG5), dans `core/constantes.py` | §5 ligne 8 |
+| 8 | **Documentation OpenAPI** conservée (`/api/docs/`) ; **`django-cors-headers`** devenu inutile (même origine) — retrait à confirmer | §5 lignes 9 et 10 |
 | 9 | **Dossier `diagrammes/`** à copier à la racine du projet | §8 |
-| 10 | **Canevas PDF** du rapport d'essai, du bordereau et du rapport de mentorat | §8, lot 6 |
-| 11 | **Sauvegarde** `pg_dump` effectuée | §6 |
+| **10** | **Canevas PDF** du rapport d'essai, du bordereau, du rapport de mentorat et du carnet — **toujours attendus**. La mise en page actuelle est **provisoire** (`core/pdf.py`, `apps/documents/canevas.py`, `apps/carnet/canevas.py`) | §8, lots 6 et 7 |
+| ~~11~~ | ~~**Sauvegarde** `pg_dump` effectuée~~ — **faite** avant chaque lot (`asecna_backend/sauvegardes/`), et désormais **planifiable** par `scripts/sauvegarder.ps1` (ENF8) | §6 |
 
 ---
 
-*Fin du rapport d'audit — lot 0. Aucune modification n'a été apportée au code. Le lot 1 démarrera sur votre validation.*
+*Fin du rapport d'audit — lot 0. Aucune modification n'avait été apportée au code à sa rédaction.*
+
+---
+
+## 10. Journal d'exécution des lots
+
+Les sept lots ont été exécutés et validés l'un après l'autre. Ce journal
+récapitule ce qui a été fait, et surtout **les écarts** à la spécification —
+ce sont eux qui méritent votre relecture.
+
+| Lot | Portée | Tests | État |
+|---|---|---|---|
+| 1 | Socle, `comptes` (UC1–UC5), six applications, session + CSRF | 39 | terminé |
+| 2 | Parcours de l'agent (UC6–UC12, UC26) | 56 | terminé |
+| 3 | Banque de questions, génération (UC13, UC14) | 44 | terminé |
+| 4 | Composition et correction (UC15–UC18) | 37 | terminé |
+| 5 | Cours (UC19, UC20) | 13 | terminé |
+| 6 | Documents (UC21, UC22, UC25) | 25 | terminé |
+| 7 | Carnet ARCEP (UC23, UC24), exploitation, ENF | 40 + 14 | terminé |
+
+### 10.1 Écarts assumés, à valider
+
+| # | Écart | Pourquoi | Où |
+|---|---|---|---|
+| E1 | **Mise en page des PDF inventée** | Les canevas officiels de l'unité QIP n'ont pas été fournis. Le dossier prévient : « sinon il inventera une mise en page ». | `core/pdf.py`, `apps/documents/canevas.py`, `apps/carnet/canevas.py` |
+| E2 | **`StatutCopie.EN_COURS`**, 4ᵉ valeur | La conception ne nomme que `soumise`, `corrigee`, `validee`, mais RG23 exige une sauvegarde périodique **avant** la soumission : il faut un état pour la copie en cours. | `apps/evaluations/models.py` |
+| E3 | **Reprise du lot 1 par export/réimport** | Le changement d'`AUTH_USER_MODEL` et le déplacement de 17 modèles ne s'expriment pas par une migration automatique sans détruire les tables. Écart de **technique**, pas de modèle : les données sont intégralement conservées. | `transferer_donnees.py` |
+| E4 | **Refus de deux questions actives au même énoncé** | Garde-fou ajouté après une anomalie constatée au lot 3 ; la spécification ne l'exige pas. Les versions inactives (RG11) en sont exemptées. | `apps/evaluations/serializers.py` |
+| E5 | **Le chef d'unité voit les agents de son unité** | La spécification dit « les agents de son unité » ; la version initiale ne montrait que sa propre fiche. Corrigé, les écritures restant réservées à l'administrateur. | `apps/comptes/views.py` |
+| E6 | **Champs hors conception conservés** | Rien n'est supprimé sans votre accord : `ProfilAgent`, `Specialite`, `Cours.contenu/ordre/publie`, `CarnetARCEP.actif`, `ElementCarnet.dureeHeures`, les archives `archiveOrigine` et `archiveSignatures`. | plusieurs modèles |
+| E7 | **`core/pdf.py` ajouté** | `carnet` ne doit pas dépendre de `documents` (diagramme de paquetages) : les briques de présentation communes sont donc dans la couche technique `core`. | `core/pdf.py` |
+
+### 10.2 Données reprises, lot par lot
+
+Aucune donnée n'a été perdue. Ce qui ne se convertissait pas a été **archivé**,
+jamais effacé :
+
+| Lot | Reprise |
+|---|---|
+| 1 | 310 objets réinjectés sous les nouveaux modèles, mots de passe et clés primaires préservés |
+| 2 | 7 périodes d'essai → 5 (deux renouvellements fusionnés dans `nombreRenouvellements`), 22 formations, 5 qualifications |
+| 3 | 20 propositions reconstituées à partir des anciennes réponses ; texte brut non convertible archivé |
+| 4 | 6 copies converties, réponses rapprochées des propositions |
+| 5 | `Training` supprimé une fois `cours` détaché ; chaque cours a reçu un **thème** |
+| 6 | 6 documents rattachés à leur source ; 2 « bilans périodiques » (type absent de la conception) requalifiés en bordereaux d'envoi ; contenu rédigé archivé dans `archiveOrigine` |
+| 7 | 13 carnets, 40 éléments ; les 8 signatures périodiques (risque R5) archivées dans `archiveSignatures`. 4 carnets repassent « non validé » : des activités avaient été consignées **après** le dernier visa — c'est exactement RG10 |
+
+### 10.3 Exigences non fonctionnelles
+
+| Exigence | État |
+|---|---|
+| ENF2 — contrôle d'accès par rôle sur chaque vue | vérifié : aucune route d'API ne répond sans session |
+| ENF4 — paramètres sensibles dans `.env` | vérifié par test |
+| ENF5 — temps de réponse | mesuré avec 101 comptes : **157 ms** au pire (liste des comptes), seuil retenu 2 000 ms |
+| ENF6 — journalisation | fichier tournant, 5 Mo × 5 |
+| ENF7 — serveur local, non publié | `DEBUG=False`, `ALLOWED_HOSTS` restreint, en-têtes durcis |
+| ENF8 — sauvegarde planifiée | `scripts/sauvegarder.ps1` et `.sh`, planification documentée |
+| ENF9 — aucune unité écrite en dur | vérifié : l'unité QIP n'existe que dans le jeu de démonstration |
+
+### 10.5 Habillage de l'interface (après les sept lots)
+
+Le langage visuel a été repris de la branche `modification`, où il avait été
+adapté de **TailAdmin React** (MIT). Ce qui a changé :
+
+| Point | Avant | Après |
+|---|---|---|
+| Couleurs | indigo arbitraire | **relevées sur le logo** : marine `#203070`, ciel `#40A0E0`, or `#F0D020`, kaki `#908040` |
+| Contrastes | non vérifiés | chaque nuance 600 à 4,5:1 minimum (WCAG AA) |
+| Barre latérale | sombre, plate | claire, groupée par rubrique, logo de l'ASECNA |
+| En-têtes d'écran | chacun le sien | `PageHeader` partagé : titre, icône, sous-titre, fil d'Ariane |
+| Recherche | absente | champ d'en-tête, branché sur la recherche d'agents, raccourci `/` |
+| Mode sombre | absent | à bascule, les 463 gris figés des pages rebranchés sur les jetons |
+| Police | système | Outfit **embarquée** (47 Ko), pas d'appel à Google Fonts (ENF7) |
+| Impression | aucune règle | feuille A4, le document seul, toujours en clair |
+
+**Un défaut corrigé au passage.** Quatre blocs du tableau de bord menaient à
+des routes React inexistantes (`/mon-parcours`, `/mentorats`, `/evaluations`,
+`/unite`) : le clic tombait sur la page « introuvable ». Les chemins sont
+servis par le back-end, les routes déclarées par le front : rien ne reliait
+les deux. `tests/test_api_contract.py` relit désormais `App.tsx` et vérifie
+la correspondance.
+
+### 10.4 Ce qui reste ouvert
+
+1. **Les canevas PDF** (point 10 du §9) — le seul écart qui demande une
+   livraison de votre part.
+2. **`ProfilAgent` et `Specialite`** — conservés, hors diagramme de classes :
+   à supprimer sur votre accord.
+3. **`django-cors-headers`** — inutile depuis que React et l'API partagent
+   l'origine : retrait à confirmer.
+4. **`scripts/create_demo_data.py`** — script d'avant la restructuration,
+   devenu inopérant (il importe `apps.arcep`) ; remplacé par
+   `manage.py donnees_demo`. Conservé, à supprimer sur votre accord.
+5. **`hors_perimetre/agents/`** — application mise de côté au lot 1, conservée
+   telle quelle.

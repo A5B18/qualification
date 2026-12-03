@@ -1,99 +1,128 @@
-"""Serializers pour arcep."""
+"""
+Serializers de l'application « carnet ».
 
+Règles appliquées ici :
+  RG10 — un seul carnet par agent ; la validation est relancée par tout ajout ;
+         seul le chef d'unité valide (contrôle dans la vue, ENF2).
+  RG15 — un agent ne consigne que dans son propre carnet (contrôle dans la vue).
+"""
+
+from __future__ import annotations
+
+from django.utils import timezone
 from rest_framework import serializers
-from django.db.models import Sum
-from .models import ARCEPBook, ARCEPEntry, ARCEPSignature
+
+from .models import CarnetARCEP, ElementCarnet
 
 
-def _user_brief(user):
-    """Representation courte d'un utilisateur pour les champs `*_detail`."""
-    if not user:
+def _personne(utilisateur) -> dict | None:
+    """Représentation courte d'un utilisateur."""
+    if utilisateur is None:
         return None
     return {
-        'id': user.id,
-        'matricule': user.matricule,
-        'prenom': user.prenom,
-        'nom': user.nom,
-        'nomComplet': user.nomComplet,
+        'id': utilisateur.id,
+        'matricule': utilisateur.matricule,
+        'nom': utilisateur.nom,
+        'prenom': utilisateur.prenom,
+        'nomComplet': utilisateur.nomComplet,
     }
 
 
-class ARCEPBookSerializer(serializers.ModelSerializer):
-    agent_detail = serializers.SerializerMethodField()
-    total_hours = serializers.SerializerMethodField()
-    entries_count = serializers.SerializerMethodField()
+class ElementCarnetSerializer(serializers.ModelSerializer):
+    """Élément consigné dans le carnet (DS15)."""
 
     class Meta:
-        model = ARCEPBook
-        fields = '__all__'
-        read_only_fields = ('id', 'opened_at')
+        model = ElementCarnet
+        fields = [
+            'id', 'carnet', 'date', 'nature', 'description', 'dureeHeures',
+            'dateCreation',
+        ]
+        read_only_fields = ['id', 'dateCreation']
 
-    def get_agent_detail(self, obj) -> dict | None:
-        return _user_brief(obj.agent)
-
-    def get_total_hours(self, obj) -> float:
-        """Total des heures de toutes les entrees du carnet."""
-        result = obj.entries.aggregate(total=Sum('duration_hours'))
-        return float(result.get('total') or 0)
-
-    def get_entries_count(self, obj) -> int:
-        return obj.entries.count()
-
-
-class ARCEPEntrySerializer(serializers.ModelSerializer):
-    # `is_validated` est une propriete du modele (l'entree est-elle couverte
-    # par une signature du chef d'unite ?) : il faut la declarer explicitement
-    # pour qu'elle apparaisse dans la reponse.
-    is_validated = serializers.BooleanField(read_only=True)
-    agent_detail = serializers.SerializerMethodField()
-
-    class Meta:
-        model = ARCEPEntry
-        fields = '__all__'
-        read_only_fields = ('id', 'created_at', 'updated_at')
-
-    def get_agent_detail(self, obj) -> dict | None:
-        return _user_brief(obj.book.agent if obj.book_id else None)
-
-
-class ARCEPSignatureSerializer(serializers.ModelSerializer):
-    # Le signataire est stocke dans `unit_chief` (et non `signed_by`).
-    unit_chief_detail = serializers.SerializerMethodField()
-    # Conserve pour compatibilite avec le frontend qui lit `signed_by_detail`.
-    signed_by_detail = serializers.SerializerMethodField()
-    agent_detail = serializers.SerializerMethodField()
-    covered_entries_count = serializers.SerializerMethodField()
-
-    class Meta:
-        model = ARCEPSignature
-        fields = '__all__'
-        # `unit_chief` est force a l'utilisateur connecte par la vue.
-        # La periode est optionnelle : la vue la calcule si elle est absente.
-        read_only_fields = ('id', 'signed_at', 'updated_at', 'unit_chief')
-        # `period_start` / `period_end` restent obligatoires au niveau du
-        # serializer : ils participent a la contrainte d'unicite
-        # `unique_arcep_signature_period`, et DRF impose que les champs d'un
-        # UniqueTogetherValidator soient requis. C'est donc la vue qui remplit
-        # la periode par defaut AVANT la validation (voir ARCEPSignatureViewSet.create).
-
-    def get_unit_chief_detail(self, obj) -> dict | None:
-        return _user_brief(obj.unit_chief)
-
-    def get_signed_by_detail(self, obj) -> dict | None:
-        return _user_brief(obj.unit_chief)
-
-    def get_agent_detail(self, obj) -> dict | None:
-        return _user_brief(obj.book.agent if obj.book_id else None)
-
-    def get_covered_entries_count(self, obj) -> int:
-        """Nombre d'entrees couvertes par la periode signee."""
-        return obj.entries_count
-
-    def validate(self, attrs):
-        start = attrs.get('period_start')
-        end = attrs.get('period_end')
-        if start and end and start > end:
+    def validate_date(self, valeur):
+        """Un élément ne se consigne pas à l'avance."""
+        if valeur > timezone.localdate():
             raise serializers.ValidationError(
-                {'period_end': "La fin de periode doit etre posterieure au debut."}
+                "La date d'un élément du carnet ne peut pas être dans le futur."
             )
-        return attrs
+        return valeur
+
+    def validate_nature(self, valeur):
+        if not (valeur or '').strip():
+            raise serializers.ValidationError("La nature de l'activité est obligatoire.")
+        return valeur.strip()
+
+
+class AjoutElementSerializer(serializers.Serializer):
+    """
+    DS15 — ajouterElement(date, nature, description).
+
+    Le carnet n'est pas transmis : c'est celui de l'agent connecté (RG15), ou
+    celui désigné par `agent` lorsque l'auteur est habilité.
+    """
+
+    date = serializers.DateField()
+    nature = serializers.CharField(max_length=120)
+    description = serializers.CharField(allow_blank=True, required=False, default='')
+    dureeHeures = serializers.DecimalField(
+        max_digits=4, decimal_places=1, required=False, default=0,
+    )
+
+    def validate_date(self, valeur):
+        if valeur > timezone.localdate():
+            raise serializers.ValidationError(
+                "La date d'un élément du carnet ne peut pas être dans le futur."
+            )
+        return valeur
+
+    def validate_nature(self, valeur):
+        if not valeur.strip():
+            raise serializers.ValidationError("La nature de l'activité est obligatoire.")
+        return valeur.strip()
+
+
+class CarnetARCEPSerializer(serializers.ModelSerializer):
+    """Carnet ARCEP d'un agent, avec son état de validation (RG10)."""
+
+    agentDetail = serializers.SerializerMethodField()
+    chefUniteDetail = serializers.SerializerMethodField()
+    libelleEtat = serializers.CharField(read_only=True)
+    nombreElements = serializers.IntegerField(read_only=True)
+    televersable = serializers.BooleanField(read_only=True)
+    totalHeures = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CarnetARCEP
+        fields = [
+            'id', 'agent', 'agentDetail', 'dateOuverture',
+            'valide', 'libelleEtat', 'dateValidation',
+            'chefUnite', 'chefUniteDetail',
+            'nombreElements', 'totalHeures', 'televersable', 'actif',
+            'archiveSignatures',
+        ]
+        read_only_fields = [
+            'id', 'dateOuverture', 'valide', 'dateValidation', 'chefUnite',
+            'archiveSignatures',
+        ]
+
+    def get_agentDetail(self, obj) -> dict | None:
+        return _personne(obj.agent)
+
+    def get_chefUniteDetail(self, obj) -> dict | None:
+        return _personne(obj.chefUnite)
+
+    def get_totalHeures(self, obj) -> float:
+        """Hors conception, conservé de l'existant : total des heures consignées."""
+        from django.db.models import Sum
+
+        total = obj.elements.aggregate(total=Sum('dureeHeures'))['total']
+        return float(total or 0)
+
+
+class CarnetDetailSerializer(CarnetARCEPSerializer):
+    """DS16 — getElements() : le carnet et ses éléments en une seule réponse."""
+
+    elements = ElementCarnetSerializer(many=True, read_only=True)
+
+    class Meta(CarnetARCEPSerializer.Meta):
+        fields = CarnetARCEPSerializer.Meta.fields + ['elements']

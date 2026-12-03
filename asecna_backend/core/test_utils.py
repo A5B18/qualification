@@ -8,7 +8,7 @@ dans chaque module de test.
 
 from __future__ import annotations
 
-MOT_DE_PASSE_ESSAI = 'Test123!'
+MOT_DE_PASSE_ESSAI = 'password'
 
 
 def unite_essai(code: str = 'TEST', libelle: str = "Unité d'essai"):
