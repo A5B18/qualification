@@ -6,6 +6,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import { UserRoundPlus } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
+import { formaterDate } from '../../utils/dates'
 
 interface MentorDisponible {
     id: number
@@ -227,13 +228,13 @@ export default function PageAffectationMentor() {
                                     <td>{mentorat.note ?? '—'}</td>
                                     <td>
                                         {mentorat.enCours ? (
-                                            <span className="text-asecna-800">En cours</span>
+                                            <span className="badge badge-info">En cours</span>
                                         ) : mentorat.reussi === true ? (
-                                            <span className="text-green-700">Réussi</span>
+                                            <span className="badge badge-success">Réussi</span>
                                         ) : mentorat.reussi === false ? (
-                                            <span className="text-orange-700">Non réussi</span>
+                                            <span className="badge badge-warning">Non réussi</span>
                                         ) : (
-                                            <span className="text-[var(--text-muted)]">Terminé</span>
+                                            <span className="badge badge-gray">Terminé</span>
                                         )}
                                     </td>
                                 </tr>

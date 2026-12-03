@@ -188,9 +188,9 @@ export default function PageJournal() {
                                     </td>
                                     <td>
                                         {trace.resultat === 'succes' ? (
-                                            <span className="text-green-700">Succès</span>
+                                            <span className="badge badge-success">Succès</span>
                                         ) : (
-                                            <span className="text-red-700">Échec</span>
+                                            <span className="badge badge-danger">Échec</span>
                                         )}
                                     </td>
                                     <td className="text-[var(--text-muted)] font-mono text-xs">

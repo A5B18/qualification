@@ -6,6 +6,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import { BookCheck } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
+import { formaterDate, formaterDateHeure } from '../../utils/dates'
 
 /**
  * UC24 — Valider le carnet ARCEP d'un agent (DS16).
@@ -170,8 +171,8 @@ export default function PageValidationCarnets() {
                                             <span
                                                 className={`shrink-0 badge ${
                                                     carnet.valide
-                                                        ? 'bg-green-100 text-green-800'
-                                                        : 'bg-amber-100 text-amber-800'
+                                                        ? 'badge-success'
+                                                        : 'badge-warning'
                                                 }`}
                                             >
                                                 {carnet.libelleEtat}
@@ -206,7 +207,7 @@ export default function PageValidationCarnets() {
                                 <div>
                                     <dt className="text-[var(--text-muted)]">Ouvert le</dt>
                                     <dd className="font-medium text-[var(--text-strong)]">
-                                        {new Date(selection.dateOuverture).toLocaleDateString('fr-FR')}
+                                        {formaterDate(selection.dateOuverture)}
                                     </dd>
                                 </div>
                                 <div>
@@ -215,8 +216,8 @@ export default function PageValidationCarnets() {
                                         <span
                                             className={`badge ${
                                                 selection.valide
-                                                    ? 'bg-green-100 text-green-800'
-                                                    : 'bg-amber-100 text-amber-800'
+                                                    ? 'badge-success'
+                                                    : 'badge-warning'
                                             }`}
                                         >
                                             {selection.libelleEtat}
@@ -243,9 +244,9 @@ export default function PageValidationCarnets() {
                                         {selection.archiveSignatures.map((visa, index) => (
                                             <li key={`${visa.debutPeriode}-${index}`}>
                                                 du{' '}
-                                                {new Date(visa.debutPeriode).toLocaleDateString('fr-FR')}{' '}
+                                                {formaterDate(visa.debutPeriode)}{' '}
                                                 au{' '}
-                                                {new Date(visa.finPeriode).toLocaleDateString('fr-FR')}
+                                                {formaterDate(visa.finPeriode)}
                                                 {visa.commentaire ? ` — ${visa.commentaire}` : ''}
                                             </li>
                                         ))}
@@ -277,7 +278,7 @@ export default function PageValidationCarnets() {
                                             {elements.map((element) => (
                                                 <tr key={element.id}>
                                                     <td className="whitespace-nowrap text-[var(--text-muted)]">
-                                                        {new Date(element.date).toLocaleDateString('fr-FR')}
+                                                        {formaterDate(element.date)}
                                                     </td>
                                                     <td className="text-[var(--text-strong)]">
                                                         {element.nature}

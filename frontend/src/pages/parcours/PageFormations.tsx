@@ -6,6 +6,7 @@ import type { Formation, Utilisateur, ValeurEnumeration } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
 import { GraduationCap } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
+import { formaterPeriode } from '../../utils/dates'
 
 /**
  * UC10 — Enregistrer les formations et les stages (DS05).
@@ -237,11 +238,11 @@ export default function PageFormations() {
                                     </td>
                                     <td>
                                         {formation.resultat === true ? (
-                                            <span className="text-green-700">Admis</span>
+                                            <span className="badge badge-success">Admis</span>
                                         ) : formation.resultat === false ? (
-                                            <span className="text-orange-700">Non admis</span>
+                                            <span className="badge badge-warning">Non admis</span>
                                         ) : (
-                                            <span className="text-[var(--text-muted)]">En cours</span>
+                                            <span className="badge badge-gray">En cours</span>
                                         )}
                                     </td>
                                 </tr>

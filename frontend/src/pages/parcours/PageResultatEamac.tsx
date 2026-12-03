@@ -6,6 +6,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import { BadgeCheck } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
+import { formaterDate, formaterPeriode } from '../../utils/dates'
 
 /**
  * UC11 — Enregistrer le résultat de qualification EAMAC (DS06).

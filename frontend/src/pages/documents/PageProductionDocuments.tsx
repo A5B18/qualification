@@ -20,6 +20,7 @@ import { FilePlus2 } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
 import CelluleAgent from '../../components/ui/CelluleAgent'
+import { formaterDate, formaterDateHeure } from '../../utils/dates'
 
 /**
  * UC21 — Générer un document (DS12).
@@ -84,7 +85,7 @@ export default function PageProductionDocuments() {
                 libelle:
                     `${periode.agentDetail?.matricule ?? '—'} — ` +
                     `${periode.agentDetail?.nomComplet ?? ''} ` +
-                    `(du ${new Date(periode.dateDebut).toLocaleDateString('fr-FR')})`,
+                    `(du ${formaterDate(periode.dateDebut)})`,
             }))
         }
         if (type === 'rapportMentorat') {
@@ -314,9 +315,9 @@ export default function PageProductionDocuments() {
 
 export function EtiquetteStatut({ document }: { document: Document }) {
     const styles: Record<Document['statut'], string> = {
-        enAttente: 'bg-amber-100 text-amber-800',
-        valide: 'bg-green-100 text-green-800',
-        rejete: 'bg-red-100 text-red-800',
+        enAttente: 'badge-warning',
+        valide: 'badge-success',
+        rejete: 'badge-danger',
     }
     return (
         <span

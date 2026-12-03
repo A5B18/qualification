@@ -7,6 +7,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import { Hourglass } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
+import { formaterDate } from '../../utils/dates'
 
 /**
  * UC6 — Gérer la période d'essai, et UC7 — la renouveler (DS02).

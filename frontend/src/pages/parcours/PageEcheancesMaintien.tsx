@@ -6,6 +6,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import Jauge from '../../components/ui/Jauge'
 import { CalendarClock } from 'lucide-react'
 import CelluleAgent from '../../components/ui/CelluleAgent'
+import { formaterDate } from '../../utils/dates'
 
 /**
  * UC12 — Suivre les échéances de maintien (DS17).
@@ -167,20 +168,20 @@ export default function PageEcheancesMaintien() {
 function EtatEcheance({ qualification }: { qualification: Qualification }) {
     if (qualification.echue) {
         return (
-            <span className="text-red-800 font-medium">
+            <span className="badge badge-danger">
                 Dépassée de {-qualification.joursAvantEcheance} j
             </span>
         )
     }
     if (qualification.enAlerte) {
         return (
-            <span className="text-orange-800 font-medium">
+            <span className="badge badge-warning">
                 Dans {qualification.joursAvantEcheance} j
             </span>
         )
     }
     return (
-        <span className="text-[var(--text-muted)]">
+        <span className="badge badge-gray">
             Dans {qualification.joursAvantEcheance} j
         </span>
     )

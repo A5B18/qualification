@@ -11,6 +11,7 @@ import type {
     TypeEvaluation,
 } from '../../types'
 import EtatVide from '../../components/ui/EtatVide'
+import { formaterDateHeure } from '../../utils/dates'
 
 /**
  * UC14 — Générer une évaluation (DS08).
@@ -309,11 +310,11 @@ export default function PageGenerationEvaluation() {
                                     <td>{evaluation.nombreCopies}</td>
                                     <td>
                                         <span
-                                            className={
+                                            className={`badge ${
                                                 evaluation.ouverte
-                                                    ? 'text-green-700 font-medium'
-                                                    : 'text-[var(--text-muted)]'
-                                            }
+                                                    ? 'badge-success'
+                                                    : 'badge-gray'
+                                            }`}
                                         >
                                             {evaluation.libelleEtat}
                                         </span>

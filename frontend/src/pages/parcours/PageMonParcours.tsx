@@ -15,6 +15,7 @@ import {
     UserPlus,
 } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
+import { formaterDate } from '../../utils/dates'
 
 /**
  * Les six jalons du parcours, dans l'ordre du diagramme d'activité AD0.
@@ -247,8 +248,8 @@ export default function PageMonParcours() {
                 <Carte titre="Période d'essai" lien="/parcours/periodes-essai">
                     {periode ? (
                         <dl className="text-sm space-y-1">
-                            <Ligne libelle="Début" valeur={String(periode.dateDebut ?? '—')} />
-                            <Ligne libelle="Fin" valeur={String(periode.dateFin ?? '—')} />
+                            <Ligne libelle="Début" valeur={formaterDate(String(periode.dateDebut ?? ''))} />
+                            <Ligne libelle="Fin" valeur={formaterDate(String(periode.dateFin ?? ''))} />
                             <Ligne
                                 libelle="Renouvellements"
                                 valeur={`${periode.nombreRenouvellements ?? 0} / 1`}
@@ -268,7 +269,7 @@ export default function PageMonParcours() {
                 <Carte titre="Mentorat en cours" lien="/parcours/mes-mentorats">
                     {mentorat ? (
                         <dl className="text-sm space-y-1">
-                            <Ligne libelle="Début" valeur={String(mentorat.dateDebut ?? '—')} />
+                            <Ligne libelle="Début" valeur={formaterDate(String(mentorat.dateDebut ?? ''))} />
                             <Ligne libelle="Objectifs" valeur={String(mentorat.objectifs ?? '—')} />
                             <Ligne libelle="Note" valeur={String(mentorat.note ?? 'non évalué')} />
                         </dl>

@@ -204,9 +204,9 @@ export default function PageUtilisateurs() {
                                     </td>
                                     <td>
                                         {utilisateur.actif ? (
-                                            <span className="text-green-700">Actif</span>
+                                            <span className="badge badge-success">Actif</span>
                                         ) : (
-                                            <span className="text-red-700">Désactivé</span>
+                                            <span className="badge badge-danger">Désactivé</span>
                                         )}
                                     </td>
                                 </tr>

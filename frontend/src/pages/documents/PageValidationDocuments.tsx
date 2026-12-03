@@ -6,6 +6,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import { Stamp } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
+import { formaterDateHeure } from '../../utils/dates'
 
 /**
  * UC22 — Valider un document (DS13).

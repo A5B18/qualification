@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 
 import { messageErreurApi, rolesApi, utilisateursApi } from '../../api'
 import type { LibelleRole, Role, Utilisateur } from '../../types'
 import { INTITULES_ROLES } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
 import { Users } from 'lucide-react'
+import { UserX } from 'lucide-react'
+import EcranErreur from '../../components/ui/EcranErreur'
 import { useConfirmation } from '../../components/ui/confirmationContext'
+import { formaterDate } from '../../utils/dates'
 
 /**
  * UC2 / UC3 — fiche d'un utilisateur.
@@ -140,14 +143,15 @@ export default function PageFicheUtilisateur() {
 
     if (erreur && !utilisateur) {
         return (
-            <div className="space-y-3">
-                <p role="alert" className="alerte alerte-erreur">
-                    {erreur}
-                </p>
-                <Link to="/comptes/utilisateurs" className="text-asecna-700 hover:underline text-sm">
-                    ← Retour à la liste
-                </Link>
-            </div>
+            <EcranErreur
+                titre="Fiche introuvable"
+                icone={UserX}
+                message={erreur}
+                action={{
+                    libelle: 'Retour à la liste des comptes',
+                    vers: '/comptes/utilisateurs',
+                }}
+            />
         )
     }
 
@@ -233,12 +237,7 @@ export default function PageFicheUtilisateur() {
                     </div>
                     <div>
                         <dt>Date de recrutement</dt>
-                        <dd>
-                            {utilisateur.dateRecrutement
-                                ? new Date(utilisateur.dateRecrutement)
-                                    .toLocaleDateString('fr-FR')
-                                : '—'}
-                        </dd>
+                        <dd>{formaterDate(utilisateur.dateRecrutement)}</dd>
                     </div>
                     <div className="sm:col-span-2">
                         <dt>Unité</dt>

@@ -404,6 +404,12 @@ button.small-box:hover,
   font-size: 1.25rem;
 }
 
+/* Variante des ecrans d'impasse : l'acces est bloque, pas seulement vide. */
+.page-icon-refus {
+  background: var(--color-refus-50);
+  color: var(--color-refus-700);
+}
+
 /* ── Boutons — rayon 8 px, graisse 700, et le léger soulèvement ──────────── */
 
 .btn {
@@ -498,6 +504,10 @@ button.small-box:hover,
   font-weight: 700;
   white-space: nowrap;
   line-height: 1;
+  /* Un trait de la couleur du texte, tres dilue : sans lui, une pastille
+     posee sur une ligne deja teintee (echeance en alerte, depassee) se
+     confond avec le fond et cesse de se lire comme une pastille. */
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
 }
 
 .badge-success { background: var(--color-succes-50);  color: var(--color-succes-700); }

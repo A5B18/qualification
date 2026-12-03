@@ -17,6 +17,7 @@ import { useTheme } from '../../store/themeContextValue'
 import { INTITULES_ROLES } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
 import { useConfirmation } from '../../components/ui/confirmationContext'
+import { formaterDate } from '../../utils/dates'
 
 /**
  * Réglages — ce que l'utilisateur peut changer pour lui-même.
@@ -347,12 +348,7 @@ export default function PageReglages() {
                         />
                         <Ligne
                             libelle="Date de recrutement"
-                            valeur={
-                                utilisateur.dateRecrutement
-                                    ? new Date(utilisateur.dateRecrutement)
-                                        .toLocaleDateString('fr-FR')
-                                    : '—'
-                            }
+                            valeur={formaterDate(utilisateur.dateRecrutement)}
                         />
                     </dl>
 

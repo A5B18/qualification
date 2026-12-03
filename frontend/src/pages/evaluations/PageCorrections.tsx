@@ -8,6 +8,19 @@ import { CheckCheck, MessageSquare } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
 import CelluleAgent from '../../components/ui/CelluleAgent'
+import { formaterDate } from '../../utils/dates'
+import type { StatutCopie } from '../../types'
+
+/**
+ * Ton du badge selon l'avancement de la copie : gris tant qu'elle attend,
+ * marine pendant la correction, vert une fois la note validée (RG16).
+ */
+const TONS_STATUT: Record<StatutCopie, string> = {
+    enCours: 'badge-gray',
+    soumise: 'badge-gray',
+    corrigee: 'badge-info',
+    validee: 'badge-success',
+}
 
 /**
  * UC16 — Valider la correction (DS10), et UC17 — Donner un avis (DS11).
@@ -196,7 +209,11 @@ export default function PageCorrections() {
                                         {copie.evaluationDetail.intitule
                                             || copie.evaluationDetail.libelleType}
                                     </td>
-                                    <td>{copie.libelleStatut}</td>
+                                    <td>
+                                        <span className={`badge ${TONS_STATUT[copie.statut]}`}>
+                                            {copie.libelleStatut}
+                                        </span>
+                                    </td>
                                     <td>{copie.noteProvisoire ?? '—'}</td>
                                     <td className="font-medium">
                                         {copie.noteFinale ?? '—'}
@@ -308,7 +325,7 @@ export default function PageCorrections() {
                             avis.map((unAvis) => (
                                 <p key={unAvis.id} className="text-sm text-[var(--text)]">
                                     « {unAvis.commentaire} » — {unAvis.approbateurDetail?.nomComplet},{' '}
-                                    {new Date(unAvis.date).toLocaleDateString('fr-FR')}
+                                    {formaterDate(unAvis.date)}
                                 </p>
                             ))
                         )}

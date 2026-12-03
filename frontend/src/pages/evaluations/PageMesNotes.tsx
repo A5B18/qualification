@@ -5,6 +5,7 @@ import type { AvisCorrection, CopieAgent } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
 import { Medal } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
+import { formaterDate, formaterDateHeure } from '../../utils/dates'
 
 /**
  * UC18 — Consulter ses notes.
@@ -97,7 +98,7 @@ export default function PageMesNotes() {
                                                 {copie.evaluationDetail.libelleType}
                                                 {copie.dateSoumission && (
                                                     <> · soumise le{' '}
-                                                    {new Date(copie.dateSoumission).toLocaleDateString('fr-FR')}</>
+                                                    {formaterDate(copie.dateSoumission)}</>
                                                 )}
                                             </p>
                                         </div>
@@ -105,14 +106,13 @@ export default function PageMesNotes() {
                                             <div className="content-title">
                                                 {copie.note} / 100
                                             </div>
-                                            <div
-                                                className={
-                                                    copie.reussi ? 'text-green-700 text-sm font-medium'
-                                                                 : 'text-orange-700 text-sm font-medium'
-                                                }
+                                            <span
+                                                className={`badge ${
+                                                    copie.reussi ? 'badge-success' : 'badge-warning'
+                                                }`}
                                             >
                                                 {copie.reussi ? 'Réussi' : 'Non réussi'}
-                                            </div>
+                                            </span>
                                         </div>
                                     </header>
 

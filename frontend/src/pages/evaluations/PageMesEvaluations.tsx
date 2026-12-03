@@ -6,6 +6,7 @@ import type { Evaluation } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
 import { PencilLine } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
+import { formaterDateHeure } from '../../utils/dates'
 
 /**
  * Point d'entrée de l'agent vers la composition (UC15).
@@ -124,7 +125,11 @@ export default function PageMesEvaluations() {
                                                     {' → '}
                                                     {formaterDateHeure(evaluation.dateHeureFin)}
                                                 </td>
-                                                <td>{evaluation.libelleEtat}</td>
+                                                <td>
+                                                    <span className="badge badge-gray">
+                                                        {evaluation.libelleEtat}
+                                                    </span>
+                                                </td>
                                             </tr>
                                         ))}
                                     </tbody>

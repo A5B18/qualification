@@ -7,6 +7,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import { HeartHandshake } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
+import { formaterDate } from '../../utils/dates'
 
 /**
  * UC9 — Évaluer le mentorat (DS04).
@@ -169,7 +170,9 @@ function FicheMentorat({
                 </div>
                 <div>
                     <dt className="text-[var(--text-muted)] text-xs">Fin</dt>
-                    <dd className="font-medium">{mentorat.dateFin ?? 'en cours'}</dd>
+                    <dd className="font-medium">
+                        {mentorat.dateFin ? formaterDate(mentorat.dateFin) : 'en cours'}
+                    </dd>
                 </div>
                 <div>
                     <dt className="text-[var(--text-muted)] text-xs">Objectifs</dt>

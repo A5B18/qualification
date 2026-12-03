@@ -36,6 +36,7 @@ import { ConfirmationProvider } from './components/ui/ConfirmationProvider'
 import { ThemeProvider } from './store/ThemeProvider'
 import { useAuth } from './store/authContextValue'
 import type { LibelleRole } from './types'
+import EcranErreur from './components/ui/EcranErreur'
 
 /**
  * Routage de l'application.
@@ -74,12 +75,15 @@ function RouteProtegee({
     // évite seulement d'afficher un écran qui répondrait 403.
     if (roles.length > 0 && !aUnDesRoles(...roles)) {
         return (
-            <div className="bg-[var(--surface)] rounded-lg shadow p-6">
-                <h1 className="text-lg font-semibold text-[var(--text-strong)]">Accès refusé</h1>
-                <p className="text-sm text-[var(--text-muted)] mt-2">
-                    Votre rôle ne vous autorise pas à consulter cet écran.
-                </p>
-            </div>
+            <EcranErreur
+                titre="Accès refusé"
+                ton="refus"
+                message={
+                    "Votre rôle ne vous autorise pas à consulter cet écran. "
+                    + "Si vous pensez devoir y accéder, demandez à "
+                    + "l'administrateur de compléter vos rôles (UC3)."
+                }
+            />
         )
     }
 

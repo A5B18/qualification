@@ -7,6 +7,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import { CloudUpload } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
+import { formaterDate } from '../../utils/dates'
 
 /**
  * UC19 — Déposer un cours (DS18).
@@ -260,14 +261,14 @@ export default function PageDepotCours() {
                                         ) : null}
                                     </td>
                                     <td className="text-[var(--text-muted)]">
-                                        {new Date(support.datePublication).toLocaleDateString('fr-FR')}
+                                        {formaterDate(support.datePublication)}
                                     </td>
                                     <td>
                                         <span
                                             className={`badge ${
                                                 support.publie
-                                                    ? 'bg-green-100 text-green-800'
-                                                    : 'bg-[var(--surface-sunken)] text-[var(--text)]'
+                                                    ? 'badge-success'
+                                                    : 'badge-gray'
                                             }`}
                                         >
                                             {support.publie ? 'Publié' : 'Brouillon'}

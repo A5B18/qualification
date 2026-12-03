@@ -4,6 +4,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { compositionApi, messageErreurApi, type ReponsesSaisies } from '../../api'
 import type { SujetComposition } from '../../types'
 import { useConfirmation } from '../../components/ui/confirmationContext'
+import { FileX2 } from 'lucide-react'
+import EcranErreur from '../../components/ui/EcranErreur'
 
 /** RG23 — intervalle de la sauvegarde périodique, en millisecondes. */
 const PERIODE_SAUVEGARDE = 20_000
@@ -152,18 +154,15 @@ export default function PageComposition() {
 
     if (erreur && !sujet) {
         return (
-            <div className="space-y-4">
-                <p role="alert" className="alerte alerte-erreur">
-                    {erreur}
-                </p>
-                <button
-                    type="button"
-                    onClick={() => naviguer('/evaluations/mes-evaluations')}
-                    className="text-asecna-700 hover:underline text-sm"
-                >
-                    ← Retour aux évaluations
-                </button>
-            </div>
+            <EcranErreur
+                titre="Sujet indisponible"
+                icone={FileX2}
+                message={erreur}
+                action={{
+                    libelle: 'Retour à mes évaluations',
+                    vers: '/evaluations/mes-evaluations',
+                }}
+            />
         )
     }
 

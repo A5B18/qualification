@@ -5,6 +5,7 @@ import type { GroupeCours } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
 import { BookOpen } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
+import { formaterDate } from '../../utils/dates'
 
 /**
  * UC20 — Consulter les cours.
@@ -127,7 +128,7 @@ export default function PageCours() {
                                                     )}
                                                     <p className="text-xs text-[var(--text-muted)] mt-1">
                                                         Déposé le{' '}
-                                                        {new Date(support.datePublication).toLocaleDateString('fr-FR')}
+                                                        {formaterDate(support.datePublication)}
                                                         {support.instructeurDetail
                                                             ? ` par ${support.instructeurDetail.nomComplet}`
                                                             : ''}

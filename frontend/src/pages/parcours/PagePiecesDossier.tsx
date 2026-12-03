@@ -7,6 +7,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import { Paperclip } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
+import { formaterDate } from '../../utils/dates'
 
 /**
  * UC26 — Déposer les pièces du dossier (DS14).
@@ -193,7 +194,7 @@ export default function PagePiecesDossier() {
                                             : '—'}
                                     </td>
                                     <td className="text-[var(--text-muted)]">
-                                        {new Date(piece.dateDepot).toLocaleDateString('fr-FR')}
+                                        {formaterDate(piece.dateDepot)}
                                     </td>
                                     <td>
                                         <button

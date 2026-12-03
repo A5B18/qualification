@@ -6,6 +6,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import FilActivite, { type Evenement } from '../../components/ui/FilActivite'
 import EtatVide from '../../components/ui/EtatVide'
 import { NotebookPen } from 'lucide-react'
+import { formaterDate } from '../../utils/dates'
 
 /**
  * UC23 — Consigner une activité dans le carnet ARCEP (DS15).
@@ -180,7 +181,7 @@ export default function PageMonCarnet() {
                                 <div>
                                     <dt className="text-[var(--text-muted)]">Ouvert le</dt>
                                     <dd className="font-medium text-[var(--text-strong)]">
-                                        {new Date(carnet.dateOuverture).toLocaleDateString('fr-FR')}
+                                        {formaterDate(carnet.dateOuverture)}
                                     </dd>
                                 </div>
                                 <div>
@@ -200,8 +201,8 @@ export default function PageMonCarnet() {
                                         <span
                                             className={`badge ${
                                                 carnet.valide
-                                                    ? 'bg-green-100 text-green-800'
-                                                    : 'bg-amber-100 text-amber-800'
+                                                    ? 'badge-success'
+                                                    : 'badge-warning'
                                             }`}
                                         >
                                             {carnet.libelleEtat}
@@ -212,7 +213,7 @@ export default function PageMonCarnet() {
                                     <dt className="text-[var(--text-muted)]">Visa</dt>
                                     <dd className="font-medium text-[var(--text-strong)]">
                                         {carnet.dateValidation
-                                            ? `${new Date(carnet.dateValidation).toLocaleDateString('fr-FR')}` +
+                                            ? `${formaterDate(carnet.dateValidation)}` +
                                               (carnet.chefUniteDetail
                                                   ? ` — ${carnet.chefUniteDetail.nomComplet}`
                                                   : '')

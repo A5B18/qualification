@@ -5,6 +5,7 @@ import type { Document, StatutDocument } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
 import { Files } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
+import { formaterDate } from '../../utils/dates'
 
 /**
  * UC25 — Télécharger un document validé.
@@ -15,9 +16,9 @@ import EtatVide from '../../components/ui/EtatVide'
  * bouton de téléchargement, et le serveur le refuserait de toute façon.
  */
 const STYLES_STATUT: Record<StatutDocument, string> = {
-    enAttente: 'bg-amber-100 text-amber-800',
-    valide: 'bg-green-100 text-green-800',
-    rejete: 'bg-red-100 text-red-800',
+    enAttente: 'badge-warning',
+    valide: 'badge-success',
+    rejete: 'badge-danger',
 }
 
 export default function PageMesDocuments() {
@@ -118,7 +119,7 @@ export default function PageMesDocuments() {
                                         {document.sourceLibelle}
                                     </td>
                                     <td className="text-[var(--text-muted)]">
-                                        {new Date(document.dateGeneration).toLocaleDateString('fr-FR')}
+                                        {formaterDate(document.dateGeneration)}
                                     </td>
                                     <td>
                                         <span
@@ -132,7 +133,7 @@ export default function PageMesDocuments() {
                                     <td className="text-[var(--text-muted)]">
                                         {document.dateDecision ? (
                                             <>
-                                                {new Date(document.dateDecision).toLocaleDateString('fr-FR')}
+                                                {formaterDate(document.dateDecision)}
                                                 <span className="block text-xs text-[var(--text-muted)]">
                                                     {document.approbateurDetail?.nomComplet ?? ''}
                                                 </span>
