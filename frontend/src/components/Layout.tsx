@@ -65,6 +65,12 @@ interface EntreeMenu {
      * plus où il est dans le menu.
      */
     rattachements?: string[]
+    /**
+     * Écran qui montre les données de l'utilisateur connecté, et seulement
+     * les siennes. L'administrateur ne les voit pas : il n'a ni parcours, ni
+     * copies, ni carnet, et l'écran s'ouvrirait vide.
+     */
+    personnel?: boolean
 }
 
 interface Rubrique {
@@ -83,11 +89,11 @@ const RUBRIQUES: Rubrique[] = [
         // ── Lot 2 : parcours de l'agent ──────────────────────────────────────
         titre: 'Parcours',
         entrees: [
-            { chemin: '/parcours/mon-parcours', libelle: 'Mon parcours', icone: Route, roles: ['agent'] },
-            { chemin: '/parcours/mes-pieces', libelle: 'Mes pièces', icone: Paperclip, roles: ['agent'] },
+            { chemin: '/parcours/mon-parcours', libelle: 'Mon parcours', icone: Route, roles: ['agent'], personnel: true },
+            { chemin: '/parcours/mes-pieces', libelle: 'Mes pièces', icone: Paperclip, roles: ['agent'], personnel: true },
             { chemin: '/parcours/periodes-essai', libelle: "Périodes d'essai", icone: Hourglass, roles: ['chefUnite', 'evaluateur', 'responsable'] },
             { chemin: '/parcours/mentorats', libelle: 'Affecter un mentor', icone: UserRoundPlus, roles: ['chefUnite'] },
-            { chemin: '/parcours/mes-mentorats', libelle: 'Mes mentorés', icone: HeartHandshake, roles: ['mentor'] },
+            { chemin: '/parcours/mes-mentorats', libelle: 'Mes mentorés', icone: HeartHandshake, roles: ['mentor'], personnel: true },
             { chemin: '/parcours/formations', libelle: 'Formations et stages', icone: GraduationCap, roles: ['instructeur', 'chefUnite', 'evaluateur'] },
             { chemin: '/parcours/resultats-eamac', libelle: 'Résultats EAMAC', icone: BadgeCheck, roles: ['evaluateur'] },
             { chemin: '/parcours/echeances', libelle: 'Échéances de maintien', icone: CalendarClock, roles: ['responsable', 'chefUnite', 'evaluateur'] },
@@ -104,10 +110,11 @@ const RUBRIQUES: Rubrique[] = [
                 libelle: 'Mes évaluations',
                 icone: PencilLine,
                 roles: ['agent'],
+                personnel: true,
                 // L'écran de composition s'ouvre depuis cette liste.
                 rattachements: ['/evaluations/composer'],
             },
-            { chemin: '/evaluations/mes-notes', libelle: 'Mes notes', icone: Medal, roles: ['agent'] },
+            { chemin: '/evaluations/mes-notes', libelle: 'Mes notes', icone: Medal, roles: ['agent'], personnel: true },
             { chemin: '/evaluations/corrections', libelle: 'Corrections', icone: CheckCheck, roles: ['evaluateur', 'chefUnite', 'responsable'] },
         ],
     },
@@ -120,7 +127,7 @@ const RUBRIQUES: Rubrique[] = [
             { chemin: '/documents', libelle: 'Mes documents', icone: Files, roles: [] },
             { chemin: '/documents/produire', libelle: 'Produire un document', icone: FilePlus2, roles: ['mentor', 'evaluateur', 'instructeur'] },
             { chemin: '/documents/a-valider', libelle: 'Documents à valider', icone: Stamp, roles: ['chefUnite', 'responsable'] },
-            { chemin: '/carnet/mon-carnet', libelle: 'Mon carnet ARCEP', icone: NotebookPen, roles: ['agent'] },
+            { chemin: '/carnet/mon-carnet', libelle: 'Mon carnet ARCEP', icone: NotebookPen, roles: ['agent'], personnel: true },
             { chemin: '/carnet/a-viser', libelle: 'Carnets à viser', icone: BookCheck, roles: ['chefUnite'] },
         ],
     },
@@ -250,10 +257,18 @@ export default function Layout() {
     const naviguer = useNavigate()
     const [menuOuvert, setMenuOuvert] = useState(false)
 
+    // L'administrateur voit tous les écrans de suivi, comme le serveur l'y
+    // autorise déjà (`role_requis(autoriser_administrateur=True)`). Les
+    // écrans personnels font exception : ils n'afficheraient rien.
+    const estAdministrateur = aUnDesRoles('administrateur')
+
     const rubriquesVisibles = RUBRIQUES.map((rubrique) => ({
         ...rubrique,
         entrees: rubrique.entrees.filter(
-            (entree) => entree.roles.length === 0 || aUnDesRoles(...entree.roles),
+            (entree) =>
+                entree.roles.length === 0
+                || aUnDesRoles(...entree.roles)
+                || (estAdministrateur && !entree.personnel),
         ),
     })).filter((rubrique) => rubrique.entrees.length > 0)
 

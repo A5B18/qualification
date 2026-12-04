@@ -239,3 +239,87 @@ class CheminsTableauDeBordTest(TestCase):
             "Ces blocs du tableau de bord mènent à une route absente de "
             f"App.tsx : {manquants}",
         )
+
+
+#: Écrans que l'administrateur atteint depuis son menu, et l'appel d'API qui
+#: les remplit. Le menu lui ouvre tout le suivi (Layout.tsx) ; sans ces
+#: réponses, il tomberait sur des écrans vides.
+ECRANS_ADMINISTRATEUR = [
+    ('/api/v1/comptes/tableau-de-bord/', 'tableau de bord'),
+    ('/api/v1/comptes/utilisateurs/', 'comptes et dossiers'),
+    ('/api/v1/comptes/unites/', 'unités'),
+    ('/api/v1/comptes/journal-connexions/', 'journal des connexions'),
+    ('/api/v1/parcours/periodes-essai/', "périodes d'essai"),
+    ('/api/v1/parcours/mentorats/', 'affectation des mentors'),
+    ('/api/v1/parcours/mentorats/mentors-disponibles/', 'mentors disponibles'),
+    ('/api/v1/parcours/formations/', 'formations et stages'),
+    ('/api/v1/parcours/qualifications/', 'résultats EAMAC'),
+    ('/api/v1/parcours/qualifications/echeances/', 'échéances de maintien'),
+    ('/api/v1/evaluations/questions/', 'banque de questions'),
+    ('/api/v1/evaluations/questions/statistiques/', 'état de la banque'),
+    ('/api/v1/evaluations/evaluations/', 'génération des évaluations'),
+    ('/api/v1/evaluations/copies/', 'corrections'),
+    ('/api/v1/cours/par-theme/', 'cours et supports'),
+    ('/api/v1/documents/', 'documents'),
+    ('/api/v1/carnet/carnets/', 'carnets à viser'),
+]
+
+
+class TestAccesAdministrateur(ContratApiTestCase):
+    """
+    L'administrateur accède à tous les écrans de suivi.
+
+    `role_requis()` le laisse passer par défaut
+    (`autoriser_administrateur=True`), et le menu s'appuie sur cette règle
+    pour lui ouvrir le suivi complet. Le contrôle d'absence d'erreur serveur
+    de `TestSurfaceDeLApi` ne suffit pas ici : il passerait aussi sur un 403.
+    On exige donc un 200 franc.
+    """
+
+    def test_tous_les_ecrans_du_menu_repondent(self):
+        self.connecter(self.administrateur)
+        refuses = []
+        for url, libelle in ECRANS_ADMINISTRATEUR:
+            reponse = self.client.get(url)
+            if reponse.status_code != status.HTTP_200_OK:
+                refuses.append((libelle, url, reponse.status_code))
+        self.assertEqual(
+            refuses, [],
+            "L'administrateur n'atteint pas ces écrans de son menu : "
+            f"{refuses}",
+        )
+
+    def test_un_agent_reste_cantonne_a_ses_donnees(self):
+        """
+        Contrepartie du test précédent : ouvrir le menu à l'administrateur ne
+        doit rien ouvrir aux autres. RG15 tient toujours.
+        """
+        self.connecter(self.agent)
+
+        # Lecture réservée à l'administrateur (ENF2).
+        reponse = self.client.get('/api/v1/comptes/journal-connexions/')
+        self.assertEqual(
+            reponse.status_code, status.HTTP_403_FORBIDDEN,
+            f"Le journal des connexions est ouvert à un agent simple "
+            f"({reponse.status_code})",
+        )
+
+        # La liste des unités se lit par tous — elle alimente les menus
+        # déroulants — mais ne s'écrit que par l'administrateur (UC4).
+        reponse = self.client.post(
+            '/api/v1/comptes/unites/',
+            {'code': 'ZZZ', 'libelle': 'Unité inventée'},
+            format='json',
+        )
+        self.assertEqual(
+            reponse.status_code, status.HTTP_403_FORBIDDEN,
+            f"Un agent simple crée une unité ({reponse.status_code})",
+        )
+
+        # RG15 — il ne voit que sa propre fiche.
+        reponse = self.client.get('/api/v1/comptes/utilisateurs/')
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            reponse.json()['count'], 1,
+            "Un agent simple voit plus que sa propre fiche (RG15).",
+        )
