@@ -10,6 +10,27 @@ d'écran du chapitre 3 ne doivent jamais montrer de vrais dossiers d'agents.
 
 Les comptes créés utilisent tous le même mot de passe, affiché en fin
 d'exécution.
+
+Ce que le jeu couvre, écran par écran :
+
+  comptes      un compte par rôle, un cumul (RG22), une unité
+  parcours     essai à J-14 (RG3), essai renouvelé puis concluant (RG2, RG5),
+               mentorat en cours (RG8, RG19), mentorat terminé et évalué,
+               qualification dont le maintien approche (RG20), stage en
+               attente de résultat (UC11), pièces du dossier (UC26)
+  évaluations  banque sur les trois parties (RG4), évaluation ouverte (RG23),
+               copie **validée** donc téléchargeable (UC18), copie corrigée
+               en attente de validation (UC16), avis de correction (UC17)
+  cours        supports **avec fichier**, donc téléchargeables (UC20), dont
+               un brouillon qu'un agent ne doit pas pouvoir télécharger
+  documents    rapport de période d'essai et rapport de mentorat **validés**,
+               donc téléchargeables (RG17, UC25), un bordereau en attente de
+               décision (UC22) et un bordereau rejeté avec motif
+  carnet       carnet validé donc téléchargeable (UC24), carnet dont le visa
+               a été relancé par un ajout postérieur (RG10)
+
+Chaque étape est **idempotente** : la commande peut être relancée pour
+compléter un jeu partiel, sans rien recréer de ce qui existe déjà.
 """
 
 from __future__ import annotations
@@ -46,6 +67,9 @@ COMPTES_DEMO = [
     ('0007', 'NIKIEMA', 'Rasmané', ['responsable']),
     # RG22 — cumul de rôles : cet agent est aussi mentor.
     ('0008', 'SANKARA', 'Aminata', ['agent', 'mentor']),
+    # Agent dont le mentorat est **terminé et évalué** : c'est lui qui rend
+    # le rapport de fin de mentorat démontrable (UC21, UC22, UC25).
+    ('0009', 'DIALLO', 'Hamadou', ['agent']),
 ]
 
 
@@ -121,26 +145,31 @@ class Command(BaseCommand):
                 f"  {matricule}  {identifiant:<22} {prenom} {nom:<12} → {', '.join(roles)}"
             )
 
-        if crees:
-            self._creer_parcours(unite)
-            evaluateur = Utilisateur.objects.filter(
-                matricule=f'{PREFIXE_DEMO}0004',
-            ).first()
-            if evaluateur is not None:
-                self._creer_banque_questions(evaluateur)
-            self._creer_carnets()
+        # Les étapes qui suivent sont toutes idempotentes : elles ne
+        # dépendent pas de la création des comptes, de sorte qu'une seconde
+        # exécution complète un jeu partiel au lieu de ne rien faire.
+        evaluateur = self._compte('0004')
+        self._creer_parcours(unite)
+        self._creer_pieces_dossier()
+        if evaluateur is not None:
+            self._creer_banque_questions(evaluateur)
+            self._creer_copies(evaluateur)
+        self._creer_carnets()
+        self._creer_cours()
+        self._creer_documents()
+        self._reparer_documents_valides()
 
         self.stdout.write('')
         if crees:
             self.stdout.write(self.style.SUCCESS(f"{crees} compte(s) de démonstration créé(s)."))
-            self.stdout.write(self.style.SUCCESS(
-                f"Mot de passe commun : {MOT_DE_PASSE_DEMO}"
-            ))
         else:
             self.stdout.write(
-                "Aucun compte créé : le jeu de démonstration est déjà en place "
-                "(utilisez --reinitialiser pour le recréer)."
+                "Aucun compte à créer : les comptes de démonstration étaient "
+                "déjà en place (utilisez --reinitialiser pour les recréer)."
             )
+        self.stdout.write(self.style.SUCCESS(
+            f"Mot de passe commun : {MOT_DE_PASSE_DEMO}"
+        ))
 
     # =========================================================================
     # Remise à zéro
@@ -150,16 +179,31 @@ class Command(BaseCommand):
         """
         Supprime le jeu de démonstration, en commençant par ce qui référence
         les comptes par une clé protégée (Mentorat.mentor, Question.concepteur,
-        Evaluation.concepteur sont en PROTECT).
+        Evaluation.concepteur, Cours.instructeur et AvisCorrection.approbateur
+        sont en PROTECT).
         """
+        from django.db.models import Q
+
         from apps.comptes.models import Utilisateur
-        from apps.evaluations.models import Evaluation, Question
-        from apps.parcours.models import Formation, Mentorat, PeriodeEssai
+        from apps.cours.models import Cours
+        from apps.documents.models import Document
+        from apps.evaluations.models import AvisCorrection, Copie, Evaluation, Question
+        from apps.parcours.models import Formation, Mentorat, PeriodeEssai, PieceDossier
 
         comptes = Utilisateur.objects.filter(matricule__startswith=PREFIXE_DEMO)
         total = 0
 
         for ensemble in (
+            # Les avis d'abord : leur approbateur est en PROTECT.
+            AvisCorrection.objects.filter(
+                Q(copie__agent__in=comptes) | Q(approbateur__in=comptes)
+            ),
+            Copie.objects.filter(Q(agent__in=comptes) | Q(correcteur__in=comptes)),
+            Document.objects.filter(
+                Q(producteur__in=comptes) | Q(approbateur__in=comptes)
+            ),
+            Cours.objects.filter(instructeur__in=comptes),
+            PieceDossier.objects.filter(agent__in=comptes),
             Evaluation.objects.filter(concepteur__in=comptes),
             Question.objects.filter(concepteur__in=comptes),
             Mentorat.objects.filter(mentore__in=comptes) | Mentorat.objects.filter(mentor__in=comptes),
@@ -171,6 +215,46 @@ class Command(BaseCommand):
 
         nombre, _detail = comptes.delete()
         return total + nombre
+
+    # =========================================================================
+    # Petits utilitaires partagés par les étapes
+    # =========================================================================
+
+    @staticmethod
+    def _compte(suffixe: str):
+        """Le compte de démonstration dont le matricule finit par `suffixe`."""
+        from apps.comptes.models import Utilisateur
+
+        return Utilisateur.objects.filter(
+            matricule=f'{PREFIXE_DEMO}{suffixe}',
+        ).first()
+
+    @staticmethod
+    def _fichier_pdf(titre: str, paragraphes):
+        """
+        Fabrique un vrai PDF lisible, pour les pièces et les supports de cours.
+
+        Le dépôt ne porte aucun fichier binaire de démonstration : les PDF
+        sont engendrés par `core/pdf.py`, le même module que celui des
+        rapports (lot 6) et du carnet (lot 7). Le fichier est donc réellement
+        ouvrable après téléchargement — c'est ce qui rend RG17 et UC20
+        vérifiables.
+        """
+        from reportlab.lib.units import mm
+        from reportlab.platypus import Paragraph, Spacer
+
+        from core import pdf as mise_en_page
+
+        feuille = mise_en_page.styles()
+        elements = mise_en_page.en_tete(
+            feuille, titre, 'Document de démonstration — contenu fictif',
+        )
+        for texte in paragraphes:
+            elements.append(Paragraph(texte, feuille['Normal']))
+            elements.append(Spacer(1, 3 * mm))
+        return mise_en_page.construire(
+            elements, titre, mention_provisoire=False, feuille=feuille,
+        )
 
     # =========================================================================
     # Parcours de démonstration (lot 2)
@@ -274,6 +358,422 @@ class Command(BaseCommand):
                 dateFin=aujourdhui,
             )
             self.stdout.write('  stage qualifiant en attente de résultat (UC11)')
+
+        # ── Mentorat terminé et évalué, source du rapport de mentorat ───────
+        # Le mentorat d'Aminata reste « en cours » pour l'écran UC12 : il ne
+        # peut donc pas servir de source à un rapport de fin de mentorat.
+        # Celui de Hamadou est clos et noté (RG5), ce qui rend le rapport, sa
+        # validation (UC22) et son téléchargement (RG17) démontrables.
+        agentMentore = self._compte('0009')
+        if agentMentore is not None and not PeriodeEssai.objects.filter(
+            agent=agentMentore,
+        ).exists():
+            periode = PeriodeEssai.objects.create(
+                agent=agentMentore, dateDebut=ajouter_mois(aujourdhui, -11),
+            )
+            periode.enregistrerResultat(
+                note=78, evaluateur=evaluateur,
+                avisChefUnite="Agent assidu, à confirmer dans ses fonctions.",
+            )
+            mentorat = Mentorat.objects.create(
+                mentore=agentMentore, mentor=mentor, chefUnite=chef,
+                dateDebut=ajouter_mois(aujourdhui, -8),
+                dateFin=ajouter_mois(aujourdhui, -1),
+                objectifs="Autonomie sur la maintenance des aides radio.",
+            )
+            mentorat.enregistrerEvaluation(
+                note=84,
+                appreciation="Objectifs atteints : l'agent intervient seul sur "
+                             "les aides radio et consigne correctement ses "
+                             "interventions.",
+            )
+            self.stdout.write(
+                '  mentorat terminé et évalué 84/100 (RG5), prêt pour son rapport'
+            )
+
+    # =========================================================================
+    # Pièces du dossier (lot 2, UC26)
+    # =========================================================================
+
+    #: Pièces déposées par l'agent, avec le texte de leur PDF de démonstration.
+    PIECES_DEMO = [
+        ('0002', 'acteNaissance', "Acte de naissance",
+         ["Extrait du registre des actes de naissance.",
+          "Pièce de démonstration : aucune donnée réelle n'y figure."]),
+        ('0002', 'diplome', "Diplôme",
+         ["Diplôme de technicien supérieur en électronique.",
+          "Mention : bien. Établissement fictif, pour la démonstration."]),
+        ('0002', 'cv', "Curriculum vitæ",
+         ["Parcours professionnel résumé de l'agent.",
+          "Pièce de démonstration."]),
+        ('0009', 'certificatMedical', "Certificat médical",
+         ["Aptitude médicale constatée pour l'exercice des fonctions.",
+          "Pièce de démonstration."]),
+    ]
+
+    def _creer_pieces_dossier(self):
+        """
+        UC26 — le dossier de l'agent doit porter des pièces réellement
+        ouvrables, sans quoi l'écran « Mes pièces » ne démontre rien.
+
+        RG24 — ces PDF pèsent quelques kilo-octets : ils passent largement
+        sous la limite de 5 Mo.
+        """
+        from apps.parcours.models import PieceDossier
+
+        crees = 0
+        for suffixe, typePiece, titre, paragraphes in self.PIECES_DEMO:
+            agent = self._compte(suffixe)
+            if agent is None:
+                continue
+            if PieceDossier.objects.filter(agent=agent, typePiece=typePiece).exists():
+                continue
+            piece = PieceDossier(agent=agent, typePiece=typePiece)
+            piece.fichier.save(
+                f'{typePiece}-{agent.matricule}.pdf',
+                self._fichier_pdf(titre, paragraphes),
+                save=True,
+            )
+            crees += 1
+
+        if crees:
+            self.stdout.write('')
+            self.stdout.write('Pièces du dossier de démonstration :')
+            self.stdout.write(f'  {crees} pièce(s) déposée(s), avec un PDF ouvrable (UC26, RG24)')
+
+    # =========================================================================
+    # Copies de démonstration (lot 4, UC15 à UC18)
+    # =========================================================================
+
+    def _creer_copies(self, evaluateur):
+        """
+        Rend les écrans de correction et de notes démontrables :
+
+          - une copie **validée** : la note est définitive, la copie corrigée
+            est donc téléchargeable (UC18) ;
+          - une copie **corrigée** mais non validée : l'évaluateur a de quoi
+            exercer UC16, et l'agent voit « non communiquée » (RG16) ;
+          - aucun agent de plus n'a composé : UC15 reste exerçable à la main
+            sur l'évaluation ouverte (RG18 interdit de recomposer).
+        """
+        from decimal import Decimal
+
+        from apps.evaluations.models import (
+            AvisCorrection, Copie, Evaluation, TypeEvaluation,
+        )
+
+        evaluation = Evaluation.objects.filter(
+            concepteur=evaluateur, type=TypeEvaluation.ESSAI,
+        ).order_by('pk').first()
+        if evaluation is None or evaluation.questions.count() == 0:
+            return
+
+        # La copie validée est portée par Hamadou (0009) et non par
+        # Fatoumata (0002) : l'écran de composition de cette dernière peut
+        # déjà avoir servi à un essai manuel, et RG18 interdit de recomposer.
+        agentNote = self._compte('0009')      # Hamadou DIALLO
+        agentMentor = self._compte('0008')    # Aminata SANKARA
+        responsable = self._compte('0007')    # Rasmané NIKIEMA
+        if agentNote is None or agentMentor is None:
+            return
+
+        lignes = []
+
+        # ── Copie validée : note définitive, donc téléchargeable (UC18) ─────
+        if not Copie.objects.filter(evaluation=evaluation, agent=agentNote).exists():
+            copie = Copie.objects.create(evaluation=evaluation, agent=agentNote)
+            copie.enregistrerReponses(self._reponses(evaluation, justes=5))
+            copie.soumettre()
+            # UC16 — l'évaluateur **ajuste** la note provisoire avant de la
+            # rendre définitive : c'est tout l'objet de l'écran.
+            copie.valider(note=Decimal('85'), evaluateur=evaluateur)
+            lignes.append(
+                f"  {agentNote.matricule} : copie validée 85/100, copie corrigée "
+                f"téléchargeable (UC18, RG16)"
+            )
+            if responsable is not None:
+                AvisCorrection.objects.create(
+                    copie=copie, approbateur=responsable,
+                    commentaire="Correction conforme au barème ; la note "
+                                "provisoire a été relevée au vu de la "
+                                "justification apportée en question 4.",
+                )
+                lignes.append('  un avis porté sur cette correction (UC17)')
+
+        # ── Copie corrigée en attente de validation (UC16) ──────────────────
+        if not Copie.objects.filter(evaluation=evaluation, agent=agentMentor).exists():
+            copie = Copie.objects.create(evaluation=evaluation, agent=agentMentor)
+            copie.enregistrerReponses(self._reponses(evaluation, justes=3))
+            copie.soumettre()
+            copie.refresh_from_db()
+            lignes.append(
+                f"  {agentMentor.matricule} : copie « {copie.get_statut_display()} » "
+                f"{copie.noteProvisoire.normalize():f}/100, en attente de "
+                f"validation (UC16) — l'agent ne voit aucune note (RG16)"
+            )
+
+        if lignes:
+            self.stdout.write('')
+            self.stdout.write('Copies de démonstration :')
+            for ligne in lignes:
+                self.stdout.write(ligne)
+
+    @staticmethod
+    def _reponses(evaluation, justes: int) -> dict:
+        """
+        Construit un jeu de réponses : les `justes` premières questions sont
+        correctes, les suivantes portent une proposition fausse.
+
+        Format attendu par `Copie.enregistrerReponses()` (RG23) :
+        {identifiant de question: [identifiants de proposition]}.
+        """
+        reponses = {}
+        for rang, question in enumerate(evaluation.getQuestions()):
+            propositions = list(question.propositions.all())
+            if rang < justes:
+                choisies = [p for p in propositions if p.estCorrecte]
+            else:
+                fausses = [p for p in propositions if not p.estCorrecte]
+                choisies = fausses[:1]
+            reponses[question.pk] = [p.pk for p in choisies]
+        return reponses
+
+    # =========================================================================
+    # Supports de cours (lot 5, UC19, UC20)
+    # =========================================================================
+
+    #: (thème, titre, publié, présentation, corps du PDF)
+    COURS_DEMO = [
+        ('Navigation aérienne', 'Les aides radio à la navigation', True,
+         "Panorama des aides VOR, DME, NDB et ILS, et de leur rôle dans la "
+         "navigation.",
+         ["1. Le VOR fournit un relèvement magnétique par rapport à la station.",
+          "2. Le DME fournit la distance oblique entre l'aéronef et la station.",
+          "3. L'ILS guide l'aéronef en axe (localizer) et en pente (glide path).",
+          "4. Le NDB, plus ancien, fournit un relèvement relatif."]),
+        ('Navigation aérienne', 'Surveillance : radar primaire et secondaire', True,
+         "Ce que chaque radar mesure, et ce que seul le secondaire apporte.",
+         ["Le radar primaire mesure une distance et un azimut par écho.",
+          "Le radar secondaire interroge le transpondeur : il obtient en plus "
+          "l'identification et l'altitude de l'aéronef.",
+          "Les deux chaînes sont exploitées en complément l'une de l'autre."]),
+        ("Maintenance des équipements CNS", "Maintenance préventive des baies", True,
+         "Gammes de maintenance préventive et consignation des interventions.",
+         ["Avant toute intervention : consignation, puis contrôle d'absence de tension.",
+          "La bascule sur l'alimentation de secours se vérifie groupe en route.",
+          "Chaque intervention est consignée au carnet ARCEP, heure comprise (RG10)."]),
+        ("Procédures de l'unité", "Accueil des agents nouvellement recrutés", False,
+         "Brouillon : support en cours de rédaction, non publié.",
+         ["Ce support est encore un brouillon : il n'est visible que de son "
+          "instructeur, et son téléchargement est refusé aux agents."]),
+    ]
+
+    def _creer_cours(self):
+        """
+        UC20 — « liste par thème et **téléchargement** ».
+
+        Les supports repris du jeu antérieur n'ont pas de fichier : l'écran
+        n'offrait donc aucun téléchargement. Ceux-ci en portent un, engendré
+        comme les autres PDF de l'application.
+        """
+        from apps.cours.models import Cours
+
+        instructeur = self._compte('0005')    # Boukary TRAORÉ
+        if instructeur is None:
+            return
+
+        crees = 0
+        for ordre, (theme, titre, publie, presentation, corps) in enumerate(
+            self.COURS_DEMO, start=1,
+        ):
+            if Cours.objects.filter(titre=titre, theme=theme).exists():
+                continue
+            cours = Cours(
+                titre=titre, theme=theme, instructeur=instructeur,
+                contenu=presentation, ordre=ordre, publie=publie,
+            )
+            cours.save()
+            cours.fichier.save(
+                self._nom_fichier(titre),
+                self._fichier_pdf(titre, corps),
+                save=True,
+            )
+            crees += 1
+
+        if crees:
+            self.stdout.write('')
+            self.stdout.write('Supports de cours de démonstration :')
+            self.stdout.write(
+                f'  {crees} support(s) avec fichier, téléchargeables par thème (UC20)'
+            )
+            self.stdout.write(
+                '  dont un brouillon : son téléchargement est refusé aux agents'
+            )
+
+    @staticmethod
+    def _nom_fichier(titre: str) -> str:
+        """Un nom de fichier lisible, sans accent ni espace."""
+        import re
+        import unicodedata
+
+        sans_accent = ''.join(
+            c for c in unicodedata.normalize('NFD', titre)
+            if unicodedata.category(c) != 'Mn'
+        )
+        return re.sub(r'[^A-Za-z0-9]+', '-', sans_accent).strip('-').lower() + '.pdf'
+
+    # =========================================================================
+    # Documents (lot 6, UC21, UC22, UC25)
+    # =========================================================================
+
+    def _creer_documents(self):
+        """
+        Rend RG17 démontrable : « seul un document validé est téléchargeable ».
+
+        Quatre situations, les quatre états de la figure D7 mis à part le
+        document qui n'existe pas encore :
+
+          - rapport de période d'essai **validé** → téléchargeable ;
+          - rapport de mentorat **validé** → téléchargeable ;
+          - bordereau d'envoi **en attente** → à décider (UC22) ;
+          - bordereau d'envoi **rejeté** avec motif → non téléchargeable.
+        """
+        from apps.documents.models import Document, TypeDocument
+        from apps.parcours.models import Formation, Mentorat, PeriodeEssai, TypeFormation
+
+        agent = self._compte('0002')          # Fatoumata KABORÉ
+        agentMentor = self._compte('0008')    # Aminata SANKARA
+        agentMentore = self._compte('0009')   # Hamadou DIALLO
+        mentor = self._compte('0003')         # Issa SAWADOGO
+        evaluateur = self._compte('0004')     # Mariam OUÉDRAOGO
+        instructeur = self._compte('0005')    # Boukary TRAORÉ
+        chef = self._compte('0006')           # Salimata COMPAORÉ
+        responsable = self._compte('0007')    # Rasmané NIKIEMA
+
+        lignes = []
+
+        # ── Rapport de période d'essai, validé (RG6, RG17) ──────────────────
+        periode = PeriodeEssai.objects.filter(
+            agent=agentMentor, concluante=True,
+        ).order_by('-dateDebut').first()
+        if periode is not None and not Document.objects.filter(
+            type=TypeDocument.RAPPORT_PERIODE_ESSAI, periodeEssai=periode,
+        ).exists():
+            document = self._produire(
+                TypeDocument.RAPPORT_PERIODE_ESSAI, evaluateur, periodeEssai=periode,
+            )
+            document.valider(approbateur=responsable)
+            lignes.append(
+                "  rapport de période d'essai validé : téléchargeable "
+                "pour signature (RG17, UC25)"
+            )
+
+        # ── Rapport de fin de mentorat, validé (RG6, RG17) ──────────────────
+        mentorat = Mentorat.objects.filter(
+            mentore=agentMentore,
+        ).exclude(note=None).order_by('-dateDebut').first()
+        if mentorat is not None and not Document.objects.filter(
+            type=TypeDocument.RAPPORT_MENTORAT, mentorat=mentorat,
+        ).exists():
+            document = self._produire(
+                TypeDocument.RAPPORT_MENTORAT, mentor, mentorat=mentorat,
+            )
+            document.valider(approbateur=chef)
+            lignes.append(
+                '  rapport de fin de mentorat validé : téléchargeable (RG17, UC25)'
+            )
+
+        # ── Bordereau d'envoi en attente de décision (UC22) ─────────────────
+        qualifiante = Formation.objects.filter(
+            agent=agentMentor, type=TypeFormation.STAGE_QUALIFIANT,
+        ).order_by('-dateDebut').first()
+        if qualifiante is not None and not Document.objects.filter(
+            type=TypeDocument.BORDEREAU_ENVOI, formation=qualifiante,
+        ).exists():
+            self._produire(
+                TypeDocument.BORDEREAU_ENVOI, instructeur, formation=qualifiante,
+            )
+            lignes.append(
+                "  bordereau d'envoi en attente : à valider ou à rejeter (UC22) "
+                "— son téléchargement est refusé (RG17)"
+            )
+
+        # ── Bordereau d'envoi rejeté, avec motif (figure D7) ────────────────
+        stage = Formation.objects.filter(
+            agent=agent, type=TypeFormation.STAGE_QUALIFIANT,
+        ).order_by('-dateDebut').first()
+        if stage is not None and not Document.objects.filter(
+            type=TypeDocument.BORDEREAU_ENVOI, formation=stage,
+        ).exists():
+            document = self._produire(
+                TypeDocument.BORDEREAU_ENVOI, instructeur, formation=stage,
+            )
+            document.rejeter(
+                motif="Le résultat du stage n'est pas encore enregistré : le "
+                      "bordereau est prématuré.",
+                approbateur=responsable,
+            )
+            lignes.append(
+                "  bordereau d'envoi rejeté avec motif : non téléchargeable (RG17)"
+            )
+
+        if lignes:
+            self.stdout.write('')
+            self.stdout.write('Documents de démonstration :')
+            for ligne in lignes:
+                self.stdout.write(ligne)
+
+    @staticmethod
+    def _produire(type_document, producteur, **source):
+        """
+        DS12 — produireFichier() : le document naît « en attente », PDF compris.
+
+        Même chemin que l'écran UC21 : aucune donnée n'est écrite à la main
+        dans la base, c'est le modèle qui engendre le fichier.
+        """
+        from apps.documents.models import Document
+
+        document = Document(type=type_document, producteur=producteur, **source)
+        document.full_clean(exclude=['fichier'])
+        document.save()
+        document.produireFichier()
+        return document
+
+    def _reparer_documents_valides(self):
+        """
+        Un document **validé** doit porter son PDF : sans fichier, RG17 est
+        indémontrable — le bouton de téléchargement s'affiche, et le serveur
+        répond « fichier introuvable ».
+
+        Les documents repris au lot 6 étaient dans ce cas : leur statut avait
+        été transféré, pas leur fichier. On engendre le PDF manquant **sans
+        toucher au statut** ni à la décision déjà enregistrée (ENF3) :
+        `produireFichier()` refuserait, à juste titre, de régénérer un
+        document validé.
+        """
+        from django.db.models import Q
+
+        from apps.documents.canevas import engendrer_pdf
+        from apps.documents.models import Document, StatutDocument
+
+        sans_fichier = Document.objects.filter(
+            Q(fichier='') | Q(fichier__isnull=True),
+            statut=StatutDocument.VALIDE,
+        )
+        repares = 0
+        for document in sans_fichier:
+            if document.source is None:
+                continue
+            nom, contenu = engendrer_pdf(document)
+            document.fichier.save(nom, contenu, save=True)
+            repares += 1
+
+        if repares:
+            self.stdout.write('')
+            self.stdout.write(self.style.WARNING(
+                f'{repares} document(s) validé(s) sans fichier : PDF engendré, '
+                f'statut et décision inchangés (RG17).'
+            ))
 
     # =========================================================================
     # Carnets ARCEP de démonstration (lot 7)

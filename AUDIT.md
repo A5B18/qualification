@@ -779,6 +779,96 @@ servis par le back-end, les routes déclarées par le front : rien ne reliait
 les deux. `tests/test_api_contract.py` relit désormais `App.tsx` et vérifie
 la correspondance.
 
+### 10.6 Téléchargements, jeu de démonstration, couleurs (7 décembre 2026)
+
+Trois points demandés après la revue des écrans.
+
+**1. Les quatre documents sont téléchargeables.**
+
+| Document | Route | Règle appliquée | État |
+|---|---|---|---|
+| Carnet ARCEP | `GET /carnet/carnets/{id}/telecharger/` | carnet validé seulement (UC24) | existait |
+| Rapport de fin d'essai | `GET /documents/{id}/telecharger/` | RG17 | existait |
+| Rapport de fin de mentorat | `GET /documents/{id}/telecharger/` | RG17 | existait |
+| **Copie corrigée** | `GET /evaluations/copies/{id}/telecharger/` | **RG16** — copie validée seulement | **ajouté** |
+| **Support de cours** | `GET /cours/{id}/telecharger/` | brouillon réservé à son instructeur | **ajouté** |
+
+Les deux premiers existaient déjà côté serveur **et** côté écran : ce qui
+manquait, c'était un jeu de données qui le démontre (point 2). Les deux
+derniers manquaient.
+
+La copie corrigée est éditée **à la demande** par `apps/evaluations/canevas.py`,
+sur le modèle du carnet : rien n'est stocké, et l'aperçu de l'écran de
+correction et le PDF imprimé viennent tous deux de `getDetails()`.
+
+Le support de cours était jusqu'ici ouvert par un lien direct vers
+`MEDIA_URL` — un chemin qui **n'est pas exposé en exploitation** (`config/urls.py`
+ne le sert que si `DEBUG`). Le bouton n'aurait donc rien ouvert hors
+développement, et il contredisait « fichiers déposés servis uniquement après
+contrôle d'accès » (§7 du dossier). Le champ `fichier` reste dans le
+sérialiseur — rien n'est supprimé sans votre accord — mais l'écran ne s'en
+sert plus.
+
+**2. Le jeu de démonstration couvre tous les chemins.**
+
+`manage.py donnees_demo` place désormais, pour chaque fonctionnalité, **un
+objet qui la démontre et un objet qui démontre le refus** : deux documents
+validés et deux refusés (en attente, rejeté), une copie validée et une copie
+à valider, des supports avec fichier dont un brouillon, des pièces de dossier.
+Un neuvième compte (`hamadou.diallo`) porte le mentorat terminé et noté, source
+du rapport de fin de mentorat — celui d'Aminata SANKARA reste « en cours »
+pour l'écran UC12, et un mentorat en cours ne peut pas être clôturé par un
+rapport.
+
+Deux corrections au passage :
+
+- **le défaut qui rendait RG17 indémontrable** : les documents validés repris
+  au lot 6 n'avaient pas de fichier (le statut avait été transféré, pas le
+  PDF). Le bouton s'affichait, puis le serveur répondait « fichier
+  introuvable ». La commande engendre le PDF manquant **sans toucher au
+  statut ni à la décision déjà enregistrée** (ENF3) ;
+- **chaque étape est devenue idempotente** : elles ne dépendent plus de la
+  création des comptes. Auparavant, une seconde exécution ne faisait rien, ce
+  qui empêchait de compléter un jeu partiel après un essai manuel.
+
+`tests/test_donnees_demo.py` (13 tests) vérifie le jeu **lui-même** : aucun
+document validé sans fichier, les quatre états représentés, et chaque
+téléchargement essayé de bout en bout. C'est la seule façon d'empêcher ce
+défaut de revenir : la règle, elle, était correctement codée.
+
+**3. L'or et le bleu du logo passent au premier plan.**
+
+Le relevé du logo (10.5) donnait quatre teintes, mais le marine portait tout :
+l'or et le ciel ne servaient qu'aux états d'alerte et d'information, et
+l'écran se lisait bleu nuit.
+
+| Élément | Avant | Après |
+|---|---|---|
+| Filet sous la barre du haut | aucun | **or**, sur toute la largeur |
+| Bandeau du logo (barre latérale) | trait gris | **or** |
+| Entrée de menu active | fond légèrement plus clair | fond clair **+ repère d'or de 3 px**, tuile d'icône en or |
+| Tuiles d'icône (menu, en-têtes, métriques) | gris bleuté, icône marine | **ciel**, icône ciel 600 — 4,8:1 |
+| Pastilles et bandeaux « information » | marine, presque noir | **ciel** — 7,3:1 |
+| Boutons d'accompagnement (`.btn-accent`) | n'existaient pas | **or**, texte marine — 8,0:1 |
+| Bannière de la fiche profil | dégradé marine → ciel | même dégradé, **bordure d'or** |
+| Cartes d'indicateur du tableau de bord | liseré marine | liseré **ciel** ou or selon le rôle |
+
+Le marine reste la couleur de l'action principale (`.btn-primary`) et du texte
+fort : c'est ce qui laisse les deux autres se voir.
+
+Trois défauts corrigés en chemin, tous dans le code touché :
+
+- **`.btn-warning` était en deçà de AA** : blanc sur l'or assombri donnait
+  3,2:1. Il porte maintenant du marine sur l'or franc : 8,0:1.
+- **Les pastilles et bandeaux étaient illisibles en mode sombre** : ils
+  gardaient le texte foncé du mode clair (nuance 700) sur un fond sombre.
+  Chaque famille reçoit sa nuance claire, vérifiée de 7,1:1 à 11,3:1.
+- **La propriété `teinte` de `StatBox` était sans effet** : le composant
+  posait `--small-box-tint`, que la feuille de style ne lit pas (elle lit
+  `--teinte-metrique`), et nommait des familles inexistantes (`success`,
+  `warning`, `info` au lieu de `succes`, `attente`, `ciel`). Toutes les cartes
+  portaient donc le liseré marine par défaut.
+
 ### 10.4 Ce qui reste ouvert
 
 1. **Les canevas PDF** (point 10 du §9) — le seul écart qui demande une
@@ -790,5 +880,10 @@ la correspondance.
 4. **`scripts/create_demo_data.py`** — script d'avant la restructuration,
    devenu inopérant (il importe `apps.arcep`) ; remplacé par
    `manage.py donnees_demo`. Conservé, à supprimer sur votre accord.
+
+   Même question pour les classes de couleur jamais employées
+   (`.badge-asecna`, `.btn-soft-asecna`, `.btn-soft-info`, `.btn-soft-gray`)
+   et pour le champ `fichier` du sérialiseur des cours, que l'écran n'utilise
+   plus depuis que le téléchargement passe par l'API (10.6). Conservés.
 5. **`hors_perimetre/agents/`** — application mise de côté au lot 1, conservée
    telle quelle.

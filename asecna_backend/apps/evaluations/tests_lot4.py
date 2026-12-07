@@ -588,3 +588,133 @@ class TestParcoursComplet(BaseCopies):
         self.assertEqual(notes.data['count'], 1)
         self.assertEqual(Decimal(notes.data['results'][0]['note']), Decimal('100.00'))
         self.assertTrue(notes.data['results'][0]['reussi'])
+
+
+# =============================================================================
+# UC18 — téléchargement de la copie corrigée
+# =============================================================================
+
+class TestTelechargementCopieCorrigee(BaseCopies):
+    """
+    UC18 — la copie corrigée est éditée en PDF, pour impression et signature
+    (EF27).
+
+    Même règle que RG17 pour les documents : seule une copie dont la
+    correction est **validée** est téléchargeable. Avant cela la note n'est
+    pas définitive (RG16), elle ne doit donc pas quitter l'application.
+    """
+
+    def composer_et_soumettre(self, agent, bonnes=4):
+        copie = self.composer(agent, bonnes=bonnes)
+        copie.soumettre()
+        copie.refresh_from_db()
+        return copie
+
+    def test_une_copie_corrigee_non_validee_nest_pas_telechargeable(self):
+        """RG16 — la note n'est pas encore définitive."""
+        copie = self.composer_et_soumettre(self.agent)
+        self.assertEqual(copie.statut, StatutCopie.CORRIGEE)
+
+        self.connecter(self.agent)
+        reponse = self.client.get(reverse('copie-telecharger', args=[copie.pk]))
+        self.assertEqual(reponse.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(reponse.data['error']['code'], 'copie_non_validee')
+
+    def test_une_copie_en_cours_de_composition_nest_pas_telechargeable(self):
+        copie = self.composer(self.agent, bonnes=2)
+        self.assertEqual(copie.statut, StatutCopie.EN_COURS)
+
+        self.connecter(self.agent)
+        reponse = self.client.get(reverse('copie-telecharger', args=[copie.pk]))
+        self.assertEqual(reponse.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_uc18_une_copie_validee_est_telechargeable_par_son_agent(self):
+        copie = self.composer_et_soumettre(self.agent)
+        copie.valider(evaluateur=self.evaluateur)
+
+        self.connecter(self.agent)
+        reponse = self.client.get(reverse('copie-telecharger', args=[copie.pk]))
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        self.assertEqual(reponse['Content-Type'], 'application/pdf')
+        self.assertIn('attachment', reponse['Content-Disposition'])
+        self.assertIn('copieCorrigee', reponse['Content-Disposition'])
+        # Un PDF réellement engendré, et non une coquille vide.
+        contenu = b''.join(reponse.streaming_content)
+        self.assertTrue(contenu.startswith(b'%PDF'))
+        self.assertGreater(len(contenu), 1000)
+
+    def test_levaluateur_telecharge_une_copie_validee(self):
+        copie = self.composer_et_soumettre(self.agent)
+        copie.valider(evaluateur=self.evaluateur)
+
+        self.connecter(self.evaluateur)
+        reponse = self.client.get(reverse('copie-telecharger', args=[copie.pk]))
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+
+    def test_rg15_un_agent_ne_telecharge_pas_la_copie_dun_autre(self):
+        copie = self.composer_et_soumettre(self.agent)
+        copie.valider(evaluateur=self.evaluateur)
+
+        self.connecter(self.autreAgent)
+        reponse = self.client.get(reverse('copie-telecharger', args=[copie.pk]))
+        self.assertEqual(reponse.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_sans_session_le_telechargement_est_refuse(self):
+        copie = self.composer_et_soumettre(self.agent)
+        copie.valider(evaluateur=self.evaluateur)
+
+        reponse = self.client.get(reverse('copie-telecharger', args=[copie.pk]))
+        self.assertIn(
+            reponse.status_code,
+            (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN),
+        )
+
+    def test_le_serialiseur_annonce_si_la_copie_est_telechargeable(self):
+        corrigee = self.composer_et_soumettre(self.agent)
+        validee = self.composer_et_soumettre(self.autreAgent)
+        validee.valider(evaluateur=self.evaluateur)
+
+        self.connecter(self.evaluateur)
+        liste = self.client.get(reverse('copie-list'))
+        resultats = liste.data['results'] if 'results' in liste.data else liste.data
+        etat = {c['id']: c['telechargeable'] for c in resultats}
+        self.assertFalse(etat[corrigee.pk])
+        self.assertTrue(etat[validee.pk])
+
+    def test_le_pdf_porte_la_note_definitive_et_le_detail_des_reponses(self):
+        """
+        Le PDF est engendré à partir de `getDetails()` : l'aperçu de l'écran
+        de correction et le document imprimé montrent la même chose.
+        """
+        from .canevas import contenu_copie
+
+        copie = self.composer_et_soumettre(self.agent, bonnes=3)
+        copie.valider(note=Decimal('85'), evaluateur=self.evaluateur)
+
+        contenu = contenu_copie(copie)
+        self.assertEqual(contenu['noteFinale'], Decimal('85.00'))
+        self.assertEqual(len(contenu['reponses']), 4)
+        self.assertEqual(
+            [r['correcte'] for r in contenu['reponses']],
+            [True, True, True, False],
+        )
+        self.assertEqual(
+            contenu['correcteur']['matricule'], self.evaluateur.matricule,
+        )
+
+    def test_les_avis_de_correction_figurent_sur_la_copie_editee(self):
+        """UC17 — l'avis porté sur la correction suit la copie imprimée."""
+        from .canevas import contenu_copie
+
+        copie = self.composer_et_soumettre(self.agent)
+        copie.valider(evaluateur=self.evaluateur)
+        AvisCorrection.objects.create(
+            copie=copie, approbateur=self.responsable,
+            commentaire='Correction conforme au barème.',
+        )
+
+        contenu = contenu_copie(copie)
+        self.assertEqual(len(contenu['avis']), 1)
+        self.assertEqual(
+            contenu['avis'][0]['commentaire'], 'Correction conforme au barème.',
+        )

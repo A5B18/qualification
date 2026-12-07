@@ -33,6 +33,29 @@
 
    L'or ne contraste qu'à 1,7:1 sur blanc : il ne porte jamais de texte blanc,
    il sert de fond de pastille et de liseré, le texte prenant la nuance 700.
+
+   ── L'or et le bleu au premier plan ──────────────────────────────────────
+
+   Première version : le marine portait tout, et les deux couleurs qui font
+   reconnaître l'ASECNA — l'or des étoiles et le bleu du ciel — ne servaient
+   qu'aux états d'alerte et d'information. L'écran se lisait bleu nuit.
+
+   Ce qui porte désormais chaque couleur :
+
+     or `#F0D020`     le filet sous la barre du haut, le bandeau du logo, le
+                      repère de l'entrée de menu active, et les boutons
+                      d'accompagnement (`.btn-accent`, dont le téléchargement).
+                      Toujours avec un texte marine : 8,0:1, au-delà de AA.
+     ciel `#40A0E0`   toutes les tuiles d'icône (menu, en-têtes d'écran,
+                      métriques), les pastilles et bandeaux d'information, et
+                      le liseré `metrique-info`. Le texte prend la nuance 600
+                      ou 700 : de 4,8:1 à 7,3:1.
+     marine `#203070` reste la couleur de l'action principale et du texte
+                      fort — ce qui laisse l'or et le bleu se voir.
+
+   Le mode sombre avait un défaut : les pastilles et les bandeaux gardaient
+   leur texte de mode clair (nuance 700, foncée) sur un fond sombre. Chaque
+   famille reçoit donc ici sa nuance claire, vérifiée entre 7,1:1 et 11,3:1.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 @theme {
@@ -71,6 +94,7 @@
   /* Information — le bleu ciel du médaillon. */
   --color-ciel-50:  #eff8fe;
   --color-ciel-100: #d9eefc;
+  --color-ciel-300: #8fcdf2;  /* texte en mode sombre — 7,4:1 */
   --color-ciel-400: #40a0e0;  /* la teinte exacte du logo */
   --color-ciel-600: #146aa6;  /* AA sur blanc */
   --color-ciel-700: #125587;
@@ -123,6 +147,10 @@
   --admin-success: #0f766e;
   --admin-warning: #a88e00;       /* l'or du logo, assombri pour le texte */
   --admin-danger: #dc2626;
+  /* L'or franc du logo, pour les aplats et les filets. Il ne porte jamais de
+     texte blanc (1,5:1), mais du marine (8,0:1). */
+  --admin-accent: #f0d020;
+  --admin-accent-texte: #203070;
 
   /* Barre latérale : claire en mode clair, comme le template. */
   --admin-sidebar: #ffffff;
@@ -131,8 +159,10 @@
   --admin-sidebar-text: #475569;
   --admin-sidebar-text-strong: #0f172a;
   --admin-sidebar-muted: #64748b;
-  --admin-sidebar-icon-bg: #e8ecf7;
-  --admin-sidebar-icon: #2c3f82;
+  /* Les tuiles d'icône portent le bleu ciel du logo, et non plus un gris
+     bleuté : ce sont elles qu'on voit sur chaque écran. */
+  --admin-sidebar-icon-bg: #d9eefc;
+  --admin-sidebar-icon: #146aa6;
   --admin-sidebar-shadow: 18px 0 42px rgb(15 23 42 / 0.08);
 
   --admin-shadow-sm: 0 10px 24px rgb(15 23 42 / 0.06);
@@ -187,6 +217,9 @@
   --admin-success: #2dd4bf;
   --admin-warning: #f0d020;      /* l'or du logo */
   --admin-danger: #f87171;
+  /* En sombre, l'or reste l'or : c'est le texte posé dessus qui s'assombrit. */
+  --admin-accent: #f0d020;
+  --admin-accent-texte: #151e46;
 
   --admin-sidebar: #090f1d;
   --admin-sidebar-soft: #172033;
@@ -194,8 +227,8 @@
   --admin-sidebar-text: #d1d5db;
   --admin-sidebar-text-strong: #ffffff;
   --admin-sidebar-muted: #9ca3af;
-  --admin-sidebar-icon-bg: rgb(255 255 255 / 0.08);
-  --admin-sidebar-icon: #b4c2e5;
+  --admin-sidebar-icon-bg: rgb(64 160 224 / 0.18);
+  --admin-sidebar-icon: #8fcdf2;
   --admin-sidebar-shadow: 18px 0 42px rgb(0 0 0 / 0.34);
 
   --admin-shadow-sm: 0 10px 24px rgb(0 0 0 / 0.24);
@@ -304,9 +337,13 @@ button.small-box:hover,
 
 .dark .small-box:hover { border-color: #3d4c68; }
 
-.metrique-succes  { --teinte-metrique: var(--admin-success); }
-.metrique-attente { --teinte-metrique: var(--admin-warning); }
-.metrique-refus   { --teinte-metrique: var(--admin-danger); }
+/* Le liseré est décoratif : il peut porter l'or franc, qui n'aurait pas le
+   contraste nécessaire pour du texte. */
+.metrique-succes  { --teinte-metrique: var(--color-succes-600); }
+.metrique-attente { --teinte-metrique: var(--admin-accent); }
+.metrique-refus   { --teinte-metrique: var(--color-refus-600); }
+.metrique-info    { --teinte-metrique: var(--color-ciel-400); }
+.metrique-marque  { --teinte-metrique: var(--admin-primary); }
 
 /* La tuile d'icône, carrée et teintée, du template. */
 .small-box-tile {
@@ -315,8 +352,9 @@ button.small-box:hover,
   width: 2.75rem;
   height: 2.75rem;
   border-radius: var(--rayon);
+  /* Le bleu ciel du logo : 4,8:1 pour l'icône sur son fond. */
   background: var(--admin-sidebar-icon-bg);
-  color: var(--admin-primary-dark);
+  color: var(--admin-sidebar-icon);
   flex-shrink: 0;
 }
 
@@ -400,7 +438,7 @@ button.small-box:hover,
   height: 48px;
   border-radius: var(--rayon);
   background: var(--admin-sidebar-icon-bg);
-  color: var(--admin-primary-dark);
+  color: var(--admin-sidebar-icon);
   font-size: 1.25rem;
 }
 
@@ -468,8 +506,16 @@ button.small-box:hover,
 .btn-danger { background: var(--admin-danger); border-color: var(--admin-danger); color: #fff; }
 .btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
 
-.btn-warning { background: var(--admin-warning); border-color: var(--admin-warning); color: #fff; }
-.btn-warning:hover:not(:disabled) { filter: brightness(0.92); }
+/* L'or du logo porte du marine, jamais du blanc : du blanc sur l'or assombri
+   ne donnait que 3,2:1, en deçà de AA. Avec le marine sur l'or franc : 8,0:1. */
+.btn-warning,
+.btn-accent {
+  background: var(--admin-accent);
+  border-color: var(--admin-accent);
+  color: var(--admin-accent-texte);
+}
+.btn-warning:hover:not(:disabled),
+.btn-accent:hover:not(:disabled) { filter: brightness(0.95); }
 
 .btn-ghost { background: transparent; color: var(--admin-muted); box-shadow: none; }
 .btn-ghost:hover:not(:disabled) { background: var(--admin-surface-soft); color: var(--admin-text); }
@@ -478,16 +524,25 @@ button.small-box:hover,
    doit pas crier plus fort que l'action principale de l'écran. */
 .btn-soft-success { background: var(--color-succes-50); color: var(--color-succes-700); box-shadow: none; }
 .btn-soft-danger  { background: var(--color-refus-50);  color: var(--color-refus-700);  box-shadow: none; }
-.btn-soft-info    { background: var(--color-marque-50); color: var(--color-marque-700); box-shadow: none; }
-.btn-soft-asecna  { background: var(--color-marque-50); color: var(--color-marque-700); box-shadow: none; }
+.btn-soft-info    { background: var(--color-ciel-50);    color: var(--color-ciel-700);    box-shadow: none; }
+.btn-soft-asecna  { background: var(--color-marque-50);  color: var(--color-marque-700);  box-shadow: none; }
 .btn-soft-warning { background: var(--color-attente-50); color: var(--color-attente-700); box-shadow: none; }
-.btn-soft-accent  { background: var(--color-marque-50); color: var(--color-marque-700); box-shadow: none; }
+.btn-soft-accent  { background: var(--color-attente-50); color: var(--color-attente-700); box-shadow: none; }
 .btn-soft-gray    { background: var(--admin-surface-soft); color: var(--admin-text); box-shadow: none; }
 
 .dark .btn-soft-success, .dark .btn-soft-danger, .dark .btn-soft-info,
 .dark .btn-soft-asecna, .dark .btn-soft-warning, .dark .btn-soft-accent {
   background: var(--admin-surface-soft);
 }
+
+/* Mode sombre : sans cela le texte resterait en nuance 700, illisible sur un
+   fond sombre. Les nuances ci-dessous donnent de 7,1:1 à 11,3:1. */
+.dark .btn-soft-success { color: var(--color-succes-100); }
+.dark .btn-soft-danger  { color: var(--color-refus-100); }
+.dark .btn-soft-info    { color: var(--color-ciel-300); }
+.dark .btn-soft-asecna  { color: var(--color-marque-200); }
+.dark .btn-soft-warning,
+.dark .btn-soft-accent  { color: var(--admin-accent); }
 
 .btn-icon { padding: 0.6rem; width: 2.65rem; height: 2.65rem; }
 .btn-sm.btn-icon { padding: 0.45rem; width: 2.25rem; height: 2.25rem; }
@@ -513,8 +568,8 @@ button.small-box:hover,
 .badge-success { background: var(--color-succes-50);  color: var(--color-succes-700); }
 .badge-warning { background: var(--color-attente-50); color: var(--color-attente-700); }
 .badge-danger  { background: var(--color-refus-50);   color: var(--color-refus-700); }
-.badge-info    { background: var(--color-marque-50);  color: var(--color-marque-700); }
-.badge-accent  { background: var(--color-marque-50);  color: var(--color-marque-700); }
+.badge-info    { background: var(--color-ciel-50);    color: var(--color-ciel-700); }
+.badge-accent  { background: var(--color-attente-50); color: var(--color-attente-700); }
 .badge-asecna  { background: var(--color-marque-50);  color: var(--color-marque-700); }
 .badge-gray    { background: var(--admin-surface-soft); color: var(--admin-muted); }
 
@@ -522,6 +577,15 @@ button.small-box:hover,
 .dark .badge-info, .dark .badge-accent, .dark .badge-asecna {
   background: rgb(255 255 255 / 0.08);
 }
+
+/* Même correction qu'au-dessus : en sombre, chaque famille prend sa nuance
+   claire au lieu de garder le texte foncé du mode clair. */
+.dark .badge-success { color: var(--color-succes-100); }
+.dark .badge-danger  { color: var(--color-refus-100); }
+.dark .badge-info    { color: var(--color-ciel-300); }
+.dark .badge-asecna  { color: var(--color-marque-200); }
+.dark .badge-warning,
+.dark .badge-accent  { color: var(--admin-accent); }
 
 /* ── Tableaux — en-têtes en petites capitales, 0,78 rem ──────────────────── */
 
@@ -559,7 +623,12 @@ button.small-box:hover,
   box-shadow: var(--admin-sidebar-shadow);
 }
 
-.sidebar-brand { border-bottom: 1px solid var(--admin-sidebar-border); }
+/* Le bandeau du logo porte le filet d'or : c'est le premier élément que
+   l'œil rencontre, et il annonce la couleur du reste. */
+.sidebar-brand {
+  border-bottom: 1px solid var(--admin-sidebar-border);
+  box-shadow: inset 0 -3px 0 var(--admin-accent);
+}
 
 .sidebar-heading {
   font-size: 0.68rem;
@@ -595,6 +664,22 @@ button.small-box:hover,
 .nav-link:hover,
 .nav-link:focus-visible { transform: translateX(2px); }
 
+/* L'entrée active se repère à un trait d'or de 3 px, et non seulement à un
+   fond légèrement plus clair : sur dix-neuf entrées, le fond seul se cherche. */
+.nav-link.is-active {
+  box-shadow: inset 3px 0 0 var(--admin-accent);
+}
+
+.nav-link.is-active .nav-icon {
+  background: var(--color-attente-100);
+  color: var(--color-attente-700);
+}
+
+.dark .nav-link.is-active .nav-icon {
+  background: rgb(240 208 32 / 0.2);
+  color: var(--admin-accent);
+}
+
 /* La tuile d'icône du menu, teintée. */
 .nav-icon {
   display: grid;
@@ -614,7 +699,9 @@ button.small-box:hover,
   background: rgb(255 255 255 / 0.94);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--admin-border);
-  box-shadow: var(--admin-shadow-sm);
+  /* Le filet d'or court sous toute la largeur de la barre. Posé en ombre
+     interne, il ne change pas la hauteur de la barre. */
+  box-shadow: inset 0 -3px 0 var(--admin-accent), var(--admin-shadow-sm);
 }
 
 .dark .navbar-admin { background: rgb(24 34 53 / 0.92); }
@@ -678,7 +765,7 @@ button.small-box:hover,
 
 .alerte-succes { background: var(--color-succes-50);  border-color: var(--color-succes-100);  color: var(--color-succes-700); }
 .alerte-erreur { background: var(--color-refus-50);   border-color: var(--color-refus-100);   color: var(--color-refus-700); }
-.alerte-info   { background: var(--color-marque-50);  border-color: var(--color-marque-100);  color: var(--color-marque-700); }
+.alerte-info   { background: var(--color-ciel-50);    border-color: var(--color-ciel-100);    color: var(--color-ciel-700); }
 .alerte-alerte { background: var(--color-attente-50); border-color: var(--color-attente-100); color: var(--color-attente-700); }
 
 .dark .alerte-succes, .dark .alerte-erreur,
@@ -686,6 +773,11 @@ button.small-box:hover,
   background: var(--admin-surface-soft);
   border-color: var(--admin-border);
 }
+
+.dark .alerte-succes { color: var(--color-succes-100); }
+.dark .alerte-erreur { color: var(--color-refus-100); }
+.dark .alerte-info   { color: var(--color-ciel-300); }
+.dark .alerte-alerte { color: var(--admin-accent); }
 
 
 /* ── Cellule d'agent dans un tableau ────────────────────────────────────── */
@@ -721,9 +813,12 @@ button.small-box:hover,
 .profil-banniere {
   margin: -1.35rem -1.35rem 0.9rem;
   height: 96px;
-  border-bottom: 1px solid var(--admin-border);
+  /* Les trois couleurs du logo, dans l'ordre où on les y lit : marine, ciel,
+     puis le filet d'or. */
+  border-bottom: 3px solid var(--admin-accent);
   background: linear-gradient(120deg, var(--admin-primary-dark),
-                              var(--admin-primary) 55%, var(--asecna-ciel, #40a0e0));
+                              var(--admin-primary) 45%,
+                              var(--color-ciel-400) 100%);
 }
 
 .profil-photo {

@@ -110,6 +110,27 @@ export default function PageHeader({
  * cartes du tableau de bord affichaient « 3 décisions en attente » sans qu'on
  * puisse cliquer dessus pour les voir.
  */
+/**
+ * Teinte du liseré de 4 px porté par `.small-box`.
+ *
+ * La feuille de style lit `--teinte-metrique` ; `--small-box-tint`, employé
+ * jusqu'ici, n'était lu par personne — et les familles `success`, `warning`,
+ * `info` et `accent` n'existent pas sous ces noms dans le thème (elles s'y
+ * appellent `succes`, `attente`, `ciel`). La propriété `teinte` était donc
+ * sans effet : toutes les cartes portaient le marine par défaut.
+ *
+ * Le liseré est décoratif : il peut porter l'or franc du logo, qui n'aurait
+ * pas le contraste voulu pour du texte.
+ */
+const TEINTES_METRIQUE: Record<string, string> = {
+    asecna: 'var(--admin-primary)',
+    success: 'var(--color-succes-600)',
+    warning: 'var(--admin-accent)',
+    danger: 'var(--color-refus-600)',
+    info: 'var(--color-ciel-400)',
+    accent: 'var(--admin-accent)',
+}
+
 export function StatBox({
     valeur, libelle, icone: Icone, teinte = 'asecna', to, onClick, titre, ecart,
 }: {
@@ -124,7 +145,7 @@ export function StatBox({
     /** Pastille de droite : une variation, un reste à traiter, un seuil. */
     ecart?: ReactNode
 }) {
-    const style = { '--small-box-tint': `var(--color-${teinte}-600)` } as React.CSSProperties
+    const style = { '--teinte-metrique': TEINTES_METRIQUE[teinte] } as React.CSSProperties
 
     const contenu = (
         <>

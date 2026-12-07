@@ -7,12 +7,14 @@ Vues API du module « evaluations ».
   UC16 Valider la correction .......... DS10 → VueCopie.valider
   UC17 Donner un avis ................. DS11 → VueCopie.donner_avis
   UC18 Consulter ses notes ............       → VueCopie (filtrée par agent)
+       Télécharger sa copie corrigée .       → VueCopie.telecharger
 
 ENF2 — la banque de questions et la génération sont réservées à l'évaluateur.
 RG15 — un agent ne voit que ses propres copies.
 """
 
 from django.core.exceptions import ValidationError as ErreurModele
+from django.http import FileResponse
 from django.db.models import Q
 from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
@@ -625,6 +627,39 @@ class VueCopie(viewsets.ReadOnlyModelViewSet):
             'count': copies.count(),
             'results': CopieSerializer(copies, many=True).data,
         })
+
+    @action(detail=True, methods=['get'], url_path='telecharger')
+    def telecharger(self, request, pk=None):
+        """
+        UC18 — téléchargement de la **copie corrigée**, pour impression et
+        signature (EF27).
+
+        Même règle que RG17 pour les documents : une copie qui n'est pas
+        validée n'est pas téléchargeable — avant la validation la note n'est
+        pas définitive (RG16). La copie n'est pas stockée sous forme de
+        fichier : le PDF est édité à la demande.
+
+        RG15 — `get_queryset()` limite déjà l'agent à ses propres copies :
+        une copie qui n'est pas la sienne répond 404.
+        """
+        from .canevas import engendrer_pdf
+
+        copie = self.get_object()
+
+        if not copie.telechargeable:
+            return erreur(
+                'copie_non_validee',
+                f"Cette copie est « {copie.get_statut_display().lower()} » : "
+                f"seule une copie dont la correction est validée peut être "
+                f"téléchargée (RG16).",
+                http=status.HTTP_403_FORBIDDEN,
+            )
+
+        nom, contenu = engendrer_pdf(copie)
+        return FileResponse(
+            contenu.open('rb'), as_attachment=True,
+            filename=nom, content_type='application/pdf',
+        )
 
 
 # Ces vues ne renvoient pas un objet du modele : leur reponse est un

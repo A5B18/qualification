@@ -4,7 +4,7 @@ import { copiesApi, messageErreurApi } from '../../api'
 import { useAuth } from '../../store/authContextValue'
 import type { AvisCorrection, CopieCorrection, DetailCopie } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
-import { CheckCheck, MessageSquare } from 'lucide-react'
+import { CheckCheck, Download, MessageSquare } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
 import CelluleAgent from '../../components/ui/CelluleAgent'
@@ -30,7 +30,8 @@ const TONS_STATUT: Record<StatutCopie, string> = {
  * la note devient définitive et le résultat est calculé (RG5, RG16).
  *
  * ENF4 — une copie validée n'est plus modifiable ; l'écran n'en propose plus
- * la validation.
+ * la validation, mais la copie corrigée devient téléchargeable : le PDF est
+ * édité à la demande, pour impression et signature (EF27).
  */
 export default function PageCorrections() {
     const confirmer = useConfirmation()
@@ -44,6 +45,21 @@ export default function PageCorrections() {
     const [chargement, setChargement] = useState(true)
     const [erreur, setErreur] = useState<string | null>(null)
     const [message, setMessage] = useState<string | null>(null)
+    const [telechargement, setTelechargement] = useState(false)
+
+    /** UC18 — édition de la copie corrigée ; refusée avant validation (RG16). */
+    async function telecharger(idCopie: number) {
+        setTelechargement(true)
+        setErreur(null)
+        try {
+            const nom = await copiesApi.telecharger(idCopie)
+            setMessage(`« ${nom} » téléchargé.`)
+        } catch (exception) {
+            setErreur(messageErreurApi(exception))
+        } finally {
+            setTelechargement(false)
+        }
+    }
 
     const charger = useCallback(async () => {
         setChargement(true)
@@ -306,9 +322,21 @@ export default function PageCorrections() {
                         />
                     )}
                     {ouverte.statut === 'validee' && (
-                        <p className="text-sm text-[var(--text-muted)] border-t border-[var(--border)] pt-3">
-                            Copie validée : elle n'est plus modifiable (ENF4).
-                        </p>
+                        <div className="border-t border-[var(--border)] pt-3 flex flex-wrap
+ items-center justify-between gap-3">
+                            <p className="text-sm text-[var(--text-muted)]">
+                                Copie validée : elle n'est plus modifiable (ENF4).
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => telecharger(ouverte.id)}
+                                disabled={telechargement}
+                                className="btn btn-accent btn-sm"
+                            >
+                                <Download size={16} aria-hidden="true" />
+                                {telechargement ? 'Édition…' : 'Télécharger la copie corrigée'}
+                            </button>
+                        </div>
                     )}
 
                     {/* UC17 — avis de l'approbateur */}

@@ -710,6 +710,17 @@ class Copie(models.Model):
         """
         return self.noteFinale if self.statut == StatutCopie.VALIDEE else None
 
+    @property
+    def telechargeable(self) -> bool:
+        """
+        UC18 — seule une copie **validée** peut être éditée et téléchargée.
+
+        Même raison que RG16 : avant la validation la note n'est pas
+        définitive, la copie corrigée ne doit donc pas quitter l'application.
+        Le PDF n'est pas stocké : il est édité à la demande (`canevas.py`).
+        """
+        return self.statut == StatutCopie.VALIDEE
+
 
 # =============================================================================
 # Reponse (UC15, DS09)

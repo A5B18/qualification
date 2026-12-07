@@ -149,6 +149,7 @@ compte cumulant deux rôles (RG22). Mot de passe commun : **`password`**.
 | `salimata.compaore` | Salimata COMPAORÉ | chef d'unité |
 | `rasmane.nikiema` | Rasmané NIKIEMA | responsable |
 | `aminata.sankara` | Aminata SANKARA | **agent + mentor** (RG22) |
+| `hamadou.diallo` | Hamadou DIALLO | agent (mentorat terminé et évalué) |
 
 > **Identifiant de connexion** : il est distinct du matricule et suit la
 > convention **`prenom.nom`**, en minuscules et sans accents
@@ -160,8 +161,34 @@ Ces données sont fictives. Les captures du chapitre 3 ne doivent jamais
 montrer de vrais dossiers d'agents.
 
 ```bash
-python manage.py donnees_demo --reinitialiser   # recréer le jeu
+python manage.py donnees_demo                   # créer ou compléter le jeu
+python manage.py donnees_demo --reinitialiser   # le recréer de zéro
 ```
+
+Chaque étape de la commande est **idempotente** : une seconde exécution ne
+duplique rien, elle complète ce qui manque. C'est ce qui permet de la relancer
+après un essai manuel sans tout perdre.
+
+### Ce que le jeu permet d'essayer
+
+Le jeu ne se contente pas de comptes : il place au moins un objet par chemin
+fonctionnel, **et un objet qui démontre le refus**, sans quoi une règle comme
+RG17 ne se voit pas.
+
+| Écran | Ce qui est en place | Ce que cela démontre |
+|---|---|---|
+| Mes documents · Documents à valider | rapport de période d'essai **validé**, rapport de fin de mentorat **validé**, bordereau **en attente**, bordereau **rejeté** avec motif | RG17 : seuls les deux premiers se téléchargent ; les autres sont refusés par le serveur |
+| Mon carnet · Carnets à viser | un carnet **validé**, un carnet dont le visa a été relancé par un ajout postérieur | UC24 et RG10 |
+| Mes notes · Corrections | une copie **validée** (85/100, avec un avis), une copie **corrigée** en attente de validation | UC16, UC17, UC18 et RG16 : la copie corrigée ne se télécharge qu'une fois validée |
+| Cours et supports | quatre supports **avec fichier**, dont un brouillon | UC20 : le téléchargement passe par l'API ; le brouillon est refusé aux agents |
+| Mes pièces | quatre pièces, toutes avec un PDF ouvrable | UC26 et RG24 |
+| Mon parcours · Périodes d'essai | essai à J-14, essai renouvelé puis concluant, mentorat en cours, mentorat terminé et noté, qualification dont le maintien est dans deux mois, stage en attente de résultat | RG2, RG3, RG5, RG8, RG19, RG20, UC11 |
+| Banque de questions · Générer | douze questions sur les trois parties, une évaluation d'essai ouverte | RG4, RG11, RG23 |
+
+Les PDF du jeu (pièces, supports) sont **réellement engendrés** par
+`core/pdf.py`, le même module que les rapports et le carnet : le dépôt ne
+porte aucun fichier binaire de démonstration, et le fichier téléchargé
+s'ouvre vraiment.
 
 ### Où va chaque rôle
 

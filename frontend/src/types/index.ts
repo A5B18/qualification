@@ -406,6 +406,8 @@ export interface CopieAgent {
     note: string | null
     reussi: boolean | null
     dateDebut: string
+    /** UC18 — seule une copie validee s'edite en PDF (RG16). */
+    telechargeable: boolean
 }
 
 /** UC16, UC17 — copie vue par l'evaluateur ou l'approbateur. */
@@ -459,6 +461,8 @@ export interface Cours {
     fichier: string | null
     nomFichier: string | null
     tailleFichier: number | null
+    /** UC20 — vrai si le support porte un fichier a servir. */
+    telechargeable: boolean
     /** Hors conception, conservé : texte d'accompagnement du support. */
     contenu: string
     ordre: number

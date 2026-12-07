@@ -67,10 +67,10 @@ export default function PageConnexion() {
                         src="/asecna_logo.png"
                         alt="Logo de l'ASECNA"
                         className="w-20 h-20 object-contain mx-auto mb-3 rounded-full
-                                   border-4 border-white/25 bg-white/10 p-1.5"
+                                   border-4 border-attente-500/80 bg-white/10 p-1.5"
                     />
                     <h1 className="text-3xl font-bold text-white tracking-wide">ASECNA</h1>
-                    <p className="text-asecna-200 text-xs mt-1 uppercase tracking-[0.14em]">
+                    <p className="text-ciel-100 text-xs mt-1 uppercase tracking-[0.14em]">
                         Suivi des agents — unité QIP
                     </p>
                     <div className="flex items-center justify-center gap-2 mt-2.5">
@@ -122,8 +122,8 @@ export default function PageConnexion() {
                             placeholder="prenom.nom"
                             className="w-full bg-white/10 border border-white/25 rounded-lg
                                        px-3.5 py-2.5 text-white placeholder-white/35 text-sm
-                                       focus:outline-none focus:border-asecna-300
-                                       focus:ring-4 focus:ring-asecna-400/25 transition"
+                                       focus:outline-none focus:border-ciel-400
+                                       focus:ring-4 focus:ring-ciel-400/35 transition"
                         />
                     </div>
 
@@ -146,8 +146,8 @@ export default function PageConnexion() {
                                 placeholder="••••••••"
                                 className="w-full bg-white/10 border border-white/25 rounded-lg
                                            px-3.5 py-2.5 pr-11 text-white placeholder-white/35 text-sm
-                                           focus:outline-none focus:border-asecna-300
-                                           focus:ring-4 focus:ring-asecna-400/25 transition"
+                                           focus:outline-none focus:border-ciel-400
+                                           focus:ring-4 focus:ring-ciel-400/35 transition"
                             />
                             <button
                                 type="button"
@@ -169,7 +169,7 @@ export default function PageConnexion() {
                     <button
                         type="submit"
                         disabled={connexionEnCours || !identifiant || !motDePasse}
-                        className="btn btn-primary btn-block btn-lg"
+                        className="btn btn-accent btn-block btn-lg"
                     >
                         {connexionEnCours ? (
                             <>

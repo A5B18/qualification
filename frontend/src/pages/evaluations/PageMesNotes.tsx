@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { copiesApi, messageErreurApi } from '../../api'
 import type { AvisCorrection, CopieAgent } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
-import { Medal } from 'lucide-react'
+import { Download, Medal } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
 import { formaterDate, formaterDateHeure } from '../../utils/dates'
 
@@ -12,6 +12,10 @@ import { formaterDate, formaterDateHeure } from '../../utils/dates'
  *
  * RG16 — seules les copies **validées** portent une note communicable :
  * l'API ne renvoie que celles-là, et masque la note des autres.
+ *
+ * La copie corrigée est éditée en PDF à la demande, pour impression et
+ * signature (EF27). Le serveur applique la même règle : une copie dont la
+ * correction n'est pas validée n'est pas téléchargeable.
  */
 export default function PageMesNotes() {
     const [copies, setCopies] = useState<CopieAgent[]>([])
@@ -19,6 +23,22 @@ export default function PageMesNotes() {
     const [avis, setAvis] = useState<Record<number, AvisCorrection[]>>({})
     const [chargement, setChargement] = useState(true)
     const [erreur, setErreur] = useState<string | null>(null)
+    const [message, setMessage] = useState<string | null>(null)
+    const [enCours, setEnCours] = useState<number | null>(null)
+
+    async function telecharger(copie: CopieAgent) {
+        setEnCours(copie.id)
+        setErreur(null)
+        setMessage(null)
+        try {
+            const nom = await copiesApi.telecharger(copie.id)
+            setMessage(`« ${nom} » téléchargé : il reste à l'imprimer et à le signer.`)
+        } catch (exception) {
+            setErreur(messageErreurApi(exception))
+        } finally {
+            setEnCours(null)
+        }
+    }
 
     useEffect(() => {
         let annule = false
@@ -74,6 +94,12 @@ export default function PageMesNotes() {
                 </p>
             )}
 
+            {message && (
+                <p role="status" className="alerte alerte-succes">
+                    {message}
+                </p>
+            )}
+
             {chargement ? (
                 <p className="text-[var(--text-muted)]">Chargement…</p>
             ) : (
@@ -102,17 +128,31 @@ export default function PageMesNotes() {
                                                 )}
                                             </p>
                                         </div>
-                                        <div className="text-right">
-                                            <div className="content-title">
-                                                {copie.note} / 100
+                                        <div className="flex items-start gap-4">
+                                            <div className="text-right">
+                                                <div className="content-title">
+                                                    {copie.note} / 100
+                                                </div>
+                                                <span
+                                                    className={`badge ${
+                                                        copie.reussi ? 'badge-success' : 'badge-warning'
+                                                    }`}
+                                                >
+                                                    {copie.reussi ? 'Réussi' : 'Non réussi'}
+                                                </span>
                                             </div>
-                                            <span
-                                                className={`badge ${
-                                                    copie.reussi ? 'badge-success' : 'badge-warning'
-                                                }`}
+                                            {/* UC18 — la copie corrigée, éditée en PDF (EF27). */}
+                                            <button
+                                                type="button"
+                                                onClick={() => telecharger(copie)}
+                                                disabled={enCours === copie.id || !copie.telechargeable}
+                                                className="btn btn-accent btn-sm shrink-0"
                                             >
-                                                {copie.reussi ? 'Réussi' : 'Non réussi'}
-                                            </span>
+                                                <Download size={16} aria-hidden="true" />
+                                                {enCours === copie.id
+                                                    ? 'Édition…'
+                                                    : 'Télécharger la copie'}
+                                            </button>
                                         </div>
                                     </header>
 

@@ -73,6 +73,17 @@ class Cours(models.Model):
         return os.path.basename(self.fichier.name) if self.fichier else ''
 
     @property
+    def telechargeable(self) -> bool:
+        """
+        UC20 — un support n'est téléchargeable que s'il porte un fichier.
+
+        Le fichier n'est jamais servi par MEDIA_URL (il n'y est pas exposé
+        en exploitation) : il transite par `VueCours.telecharger`, qui
+        contrôle d'abord le droit d'accès.
+        """
+        return bool(self.fichier)
+
+    @property
     def tailleFichier(self):
         try:
             return self.fichier.size if self.fichier else None

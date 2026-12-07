@@ -3,15 +3,20 @@ import { useEffect, useMemo, useState } from 'react'
 import { coursApi, messageErreurApi } from '../../api'
 import type { GroupeCours } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
-import { BookOpen } from 'lucide-react'
+import { BookOpen, Download } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
 import { formaterDate } from '../../utils/dates'
+import type { Cours } from '../../types'
 
 /**
- * UC20 — Consulter les cours.
+ * UC20 — Consulter les cours : « liste par thème et téléchargement ».
  *
  * Les supports sont regroupés par thème, comme le prévoit la conception ; un
  * agent ne voit que les cours publiés (le filtrage est fait côté serveur).
+ *
+ * Le fichier n'est pas ouvert depuis MEDIA_URL : ce chemin n'est pas exposé
+ * en exploitation. Le téléchargement passe par l'API, qui contrôle d'abord le
+ * droit d'accès — un brouillon n'est atteignable que par son instructeur.
  */
 export default function PageCours() {
     const [groupes, setGroupes] = useState<GroupeCours[]>([])
@@ -19,6 +24,24 @@ export default function PageCours() {
     const [recherche, setRecherche] = useState('')
     const [chargement, setChargement] = useState(true)
     const [erreur, setErreur] = useState<string | null>(null)
+    const [message, setMessage] = useState<string | null>(null)
+    const [enCours, setEnCours] = useState<number | null>(null)
+
+    async function telecharger(support: Cours) {
+        setEnCours(support.id)
+        setErreur(null)
+        setMessage(null)
+        try {
+            const nom = await coursApi.telecharger(
+                support.id, support.nomFichier ?? undefined,
+            )
+            setMessage(`« ${nom} » téléchargé.`)
+        } catch (exception) {
+            setErreur(messageErreurApi(exception))
+        } finally {
+            setEnCours(null)
+        }
+    }
 
     useEffect(() => {
         coursApi
@@ -58,6 +81,12 @@ export default function PageCours() {
             {erreur && (
                 <p role="alert" className="alerte alerte-erreur">
                     {erreur}
+                </p>
+            )}
+
+            {message && (
+                <p role="status" className="alerte alerte-succes">
+                    {message}
                 </p>
             )}
 
@@ -138,16 +167,22 @@ export default function PageCours() {
                                                         {!support.publie ? ' · brouillon' : ''}
                                                     </p>
                                                 </div>
-                                                {support.fichier && (
-                                                    <a
-                                                        href={support.fichier}
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                        className="shrink-0 btn btn-primary text-white px-3 py-1.5
- text-sm font-medium"
+                                                {support.telechargeable ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => telecharger(support)}
+                                                        disabled={enCours === support.id}
+                                                        className="shrink-0 btn btn-accent btn-sm"
                                                     >
-                                                        Ouvrir le support
-                                                    </a>
+                                                        <Download size={16} aria-hidden="true" />
+                                                        {enCours === support.id
+                                                            ? 'Téléchargement…'
+                                                            : 'Télécharger'}
+                                                    </button>
+                                                ) : (
+                                                    <span className="shrink-0 badge badge-gray">
+                                                        Aucun fichier joint
+                                                    </span>
                                                 )}
                                             </div>
                                         </li>

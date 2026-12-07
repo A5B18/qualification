@@ -1,12 +1,16 @@
 """
 Tests du lot 5 — supports de cours.
 
-Règles couvertes : RG24 (fichier de 5 Mo au plus) et ENF2 (seul un
-instructeur dépose un cours).
+Règles couvertes : RG24 (fichier de 5 Mo au plus), ENF2 (seul un instructeur
+dépose un cours) et UC20 (« liste par thème et **téléchargement** » : le
+fichier passe par la vue, qui contrôle d'abord le droit d'accès).
 """
 
+import tempfile
+
+from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -191,3 +195,71 @@ class TestConsultationCours(BaseCours):
             reverse('cours-list'), {'titre': 'Sans thème', 'theme': '  '}, format='json',
         )
         self.assertEqual(reponse.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+# =============================================================================
+# UC20 — téléchargement d'un support
+# =============================================================================
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class TestTelechargementCours(BaseCours):
+    """
+    UC20 — « liste par thème et téléchargement ».
+
+    Le fichier n'est pas servi par MEDIA_URL (ce chemin n'est pas exposé en
+    exploitation) : il transite par la vue, qui s'appuie sur `get_queryset()`
+    pour le contrôle d'accès.
+    """
+
+    def creer_cours_avec_fichier(self, titre='Support', publie=True, instructeur=None):
+        cours = self.creer_cours(titre=titre, publie=publie, instructeur=instructeur)
+        cours.fichier.save(
+            'support.pdf', ContentFile(b'%PDF-1.4 contenu de test'), save=True,
+        )
+        return cours
+
+    def test_uc20_un_support_publie_est_telechargeable_par_un_agent(self):
+        cours = self.creer_cours_avec_fichier()
+        self.connecter(self.agent)
+        reponse = self.client.get(reverse('cours-telecharger', args=[cours.pk]))
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        self.assertIn('attachment', reponse['Content-Disposition'])
+        self.assertEqual(b''.join(reponse.streaming_content), b'%PDF-1.4 contenu de test')
+
+    def test_un_support_sans_fichier_na_rien_a_servir(self):
+        cours = self.creer_cours()
+        self.connecter(self.agent)
+        reponse = self.client.get(reverse('cours-telecharger', args=[cours.pk]))
+        self.assertEqual(reponse.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(reponse.data['error']['code'], 'fichier_absent')
+
+    def test_un_agent_ne_telecharge_pas_un_brouillon(self):
+        """Un brouillon n'est visible que de son instructeur : 404 pour l'agent."""
+        cours = self.creer_cours_avec_fichier(titre='Brouillon', publie=False)
+        self.connecter(self.agent)
+        reponse = self.client.get(reverse('cours-telecharger', args=[cours.pk]))
+        self.assertEqual(reponse.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_linstructeur_telecharge_son_propre_brouillon(self):
+        cours = self.creer_cours_avec_fichier(titre='Brouillon', publie=False)
+        self.connecter(self.instructeur)
+        reponse = self.client.get(reverse('cours-telecharger', args=[cours.pk]))
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+
+    def test_sans_session_le_telechargement_est_refuse(self):
+        cours = self.creer_cours_avec_fichier()
+        reponse = self.client.get(reverse('cours-telecharger', args=[cours.pk]))
+        self.assertIn(
+            reponse.status_code,
+            (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN),
+        )
+
+    def test_le_serialiseur_annonce_si_le_support_est_telechargeable(self):
+        avec = self.creer_cours_avec_fichier(titre='Avec fichier')
+        sans = self.creer_cours(titre='Sans fichier')
+        self.connecter(self.agent)
+        reponse = self.client.get(reverse('cours-list'))
+        resultats = reponse.data['results'] if 'results' in reponse.data else reponse.data
+        etat = {c['titre']: c['telechargeable'] for c in resultats}
+        self.assertTrue(etat[avec.titre])
+        self.assertFalse(etat[sans.titre])

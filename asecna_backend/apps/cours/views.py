@@ -3,11 +3,18 @@ Vues API de l'application « cours ».
 
   UC19 Déposer un cours ..... DS18 → VueCours (écriture, instructeur)
   UC20 Consulter les cours ..       → VueCours (lecture, par thème)
+  UC20 Télécharger un support       → VueCours.telecharger
 
 ENF2 — seul un instructeur (ou un administrateur) dépose un cours.
 RG24 — un fichier de plus de 5 Mo est refusé.
+
+Le fichier d'un support n'est pas servi par MEDIA_URL : en exploitation ce
+chemin n'est pas exposé (§7 du dossier — « fichiers déposés servis uniquement
+après contrôle d'accès »). Il transite par `telecharger`, qui s'appuie sur
+`get_queryset()` : un agent n'atteint donc que les supports publiés.
 """
 
+from django.http import FileResponse
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -30,7 +37,7 @@ class VueCours(viewsets.ModelViewSet):
     queryset = Cours.objects.none()
 
     def get_permissions(self):
-        if self.action in ('list', 'retrieve', 'themes', 'par_theme'):
+        if self.action in ('list', 'retrieve', 'themes', 'par_theme', 'telecharger'):
             return [EstAuthentifieEtActif()]
         return [InstructeurRequis()]
 
@@ -90,6 +97,32 @@ class VueCours(viewsets.ModelViewSet):
                 http=status.HTTP_403_FORBIDDEN,
             )
         return super().destroy(request, *args, **kwargs)
+
+    # ── UC20 — téléchargement du support ────────────────────────────────────
+
+    @action(detail=True, methods=['get'], url_path='telecharger')
+    def telecharger(self, request, pk=None):
+        """
+        UC20 — « liste par thème et téléchargement ».
+
+        Le contrôle d'accès est celui de `get_queryset()` : un agent ne voit
+        que les supports publiés, un support en brouillon lui répond donc 404
+        au lieu d'être téléchargeable.
+        """
+        cours = self.get_object()
+
+        if not cours.fichier:
+            return erreur(
+                'fichier_absent',
+                "Ce support n'a pas de fichier joint : il n'y a rien à "
+                "télécharger.",
+                http=status.HTTP_404_NOT_FOUND,
+            )
+
+        return FileResponse(
+            cours.fichier.open('rb'), as_attachment=True,
+            filename=cours.nomFichier,
+        )
 
     # ── UC20 — regroupement par thème ───────────────────────────────────────
 

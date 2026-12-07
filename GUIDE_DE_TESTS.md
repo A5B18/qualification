@@ -86,6 +86,7 @@ Mot de passe commun : **`password`**.
 | `salimata.compaore` | Salimata COMPAORÉ | chef d'unité | UC8, UC12, UC22, UC24 |
 | `rasmane.nikiema` | Rasmané NIKIEMA | responsable | UC17, UC22 |
 | `aminata.sankara` | Aminata SANKARA | **agent + mentor** | RG22 — cumul de rôles |
+| `hamadou.diallo` | Hamadou DIALLO | agent | UC18 — copie validée ; mentorat terminé, source du rapport |
 
 ### Situations déjà en place dans le jeu de démonstration
 
@@ -96,10 +97,23 @@ Mot de passe commun : **`password`**.
 | Mentorat en cours | Aminata SANKARA | RG8, RG19 |
 | Qualification dont le maintien est dû dans 2 mois | Aminata SANKARA | RG20 |
 | Stage qualifiant en attente de résultat | Fatoumata KABORÉ | UC11 |
-| Banque de 8 questions sur les 3 parties | — | RG4, RG11 |
+| Mentorat **terminé et noté 84/100** | Hamadou DIALLO | RG5 — source du rapport de fin de mentorat |
+| Banque de 12 questions sur les 3 parties | — | RG4, RG11 |
 | Évaluation d'essai ouverte, 6 questions | — | RG4, RG23 |
 | **Carnet ARCEP validé**, téléchargeable | Aminata SANKARA | RG10, UC24 |
 | **Carnet dont le visa a été relancé** par un ajout | Fatoumata KABORÉ | RG10 |
+| **Copie validée 85/100**, avec un avis de correction | Hamadou DIALLO | RG16, UC17, UC18 — copie corrigée téléchargeable |
+| **Copie corrigée** en attente de validation | Aminata SANKARA | RG16, UC16 — aucune note communiquée à l'agent |
+| **Rapport de période d'essai validé**, téléchargeable | Aminata SANKARA | RG17, UC25 |
+| **Rapport de fin de mentorat validé**, téléchargeable | Hamadou DIALLO | RG17, UC25 |
+| **Bordereau d'envoi en attente** de décision | Aminata SANKARA | UC22 — téléchargement refusé (RG17) |
+| **Bordereau d'envoi rejeté** avec motif | Fatoumata KABORÉ | Figure D7 — téléchargement refusé (RG17) |
+| Quatre supports de cours **avec fichier**, dont un brouillon | — | UC20 — téléchargement, et refus du brouillon |
+| Quatre pièces du dossier, toutes avec un PDF ouvrable | Fatoumata KABORÉ, Hamadou DIALLO | UC26, RG24 |
+
+> Les PDF du jeu sont **réellement engendrés** par `core/pdf.py` : le fichier
+> téléchargé s'ouvre vraiment, il ne s'agit pas de coquilles vides. C'est ce
+> qui permet de vérifier RG17 et UC20 de bout en bout.
 
 > Les données sont fictives. Les captures du chapitre 3 ne doivent jamais
 > montrer de vrais dossiers d'agents.
@@ -211,7 +225,8 @@ Compte : `fatoumata.kabore`.
 | 6 | Composition | Recharger la page en pleine composition | Les réponses saisies sont retrouvées |
 | 7 | Composition | Soumettre | La correction automatique est faite ; **la note n'est pas affichée** (RG16) |
 | 8 | Mes évaluations | Rouvrir la même évaluation | Refusé : une seule composition (RG18) |
-| 9 | Mes notes (UC18) | Consulter | La note n'apparaît **qu'après validation** par l'évaluateur (RG16) |
+| 9 | Mes notes (UC18) | Consulter | La note n'apparaît **qu'après validation** par l'évaluateur (RG16) ; le bouton « Télécharger la copie » est **inactif** tant que la copie n'est pas validée |
+| 10 | Mes notes | Se connecter en `hamadou.diallo`, puis télécharger la copie validée | PDF : note définitive, détail des réponses données et attendues, avis de correction, **espace de signature** (EF27) |
 
 ### 4.6 Correction — `mariam.ouedraogo` puis `rasmane.nikiema`
 
@@ -223,7 +238,8 @@ Compte : `fatoumata.kabore`.
 | 4 | — | Se connecter en `rasmane.nikiema` | — |
 | 5 | Corrections (UC17) | Déposer un avis sur la copie | L'avis est enregistré avec son auteur et sa date |
 | 6 | — | Se reconnecter en `fatoumata.kabore` | — |
-| 7 | Mes notes | Consulter | La note validée est maintenant visible |
+| 7 | Mes notes | Consulter | La note validée est maintenant visible, et la copie corrigée est téléchargeable |
+| 8 | Corrections | Ouvrir une copie **validée** | Bouton « Télécharger la copie corrigée » ; sur une copie non validée, l'API répond **403** (RG16) |
 
 ### 4.7 Documents — UC21, UC22, UC25
 
@@ -262,6 +278,9 @@ Compte : `fatoumata.kabore`.
 | 3 | `boukary.traore` | Déposer un cours | Déposer **sans publier** | Brouillon : l'agent ne le voit pas |
 | 4 | `fatoumata.kabore` | Cours et supports (UC20) | Consulter | Les cours **regroupés par thème** ; le brouillon est absent |
 | 5 | `fatoumata.kabore` | Cours et supports | Filtrer par thème, puis rechercher | Le filtre et la recherche fonctionnent ensemble |
+| 6 | `fatoumata.kabore` | Cours et supports (UC20) | **Télécharger** un support | Le fichier se télécharge ; il passe par l'API, pas par `/media/` |
+| 7 | `fatoumata.kabore` | Cours et supports | Regarder un support sans fichier | Pastille « Aucun fichier joint » au lieu du bouton |
+| 8 | `fatoumata.kabore` | — | Appeler `/api/v1/cours/{id}/telecharger/` sur le brouillon de Boukary | **404** : un brouillon n'est atteignable que par son instructeur |
 
 ### 4.10 Mentor — `issa.sawadogo`
 
@@ -327,6 +346,9 @@ Le filtrage du menu n'est qu'un confort : le serveur refait tous les contrôles
 | `POST /api/v1/carnet/carnets/{id}/valider/` | **403** — seul le chef d'unité vise |
 | `POST /api/v1/carnet/carnets/elements/` avec `agent` = un collègue | **403** (RG15) |
 | `GET /api/v1/documents/{id}/telecharger/` sur un document en attente | **403** (RG17) |
+| `GET /api/v1/evaluations/copies/{id}/telecharger/` sur une copie non validée | **403** (RG16) |
+| `GET /api/v1/evaluations/copies/{id}/telecharger/` sur la copie d'un collègue | **404** (RG15) |
+| `GET /api/v1/cours/{id}/telecharger/` sur un brouillon d'instructeur | **404** |
 | `GET /api/v1/evaluations/composition/{id}/` hors créneau | **403** (RG23) |
 
 Connecté en **chef d'unité d'une autre unité** :
@@ -360,8 +382,8 @@ Swagger l'envoie si le cookie `csrftoken` est posé — ouvrir une fois
 |---|---|
 | comptes | `/comptes/connexion/`, `/comptes/moi/`, `/comptes/utilisateurs/`, `/comptes/unites/`, `/comptes/journal-connexions/` |
 | parcours | `/parcours/periodes-essai/`, `/parcours/mentorats/`, `/parcours/formations/`, `/parcours/qualifications/`, `/parcours/pieces-dossier/`, `/parcours/resume/` |
-| evaluations | `/evaluations/questions/`, `/evaluations/evaluations/`, `/evaluations/composition/{id}/`, `/evaluations/copies/` |
-| cours | `/cours/`, `/cours/par-theme/`, `/cours/themes/` |
+| evaluations | `/evaluations/questions/`, `/evaluations/evaluations/`, `/evaluations/composition/{id}/`, `/evaluations/copies/`, `/evaluations/copies/{id}/telecharger/` |
+| cours | `/cours/`, `/cours/par-theme/`, `/cours/themes/`, `/cours/{id}/telecharger/` |
 | documents | `/documents/`, `/documents/produire/`, `/documents/{id}/decider/`, `/documents/{id}/telecharger/` |
 | carnet | `/carnet/carnets/`, `/carnet/carnets/mien/`, `/carnet/carnets/elements/`, `/carnet/carnets/{id}/valider/`, `/carnet/carnets/{id}/telecharger/` |
 

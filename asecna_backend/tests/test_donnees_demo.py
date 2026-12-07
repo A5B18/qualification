@@ -1,0 +1,251 @@
+"""
+Le jeu de démonstration doit permettre d'exercer **toutes** les
+fonctionnalités, téléchargements compris.
+
+Ce module verrouille un défaut constaté à la revue des écrans du 3 décembre
+2026 : les documents *validés* n'avaient pas de fichier et les documents *en
+attente* en avaient un, de sorte que RG17 — « seul un document validé est
+téléchargeable » — était **indémontrable**. La règle était bien codée ; c'est
+le jeu de données qui l'empêchait de se voir.
+
+Les tests ci-dessous vérifient donc le jeu de données lui-même : après
+`manage.py donnees_demo`, chaque chemin de téléchargement de l'application a
+au moins un objet qui le démontre, et au moins un objet qui démontre le refus.
+"""
+
+import tempfile
+
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APIClient
+
+MOT_DE_PASSE_DEMO = 'password'
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class TestJeuDeDemonstration(TestCase):
+    """Le jeu de démonstration, tel que la commande le produit."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command('donnees_demo', verbosity=0)
+
+    def setUp(self):
+        self.client = APIClient()
+
+    def connecter(self, identifiant):
+        reponse = self.client.post(
+            reverse('connexion'),
+            {'identifiant': identifiant, 'motDePasse': MOT_DE_PASSE_DEMO},
+            format='json',
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        return reponse
+
+    # ── Comptes ─────────────────────────────────────────────────────────────
+
+    def test_un_compte_par_role_et_un_cumul(self):
+        """RG22 — un utilisateur cumule deux rôles."""
+        from apps.comptes.models import LibelleRole, Utilisateur
+
+        comptes = Utilisateur.objects.filter(matricule__startswith='QIP-DEMO-')
+        self.assertGreaterEqual(comptes.count(), 9)
+        for libelle in LibelleRole.values:
+            self.assertTrue(
+                any(compte.aRole(libelle) for compte in comptes),
+                f"aucun compte de démonstration ne porte le rôle « {libelle} »",
+            )
+        self.assertTrue(
+            any(len(compte.getRoles()) > 1 for compte in comptes),
+            'aucun cumul de rôles (RG22)',
+        )
+
+    # ── RG17 — documents ────────────────────────────────────────────────────
+
+    def test_rg17_tout_document_valide_porte_son_fichier(self):
+        """
+        Le défaut d'origine : un document validé sans fichier affiche le
+        bouton de téléchargement, puis répond « fichier introuvable ».
+        """
+        from apps.documents.models import Document, StatutDocument
+
+        valides = Document.objects.filter(statut=StatutDocument.VALIDE)
+        self.assertGreater(valides.count(), 0, 'aucun document validé à télécharger')
+        sans_fichier = [d.pk for d in valides if not d.fichier]
+        self.assertEqual(
+            sans_fichier, [],
+            f"documents validés sans fichier : {sans_fichier} — RG17 est "
+            f"indémontrable en l'état",
+        )
+
+    def test_rg17_les_quatre_etats_du_document_sont_representes(self):
+        """
+        UC22 — il faut un document en attente pour exercer la décision, et un
+        document rejeté pour voir le motif.
+        """
+        from apps.documents.models import Document, TypeDocument
+
+        types_valides = set(
+            Document.objects.filter(statut='valide').values_list('type', flat=True)
+        )
+        self.assertIn(TypeDocument.RAPPORT_PERIODE_ESSAI, types_valides)
+        self.assertIn(TypeDocument.RAPPORT_MENTORAT, types_valides)
+        self.assertTrue(Document.objects.filter(statut='enAttente').exists())
+
+        rejetes = Document.objects.filter(statut='rejete')
+        self.assertTrue(rejetes.exists())
+        for document in rejetes:
+            self.assertTrue(document.motifRejet.strip(), 'rejet sans motif (figure D7)')
+
+    def test_rg17_le_rapport_desssai_valide_se_telecharge_vraiment(self):
+        """De bout en bout : connexion, puis téléchargement par l'approbateur."""
+        from apps.documents.models import Document, TypeDocument
+
+        document = Document.objects.filter(
+            type=TypeDocument.RAPPORT_PERIODE_ESSAI, statut='valide',
+        ).first()
+        self.assertIsNotNone(document)
+
+        self.connecter('rasmane.nikiema')          # responsable (approbateur)
+        reponse = self.client.get(
+            reverse('document-telecharger', args=[document.pk]),
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        self.assertTrue(b''.join(reponse.streaming_content).startswith(b'%PDF'))
+
+    def test_rg17_un_document_en_attente_refuse_le_telechargement(self):
+        from apps.documents.models import Document
+
+        document = Document.objects.filter(statut='enAttente').first()
+        self.assertIsNotNone(document)
+
+        self.connecter('rasmane.nikiema')
+        reponse = self.client.get(
+            reverse('document-telecharger', args=[document.pk]),
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(reponse.data['error']['code'], 'document_non_valide')
+
+    # ── UC24 — carnet ARCEP ─────────────────────────────────────────────────
+
+    def test_uc24_un_carnet_valide_et_un_carnet_a_viser(self):
+        from apps.carnet.models import CarnetARCEP
+
+        carnets = CarnetARCEP.objects.filter(
+            agent__matricule__startswith='QIP-DEMO-',
+        )
+        self.assertTrue(
+            carnets.filter(valide=True).exists(),
+            'aucun carnet validé : UC24 est indémontrable',
+        )
+        self.assertTrue(
+            carnets.filter(valide=False, elements__isnull=False).exists(),
+            "aucun carnet à viser : RG10 est indémontrable",
+        )
+
+    def test_uc24_le_carnet_valide_se_telecharge(self):
+        from apps.carnet.models import CarnetARCEP
+
+        carnet = CarnetARCEP.objects.filter(
+            valide=True, agent__matricule__startswith='QIP-DEMO-',
+        ).first()
+        self.assertIsNotNone(carnet)
+
+        self.connecter(carnet.agent.identifiant)
+        reponse = self.client.get(reverse('carnet-telecharger', args=[carnet.pk]))
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        self.assertTrue(b''.join(reponse.streaming_content).startswith(b'%PDF'))
+
+    # ── UC18 — copie corrigée ───────────────────────────────────────────────
+
+    def test_uc18_une_copie_validee_et_une_copie_a_valider(self):
+        from apps.evaluations.models import Copie, StatutCopie
+
+        copies = Copie.objects.filter(agent__matricule__startswith='QIP-DEMO-')
+        self.assertTrue(
+            copies.filter(statut=StatutCopie.VALIDEE).exists(),
+            'aucune copie validée : la copie corrigée est intéléchargeable',
+        )
+        self.assertTrue(
+            copies.filter(statut=StatutCopie.CORRIGEE).exists(),
+            "aucune copie à valider : UC16 est indémontrable",
+        )
+
+    def test_uc18_la_copie_validee_se_telecharge_par_son_agent(self):
+        from apps.evaluations.models import Copie, StatutCopie
+
+        copie = Copie.objects.filter(
+            statut=StatutCopie.VALIDEE, agent__matricule__startswith='QIP-DEMO-',
+        ).select_related('agent').first()
+        self.assertIsNotNone(copie)
+
+        self.connecter(copie.agent.identifiant)
+        reponse = self.client.get(reverse('copie-telecharger', args=[copie.pk]))
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        self.assertTrue(b''.join(reponse.streaming_content).startswith(b'%PDF'))
+
+    # ── UC20 — supports de cours ────────────────────────────────────────────
+
+    def test_uc20_des_supports_portent_un_fichier(self):
+        from apps.cours.models import Cours
+
+        avec_fichier = [c for c in Cours.objects.filter(publie=True) if c.fichier]
+        self.assertGreater(
+            len(avec_fichier), 0,
+            "aucun support publié n'a de fichier : l'écran « Cours et "
+            "supports » n'offre aucun téléchargement",
+        )
+
+    def test_uc20_un_support_publie_se_telecharge(self):
+        from apps.cours.models import Cours
+
+        cours = next(c for c in Cours.objects.filter(publie=True) if c.fichier)
+
+        self.connecter('fatoumata.kabore')         # un simple agent
+        reponse = self.client.get(reverse('cours-telecharger', args=[cours.pk]))
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        self.assertIn('attachment', reponse['Content-Disposition'])
+
+    # ── UC26 — pièces du dossier ────────────────────────────────────────────
+
+    def test_uc26_le_dossier_dun_agent_porte_des_pieces(self):
+        from apps.parcours.models import PieceDossier
+
+        pieces = PieceDossier.objects.filter(
+            agent__matricule__startswith='QIP-DEMO-',
+        )
+        self.assertGreaterEqual(pieces.count(), 3)
+        for piece in pieces:
+            self.assertTrue(piece.fichier, 'pièce sans fichier')
+
+    # ── Idempotence ─────────────────────────────────────────────────────────
+
+    def test_la_commande_est_idempotente(self):
+        """
+        Une seconde exécution ne doit rien dupliquer : la commande sert aussi
+        à compléter un jeu partiel.
+        """
+        from apps.comptes.models import Utilisateur
+        from apps.cours.models import Cours
+        from apps.documents.models import Document
+        from apps.evaluations.models import Copie
+        from apps.parcours.models import PieceDossier
+
+        avant = {
+            'comptes': Utilisateur.objects.count(),
+            'documents': Document.objects.count(),
+            'cours': Cours.objects.count(),
+            'copies': Copie.objects.count(),
+            'pieces': PieceDossier.objects.count(),
+        }
+        call_command('donnees_demo', verbosity=0)
+        apres = {
+            'comptes': Utilisateur.objects.count(),
+            'documents': Document.objects.count(),
+            'cours': Cours.objects.count(),
+            'copies': Copie.objects.count(),
+            'pieces': PieceDossier.objects.count(),
+        }
+        self.assertEqual(avant, apres)

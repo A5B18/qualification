@@ -401,6 +401,15 @@ export const copiesApi = {
     lireAvis: (id: number) =>
         api.get<AvisCorrection[]>(`/evaluations/copies/${id}/avis/`),
 
+    /**
+     * UC18 — telecharge la copie corrigee, editee en PDF a la demande.
+     *
+     * Le serveur refuse tant que la correction n'est pas validee : avant
+     * cela la note n'est pas definitive (RG16).
+     */
+    telecharger: (id: number) =>
+        telechargerFichier(`/evaluations/copies/${id}/telecharger/`),
+
     donnerAvis: (id: number, commentaire: string) =>
         api.post<AvisCorrection>(`/evaluations/copies/${id}/avis/`, { commentaire }),
 }
@@ -475,6 +484,16 @@ export const coursApi = {
 
     /** UC20 — cours regroupes par theme. */
     parTheme: () => api.get<GroupeCours[]>('/cours/par-theme/'),
+
+    /**
+     * UC20 — telecharge le support.
+     *
+     * Le fichier ne passe pas par MEDIA_URL : ce chemin n'est pas expose en
+     * exploitation. Il transite par la vue, qui controle le droit d'acces
+     * (un brouillon n'est atteignable que par son instructeur).
+     */
+    telecharger: (id: number, nomPropose?: string) =>
+        telechargerFichier(`/cours/${id}/telecharger/`, nomPropose),
 }
 
 // =============================================================================

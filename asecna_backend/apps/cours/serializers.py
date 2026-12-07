@@ -16,12 +16,14 @@ class CoursSerializer(serializers.ModelSerializer):
     instructeurDetail = serializers.SerializerMethodField()
     nomFichier = serializers.CharField(read_only=True)
     tailleFichier = serializers.IntegerField(read_only=True)
+    # UC20 — l'écran n'offre le bouton que si le serveur a un fichier à servir.
+    telechargeable = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = Cours
         fields = [
             'id', 'titre', 'theme', 'fichier', 'nomFichier', 'tailleFichier',
-            'contenu', 'ordre', 'publie',
+            'telechargeable', 'contenu', 'ordre', 'publie',
             'instructeur', 'instructeurDetail', 'datePublication',
         ]
         read_only_fields = ['id', 'instructeur', 'datePublication']

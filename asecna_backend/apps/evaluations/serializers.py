@@ -337,13 +337,15 @@ class CopieSerializer(serializers.ModelSerializer):
     evaluationDetail = serializers.SerializerMethodField()
     libelleStatut = serializers.CharField(source='get_statut_display', read_only=True)
     note = serializers.SerializerMethodField()
+    # UC18 — l'écran n'offre le bouton que si le serveur l'autorise (RG16).
+    telechargeable = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = Copie
         fields = [
             'id', 'evaluation', 'evaluationDetail', 'agent', 'agentDetail',
             'statut', 'libelleStatut', 'dateSoumission', 'note', 'reussi',
-            'dateDebut',
+            'dateDebut', 'telechargeable',
         ]
         read_only_fields = fields
 
@@ -384,6 +386,7 @@ class CopieCorrectionSerializer(serializers.ModelSerializer):
     correcteurDetail = serializers.SerializerMethodField()
     estModifiable = serializers.BooleanField(read_only=True)
     nombreAvis = serializers.SerializerMethodField()
+    telechargeable = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = Copie
@@ -392,7 +395,7 @@ class CopieCorrectionSerializer(serializers.ModelSerializer):
             'statut', 'libelleStatut', 'dateSoumission',
             'noteProvisoire', 'noteFinale', 'reussi',
             'correcteur', 'correcteurDetail', 'dateCorrection',
-            'estModifiable', 'nombreAvis', 'dateDebut',
+            'estModifiable', 'nombreAvis', 'dateDebut', 'telechargeable',
         ]
         # ENF4 — la note et le statut ne se modifient que par valider().
         read_only_fields = fields

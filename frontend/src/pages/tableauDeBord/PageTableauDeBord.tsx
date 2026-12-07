@@ -44,10 +44,12 @@ const PRESENTATION_ROLE: Record<
     string,
     { icone: LucideIcon; teinte: string; metrique: string }
 > = {
-    administrateur: { icone: ShieldCheck, teinte: 'bg-asecna-100 text-asecna-800', metrique: '' },
-    agent: { icone: GraduationCap, teinte: 'bg-asecna-100 text-asecna-800', metrique: '' },
+    // Le bleu ciel du logo remplace le marine sur les tuiles : le marine
+    // reste à l'action principale et au texte fort.
+    administrateur: { icone: ShieldCheck, teinte: 'bg-ciel-100 text-ciel-700', metrique: 'metrique-info' },
+    agent: { icone: GraduationCap, teinte: 'bg-ciel-100 text-ciel-700', metrique: 'metrique-info' },
     mentor: { icone: BookUser, teinte: 'bg-succes-100 text-succes-700', metrique: 'metrique-succes' },
-    evaluateur: { icone: ListChecks, teinte: 'bg-asecna-100 text-asecna-800', metrique: '' },
+    evaluateur: { icone: ListChecks, teinte: 'bg-ciel-100 text-ciel-700', metrique: 'metrique-info' },
     instructeur: { icone: Award, teinte: 'bg-attente-100 text-attente-700', metrique: 'metrique-attente' },
     chefUnite: { icone: Stamp, teinte: 'bg-refus-100 text-refus-700', metrique: 'metrique-refus' },
     responsable: { icone: ClipboardList, teinte: 'bg-succes-100 text-succes-700', metrique: 'metrique-succes' },
