@@ -139,8 +139,7 @@ export default function PageUnites() {
                     <button
                         type="submit"
                         disabled={enCours}
-                        className="btn btn-primary text-white px-4 py-2 text-sm font-medium
- disabled:bg-slate-300"
+                        className="btn btn-primary"
                     >
                         {enCours ? 'Enregistrement…' : enEdition ? 'Enregistrer' :"Créer l'unité"}
                     </button>
@@ -198,7 +197,7 @@ export default function PageUnites() {
                                             <button
                                                 type="button"
                                                 onClick={() => supprimer(unite)}
-                                                className="text-red-700 hover:underline"
+                                                className="text-refus-700 hover:underline"
                                             >
                                                 Supprimer
                                             </button>
@@ -228,7 +227,7 @@ function Champ({
     return (
         <div>
             <label htmlFor={nom} className="block text-sm font-medium text-[var(--text)] mb-1">
-                {libelle} {requis && <span className="text-red-600">*</span>}
+                {libelle} {requis && <span className="text-refus-600">*</span>}
             </label>
             <input
                 id={nom}

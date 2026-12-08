@@ -9,12 +9,16 @@ import { Compass } from 'lucide-react'
  *
  * L'adresse demandée est rappelée : c'est souvent une faute de frappe, ou un
  * lien périmé — et sans elle, l'utilisateur ne sait pas quoi signaler.
+ *
+ * La page s'affiche **dans** la mise en page de l'application (App.tsx) : la
+ * hauteur ne vaut donc plus tout l'écran, sinon la carte descendait sous la
+ * barre du haut.
  */
 export default function NotFoundPage() {
     const emplacement = useLocation()
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-6">
+        <div className="min-h-[60vh] flex items-center justify-center p-6">
             <div className="carte-erreur">
                 <p className="code-erreur">404</p>
 

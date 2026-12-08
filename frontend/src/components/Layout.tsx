@@ -262,15 +262,45 @@ export default function Layout() {
     // écrans personnels font exception : ils n'afficheraient rien.
     const estAdministrateur = aUnDesRoles('administrateur')
 
+    // RG15 — l'agent ne voit que ses propres documents ; les autres rôles
+    // les voient tous. L'entrée de menu le dit, comme l'écran lui-même.
+    const voitTousLesDocuments = aUnDesRoles(
+        'administrateur', 'chefUnite', 'responsable',
+        'mentor', 'evaluateur', 'instructeur',
+    )
+
     const rubriquesVisibles = RUBRIQUES.map((rubrique) => ({
         ...rubrique,
-        entrees: rubrique.entrees.filter(
-            (entree) =>
-                entree.roles.length === 0
-                || aUnDesRoles(...entree.roles)
-                || (estAdministrateur && !entree.personnel),
-        ),
+        entrees: rubrique.entrees
+            .filter(
+                (entree) =>
+                    entree.roles.length === 0
+                    || aUnDesRoles(...entree.roles)
+                    || (estAdministrateur && !entree.personnel),
+            )
+            .map((entree) =>
+                entree.chemin === '/documents' && voitTousLesDocuments
+                    ? { ...entree, libelle: 'Documents' }
+                    : entree,
+            ),
     })).filter((rubrique) => rubrique.entrees.length > 0)
+
+    /**
+     * L'administrateur voyant tous les écrans, son menu compte dix-neuf
+     * entrées et sa propre rubrique — Comptes, Unités, Journal — se
+     * retrouvait en dernier, sous la ligne de flottaison en 1080p. Elle
+     * remonte donc juste après « Général », le reste gardant son ordre. Pour
+     * les autres rôles, rien ne change : la rubrique ne leur est pas visible.
+     */
+    const rubriques = estAdministrateur
+        ? [
+            ...rubriquesVisibles.filter((r) => r.titre === 'Général'),
+            ...rubriquesVisibles.filter((r) => r.titre === 'Administration'),
+            ...rubriquesVisibles.filter(
+                (r) => r.titre !== 'Général' && r.titre !== 'Administration',
+            ),
+        ]
+        : rubriquesVisibles
 
     // RG15 — un agent sans rôle d'encadrement ne voit que sa propre fiche :
     // lui proposer une recherche d'agents n'aurait pas de sens.
@@ -323,7 +353,7 @@ export default function Layout() {
                 </div>
 
                 <nav aria-label="Navigation principale" className="px-3 py-4">
-                    {rubriquesVisibles.map((rubrique) => (
+                    {rubriques.map((rubrique) => (
                         <div key={rubrique.titre} className="mb-5 last:mb-0">
                             <p className="sidebar-heading px-3 mb-2">{rubrique.titre}</p>
                             <ul className="space-y-0.5">

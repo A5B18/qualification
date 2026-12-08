@@ -196,7 +196,7 @@ export const mentoratsApi = {
 
 /** UC10, UC11 — formations et stages (DS05, DS06). */
 export const formationsApi = {
-    lister: (filtres: { agent?: number; type?: string } = {}) =>
+    lister: (filtres: { agent?: number; type?: string; page?: number } = {}) =>
         api.get<PageApi<Formation>>('/parcours/formations/', { params: filtres }),
 
     detail: (id: number) => api.get<Formation>(`/parcours/formations/${id}/`),

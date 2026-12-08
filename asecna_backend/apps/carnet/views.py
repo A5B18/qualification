@@ -56,7 +56,15 @@ class VueCarnet(viewsets.ReadOnlyModelViewSet):
             qs = base.all()
         elif any(utilisateur.aRole(role) for role in ROLES_ENCADREMENT):
             # Section 3 — le chef d'unité suit « les agents de son unité ».
-            qs = base.filter(agent__unite=utilisateur.unite)
+            # UC23 — le carnet est tenu **par l'agent** : la liste du visa se
+            # limite aux comptes qui détiennent ce rôle. Sans ce filtre, le
+            # chef y voyait aussi l'administrateur et les autres encadrants
+            # de son unité, avec un carnet vide qu'il n'y a rien à viser.
+            qs = base.filter(
+                agent__unite=utilisateur.unite,
+                agent__attributions__role__libelle=LibelleRole.AGENT,
+                agent__attributions__active=True,
+            ).distinct()
         else:
             # RG15 — l'agent n'accède qu'à son propre carnet.
             return base.filter(agent=utilisateur)

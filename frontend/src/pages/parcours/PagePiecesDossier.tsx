@@ -8,6 +8,7 @@ import { Paperclip } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
 import { formaterDate } from '../../utils/dates'
+import { formaterTaille } from '../../utils/fichiers'
 
 /**
  * UC26 — Déposer les pièces du dossier (DS14).
@@ -120,7 +121,7 @@ export default function PagePiecesDossier() {
                 <div className="grid gap-4 sm:grid-cols-3 items-end">
                     <div>
                         <label htmlFor="typePiece" className="block text-sm font-medium text-[var(--text)] mb-1">
-                            Type de pièce <span className="text-red-600">*</span>
+                            Type de pièce <span className="text-refus-600">*</span>
                         </label>
                         <select
                             id="typePiece" name="typePiece" required
@@ -134,23 +135,25 @@ export default function PagePiecesDossier() {
                     </div>
                     <div>
                         <label htmlFor="fichier" className="block text-sm font-medium text-[var(--text)] mb-1">
-                            Fichier <span className="text-red-600">*</span>
+                            Fichier <span className="text-refus-600">*</span>
                         </label>
                         <input
                             id="fichier" name="fichier" type="file" required
-                            className="w-full text-sm"
+                            className="w-full form-control"
                         />
-                        <p className="text-xs text-[var(--text-muted)] mt-1">RG24 — 5 Mo au maximum.</p>
                     </div>
                     <button
                         type="submit"
                         disabled={envoiEnCours}
-                        className="btn btn-primary text-white px-4 py-2 text-sm font-medium
- disabled:bg-slate-300"
+                        className="btn btn-primary"
                     >
                         {envoiEnCours ? 'Dépôt…' : 'Déposer'}
                     </button>
                 </div>
+                {/* La mention est sortie de la grille : dans une colonne, elle
+                    décalait le champ fichier d'une ligne par rapport aux deux
+                    autres, que `items-end` alignait sur leur bas. */}
+                <p className="form-hint">RG24 — 5 Mo au maximum par fichier.</p>
             </form>
 
             <section className="card card-flush overflow-x-auto">
@@ -190,7 +193,7 @@ export default function PagePiecesDossier() {
                                     </td>
                                     <td className="text-[var(--text-muted)]">
                                         {piece.tailleFichier
-                                            ? `${(piece.tailleFichier / 1024 / 1024).toFixed(2)} Mo`
+                                            ? formaterTaille(piece.tailleFichier)
                                             : '—'}
                                     </td>
                                     <td className="text-[var(--text-muted)]">
@@ -200,7 +203,7 @@ export default function PagePiecesDossier() {
                                         <button
                                             type="button"
                                             onClick={() => retirer(piece)}
-                                            className="text-red-700 hover:underline"
+                                            className="text-refus-700 hover:underline"
                                         >
                                             Retirer
                                         </button>

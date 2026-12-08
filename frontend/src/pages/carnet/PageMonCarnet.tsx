@@ -3,9 +3,10 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { carnetApi, messageErreurApi } from '../../api'
 import type { CarnetDetail } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
+import { formaterHeures } from '../../utils/nombres'
 import FilActivite, { type Evenement } from '../../components/ui/FilActivite'
 import EtatVide from '../../components/ui/EtatVide'
-import { NotebookPen } from 'lucide-react'
+import { Download, NotebookPen } from 'lucide-react'
 import { formaterDate } from '../../utils/dates'
 
 /**
@@ -40,7 +41,7 @@ function construireFil(carnet: CarnetDetail): Evenement[] {
                     {element.description || 'Aucune précision.'}
                     {Number(element.dureeHeures) > 0 && (
                         <span className="text-[var(--admin-muted)]">
-                            {' · '}{Number(element.dureeHeures)} h
+                            {' · '}{formaterHeures(element.dureeHeures)}
                         </span>
                     )}
                     {apresVisa && (
@@ -190,7 +191,7 @@ export default function PageMonCarnet() {
                                         {carnet.nombreElements}
                                         {carnet.totalHeures > 0 && (
                                             <span className="text-[var(--text-muted)] font-normal">
-                                                {' '}· {carnet.totalHeures} h au total
+                                                {' '}· {formaterHeures(carnet.totalHeures)} au total
                                             </span>
                                         )}
                                     </dd>
@@ -226,8 +227,9 @@ export default function PageMonCarnet() {
                                 <button
                                     type="button"
                                     onClick={telecharger}
-                                    className="btn btn-primary px-4 py-2 text-sm"
+                                    className="btn btn-accent"
                                 >
+                                    <Download size={14} aria-hidden="true" />
                                     Télécharger le carnet validé
                                 </button>
                             ) : (
@@ -253,7 +255,7 @@ export default function PageMonCarnet() {
                         <div className="grid gap-4 sm:grid-cols-3">
                             <div>
                                 <label htmlFor="date" className="block text-sm font-medium text-[var(--text)] mb-1">
-                                    Date <span className="text-red-600">*</span>
+                                    Date <span className="text-refus-600">*</span>
                                 </label>
                                 <input
                                     id="date" name="date" type="date" required max={aujourdhui}
@@ -266,7 +268,7 @@ export default function PageMonCarnet() {
                             </div>
                             <div className="sm:col-span-2">
                                 <label htmlFor="nature" className="block text-sm font-medium text-[var(--text)] mb-1">
-                                    Nature de l'activité <span className="text-red-600">*</span>
+                                    Nature de l'activité <span className="text-refus-600">*</span>
                                 </label>
                                 <input
                                     id="nature" name="nature" type="text" required maxLength={120}
@@ -302,8 +304,7 @@ export default function PageMonCarnet() {
                         <button
                             type="submit"
                             disabled={envoiEnCours}
-                            className="btn btn-primary text-white px-4 py-2 text-sm font-medium
- disabled:bg-slate-300"
+                            className="btn btn-primary"
                         >
                             {envoiEnCours ? 'Enregistrement…' : 'Consigner'}
                         </button>

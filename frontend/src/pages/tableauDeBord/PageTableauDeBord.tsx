@@ -3,18 +3,37 @@ import { Link } from 'react-router-dom'
 import {
     ArrowRight,
     Award,
+    BookCheck,
+    BookOpen,
     BookUser,
+    Building2,
+    CalendarClock,
+    CheckCheck,
     ClipboardList,
+    CloudUpload,
+    Dices,
+    Download,
+    FileClock,
     GraduationCap,
+    HeartHandshake,
     ListChecks,
+    Medal,
+    PencilLine,
     ShieldAlert,
     ShieldCheck,
     Stamp,
+    Users,
     type LucideIcon,
 } from 'lucide-react'
 
 import {
     authentificationApi,
+    carnetApi,
+    copiesApi,
+    coursApi,
+    documentsApi,
+    evaluationsApi,
+    mentoratsApi,
     messageErreurApi,
     periodesEssaiApi,
     qualificationsApi,
@@ -40,6 +59,31 @@ import { useAuth } from '../../store/authContextValue'
  * et ses indicateurs viennent du serveur, a partir des roles reellement
  * attribues (RG22).
  */
+/**
+ * Pictogramme propre à chaque indicateur. Sans lui, les trois tuiles d'un
+ * même rôle portaient la même icône : rien ne les distinguait au premier
+ * coup d'œil. La clé est le libellé renvoyé par le serveur ou composé ici.
+ */
+const ICONE_INDICATEUR: Record<string, LucideIcon> = {
+    'Comptes actifs': Users,
+    'Unités': Building2,
+    'Connexions journalisées': FileClock,
+    'Évaluations à composer': PencilLine,
+    'Notes communiquées': Medal,
+    'Documents à télécharger': Download,
+    'Mentorats en cours': HeartHandshake,
+    'Mentorats à évaluer': BookUser,
+    'Copies à corriger': CheckCheck,
+    'Corrections à valider': ListChecks,
+    'Supports publiés': BookOpen,
+    'Brouillons': CloudUpload,
+    'Agents de mon unité': Users,
+    'Carnets à viser': BookCheck,
+    'Documents à valider': Stamp,
+    "Évaluations d'essai à lancer": Dices,
+    'Maintiens à prévoir (3 mois)': CalendarClock,
+}
+
 const PRESENTATION_ROLE: Record<
     string,
     { icone: LucideIcon; teinte: string; metrique: string }
@@ -51,18 +95,23 @@ const PRESENTATION_ROLE: Record<
     mentor: { icone: BookUser, teinte: 'bg-succes-100 text-succes-700', metrique: 'metrique-succes' },
     evaluateur: { icone: ListChecks, teinte: 'bg-ciel-100 text-ciel-700', metrique: 'metrique-info' },
     instructeur: { icone: Award, teinte: 'bg-attente-100 text-attente-700', metrique: 'metrique-attente' },
-    chefUnite: { icone: Stamp, teinte: 'bg-refus-100 text-refus-700', metrique: 'metrique-refus' },
+    // Le rouge est la couleur du refus dans toute l'application : sur la
+    // tuile du chef d'unité, il faisait lire ses indicateurs comme une
+    // alerte. L'or du logo marque mieux le rôle qui vise et valide.
+    chefUnite: { icone: Stamp, teinte: 'bg-attente-100 text-attente-700', metrique: 'metrique-attente' },
     responsable: { icone: ClipboardList, teinte: 'bg-succes-100 text-succes-700', metrique: 'metrique-succes' },
 }
 
 export default function PageTableauDeBord() {
-    const { utilisateur } = useAuth()
+    const { utilisateur, aUnDesRoles } = useAuth()
     const [donnees, setDonnees] = useState<TableauDeBord | null>(null)
     const [erreur, setErreur] = useState<string | null>(null)
     const [chargement, setChargement] = useState(true)
     // RG3 — périodes d'essai à évaluer ; RG20 — maintiens à prévoir.
     const [essaisAEvaluer, setEssaisAEvaluer] = useState<number | null>(null)
     const [maintiensAPrevoir, setMaintiensAPrevoir] = useState<number | null>(null)
+    // Les autres compteurs, par clé ; absents tant que la réponse n'est pas là.
+    const [compteurs, setCompteurs] = useState<Record<string, number>>({})
 
     useEffect(() => {
         let annule = false
@@ -99,6 +148,94 @@ export default function PageTableauDeBord() {
         }
     }, [])
 
+    // Indicateurs des autres modules, demandés ici pour la même raison
+    // (figure D1). Chaque rôle ne demande que ce qui le concerne ; un refus
+    // reste sans effet, la tuile n'apparaît simplement pas.
+    useEffect(() => {
+        let annule = false
+        const poser = (cle: string, valeur: number) => {
+            if (!annule) setCompteurs((courants) => ({ ...courants, [cle]: valeur }))
+        }
+        const ignorer = () => undefined
+
+        if (aUnDesRoles('agent')) {
+            // RG15 — le serveur ne renvoie à l'agent que ses propres copies
+            // et ses propres documents : les comptes sont déjà les siens.
+            Promise.all([evaluationsApi.lister(), copiesApi.lister()])
+                .then(([evaluations, copies]) => {
+                    const rendues = new Set(
+                        (copies.data.results ?? [])
+                            .filter((copie) => copie.statut !== 'enCours')
+                            .map((copie) => copie.evaluation),
+                    )
+                    // RG23 puis RG18, exactement comme l'écran « Mes évaluations ».
+                    poser('aComposer', (evaluations.data.results ?? []).filter(
+                        (evaluation) => evaluation.ouverte && !rendues.has(evaluation.id),
+                    ).length)
+                })
+                .catch(ignorer)
+            // RG16 — une note n'existe pour l'agent qu'une fois validée.
+            copiesApi.lister({ statut: 'validee' })
+                .then((r) => poser('notes', r.data.count)).catch(ignorer)
+            // RG17 — seul un document validé se télécharge.
+            documentsApi.lister({ statut: 'valide' })
+                .then((r) => poser('aTelecharger', r.data.count)).catch(ignorer)
+        }
+
+        if (aUnDesRoles('mentor')) {
+            mentoratsApi.lister()
+                .then((r) => {
+                    const miens = r.data.results ?? []
+                    poser('mentoratsEnCours', miens.filter((m) => m.enCours).length)
+                    // UC9 — un mentorat terminé attend encore sa note.
+                    poser('mentoratsAEvaluer', miens.filter(
+                        (m) => !m.enCours && m.note === null,
+                    ).length)
+                })
+                .catch(ignorer)
+        }
+
+        if (aUnDesRoles('evaluateur')) {
+            copiesApi.lister({ statut: 'soumise' })
+                .then((r) => poser('aCorriger', r.data.count)).catch(ignorer)
+            // UC16 — la note provisoire attend d'être rendue définitive.
+            copiesApi.lister({ statut: 'corrigee' })
+                .then((r) => poser('aValiderCopie', r.data.count)).catch(ignorer)
+        }
+
+        if (aUnDesRoles('instructeur')) {
+            coursApi.lister()
+                .then((r) => {
+                    const miens = (r.data.results ?? []).filter(
+                        (cours) => cours.instructeur === utilisateur?.id,
+                    )
+                    poser('supportsPublies', miens.filter((c) => c.publie).length)
+                    poser('brouillons', miens.filter((c) => !c.publie).length)
+                })
+                .catch(ignorer)
+        }
+
+        if (aUnDesRoles('chefUnite')) {
+            // UC24, RG10 — un carnet redevient « à viser » dès qu'une activité
+            // y est consignée après le visa. Ceux qui n'ont aucune activité ne
+            // sont pas comptés : il n'y a rien à viser.
+            carnetApi.lister({ valide: 'false' })
+                .then((r) => poser('carnetsAViser', (r.data.results ?? []).filter(
+                    (carnet) => carnet.nombreElements > 0,
+                ).length))
+                .catch(ignorer)
+        }
+
+        if (aUnDesRoles('chefUnite', 'responsable')) {
+            documentsApi.lister({ statut: 'enAttente' })
+                .then((r) => poser('documentsAValider', r.data.count)).catch(ignorer)
+        }
+
+        return () => {
+            annule = true
+        }
+    }, [aUnDesRoles, utilisateur?.id])
+
     if (chargement) {
         return <p className="text-[var(--text-muted)]">Chargement du tableau de bord…</p>
     }
@@ -113,9 +250,36 @@ export default function PageTableauDeBord() {
 
     const blocs = donnees?.blocs ?? []
 
-    /** Indicateurs du module « parcours », selon le rôle du bloc. */
+    /** Indicateurs des autres modules, selon le rôle du bloc. */
     function indicateursParcours(role: string) {
         const supplementaires: { libelle: string; valeur: number | string }[] = []
+        const ajouter = (libelle: string, valeur: number | undefined) => {
+            if (valeur !== undefined) supplementaires.push({ libelle, valeur })
+        }
+
+        if (role === 'agent') {
+            ajouter('Évaluations à composer', compteurs.aComposer)
+            ajouter('Notes communiquées', compteurs.notes)
+            ajouter('Documents à télécharger', compteurs.aTelecharger)
+        }
+        if (role === 'mentor') {
+            ajouter('Mentorats en cours', compteurs.mentoratsEnCours)
+            ajouter('Mentorats à évaluer', compteurs.mentoratsAEvaluer)
+        }
+        if (role === 'evaluateur') {
+            ajouter('Copies à corriger', compteurs.aCorriger)
+            ajouter('Corrections à valider', compteurs.aValiderCopie)
+        }
+        if (role === 'instructeur') {
+            ajouter('Supports publiés', compteurs.supportsPublies)
+            ajouter('Brouillons', compteurs.brouillons)
+        }
+        if (role === 'chefUnite') {
+            ajouter('Carnets à viser', compteurs.carnetsAViser)
+        }
+        if (role === 'chefUnite' || role === 'responsable') {
+            ajouter('Documents à valider', compteurs.documentsAValider)
+        }
         if (
             (role === 'chefUnite' || role === 'evaluateur')
             && essaisAEvaluer !== null
@@ -183,7 +347,8 @@ export default function PageTableauDeBord() {
                         >
                             {indicateursEnVedette.map((indicateur) => {
                                 const presentation = PRESENTATION_ROLE[indicateur.role]
-                                const Icone = presentation?.icone ?? ClipboardList
+                                const Icone = ICONE_INDICATEUR[indicateur.libelle]
+                                    ?? presentation?.icone ?? ClipboardList
                                 return (
                                     <article
                                         key={`${indicateur.role}-${indicateur.libelle}`}
@@ -197,10 +362,16 @@ export default function PageTableauDeBord() {
                                         </span>
                                         <p className="small-box-label">{indicateur.libelle}</p>
                                         <p className="small-box-value">{indicateur.valeur}</p>
-                                        <p className="text-xs font-semibold text-asecna-600 mt-1.5">
-                                            {INTITULES_ROLES[indicateur.role as LibelleRole]
-                                             ?? indicateur.role}
-                                        </p>
+                                        {/* RG22 — le rôle n'est rappelé que
+                                            lorsque le compte en cumule
+                                            plusieurs : sinon il se répétait
+                                            sous chacune des trois tuiles. */}
+                                        {blocs.length > 1 && (
+                                            <p className="text-xs font-semibold text-asecna-600 mt-1.5">
+                                                {INTITULES_ROLES[indicateur.role as LibelleRole]
+                                                 ?? indicateur.role}
+                                            </p>
+                                        )}
                                     </article>
                                 )
                             })}

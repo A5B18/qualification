@@ -14,8 +14,10 @@ Il ne contient aucune règle de gestion, seulement de la présentation.
 from __future__ import annotations
 
 import io
+from datetime import date, datetime
 
 from django.core.files.base import ContentFile
+from django.utils import timezone
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -38,8 +40,21 @@ MENTION_PROVISOIRE = (
 # =============================================================================
 
 def ligne(libelle, valeur):
-    """Une ligne « libellé / valeur » d'un tableau."""
-    return [libelle, '—' if valeur in (None, '') else str(valeur)]
+    """
+    Une ligne « libelle / valeur » d'un tableau.
+
+    Les dates sont mises au format francais : `str()` sur un `date` rend la
+    forme ISO de Python (« 2025-12-02 »), qui se retrouvait telle quelle sur
+    le document imprime et dans son apercu a l'ecran.
+    """
+    if valeur in (None, ''):
+        return [libelle, '—']
+    if isinstance(valeur, datetime):
+        valeur = timezone.localtime(valeur) if timezone.is_aware(valeur) else valeur
+        return [libelle, valeur.strftime('%d/%m/%Y a %H:%M').replace(' a ', ' à ')]
+    if isinstance(valeur, date):
+        return [libelle, valeur.strftime('%d/%m/%Y')]
+    return [libelle, str(valeur)]
 
 
 def oui_non(valeur):

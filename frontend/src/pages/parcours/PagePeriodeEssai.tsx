@@ -4,6 +4,7 @@ import { messageErreurApi, periodesEssaiApi, utilisateursApi } from '../../api'
 import { useAuth } from '../../store/authContextValue'
 import type { PeriodeEssai, Utilisateur } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
+import { formaterNote } from '../../utils/nombres'
 import { Hourglass } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
@@ -106,7 +107,7 @@ export default function PagePeriodeEssai() {
                     <div className="grid gap-4 sm:grid-cols-3 items-end">
                         <div>
                             <label htmlFor="agent" className="block text-sm font-medium text-[var(--text)] mb-1">
-                                Agent <span className="text-red-600">*</span>
+                                Agent <span className="text-refus-600">*</span>
                             </label>
                             <select
                                 id="agent" name="agent" required
@@ -122,7 +123,7 @@ export default function PagePeriodeEssai() {
                         </div>
                         <div>
                             <label htmlFor="dateDebut" className="block text-sm font-medium text-[var(--text)] mb-1">
-                                Date de début <span className="text-red-600">*</span>
+                                Date de début <span className="text-refus-600">*</span>
                             </label>
                             <input
                                 id="dateDebut" name="dateDebut" type="date" required
@@ -134,7 +135,7 @@ export default function PagePeriodeEssai() {
                         </div>
                         <button
                             type="submit"
-                            className="btn btn-primary text-white px-4 py-2 text-sm font-medium"
+                            className="btn btn-primary"
                         >
                             Enregistrer
                         </button>
@@ -149,6 +150,7 @@ export default function PagePeriodeEssai() {
                     titre="Aucune période d'essai"
                     message="Ouvrez-en une avec le formulaire ci-dessus : la date de fin est calculée à trois mois, jamais saisie (RG1)."
                     icone={Hourglass}
+                encadre
                 />
             ) : (
                 <section className="space-y-4">
@@ -170,11 +172,16 @@ export default function PagePeriodeEssai() {
 // Fiche d'une période (DS02)
 // =============================================================================
 
+/**
+ * Les états passent par les pastilles de la charte plutôt que par les teintes
+ * brutes de Tailwind : celles-ci restaient en texte foncé sur fond très clair,
+ * illisible en mode sombre, alors que `.badge-*` y change de nuance.
+ */
 const COULEURS_ETAT: Record<string, string> = {
-    enCours: 'bg-asecna-50 text-asecna-800',
-    concluante: 'bg-green-50 text-green-800',
-    nonConcluante: 'bg-orange-50 text-orange-800',
-    contratRompu: 'bg-red-50 text-red-800',
+    enCours: 'badge-asecna',
+    concluante: 'badge-success',
+    nonConcluante: 'badge-warning',
+    contratRompu: 'badge-danger',
 }
 
 function FichePeriode({
@@ -232,18 +239,14 @@ function FichePeriode({
                         {periode.agentDetail?.matricule}
                     </p>
                 </div>
-                <span
-                    className={`rounded px-2 py-1 text-xs font-medium ${
-                        COULEURS_ETAT[periode.etat] ?? 'bg-[var(--surface-sunken)] text-[var(--text)]'
-                    }`}
-                >
+                <span className={`badge ${COULEURS_ETAT[periode.etat] ?? 'badge-gray'}`}>
                     {periode.libelleEtat}
                 </span>
             </header>
 
             {/* RG3 — alerte à J-14 */}
             {periode.evaluationAFaire && (
-                <p className="mt-3 text-sm text-orange-800 bg-orange-50 border border-orange-200 rounded px-3 py-2">
+                <p className="alerte alerte-alerte mt-3">
                     RG3 — l'évaluation de fin de période est à lancer
                     {periode.joursAvantEvaluation >= 0
                         ? ` (dans ${periode.joursAvantEvaluation} jour${periode.joursAvantEvaluation > 1 ? 's' : ''})`
@@ -262,7 +265,7 @@ function FichePeriode({
                     libelle="Renouvellements"
                     valeur={`${periode.nombreRenouvellements} / 1`}
                 />
-                <Ligne libelle="Note" valeur={periode.note ?? '—'} />
+                <Ligne libelle="Note" valeur={formaterNote(periode.note)} />
                 <Ligne
                     libelle="Évaluée par"
                     valeur={periode.evaluateurDetail?.nomComplet ?? '—'}
@@ -354,7 +357,7 @@ function FichePeriode({
                     <div className="grid gap-3 sm:grid-cols-3">
                         <div>
                             <label htmlFor={`note-${periode.id}`} className="block text-sm font-medium text-[var(--text)] mb-1">
-                                Note /100 <span className="text-red-600">*</span>
+                                Note /100 <span className="text-refus-600">*</span>
                             </label>
                             <input
                                 id={`note-${periode.id}`} name="note" type="number"
@@ -380,7 +383,7 @@ function FichePeriode({
                     </div>
                     <button
                         type="submit"
-                        className="btn btn-primary text-white px-4 py-2 text-sm font-medium"
+                        className="btn btn-primary"
                     >
                         Enregistrer le résultat
                     </button>

@@ -323,3 +323,35 @@ class TestAccesAdministrateur(ContratApiTestCase):
             reponse.json()['count'], 1,
             "Un agent simple voit plus que sa propre fiche (RG15).",
         )
+
+
+class TestMessagesDErreur(ContratApiTestCase):
+    """
+    Les messages d'erreur rendus à l'écran sont en français.
+
+    Ce qui remontait jusqu'ici d'une fiche supprimée ou d'un identifiant
+    inventé était la phrase anglaise de `get_object_or_404` — « No Utilisateur
+    matches the given query. » — qui nommait de surcroît la classe Python du
+    modèle. Elle arrivait telle quelle dans le bandeau rouge de l'écran.
+    """
+
+    def test_une_fiche_inexistante_repond_en_francais(self):
+        self.connecter(self.administrateur)
+        urls = [
+            '/api/v1/comptes/utilisateurs/999999/',
+            '/api/v1/comptes/unites/999999/',
+            '/api/v1/parcours/periodes-essai/999999/',
+            '/api/v1/carnet/carnets/999999/',
+            '/api/v1/documents/999999/',
+            '/api/v1/cours/999999/',
+        ]
+        for url in urls:
+            with self.subTest(url=url):
+                reponse = self.client.get(url)
+                self.assertEqual(reponse.status_code, status.HTTP_404_NOT_FOUND)
+                corps = reponse.json()['error']
+                self.assertEqual(corps['code'], 'not_found')
+                self.assertEqual(
+                    corps['message'], 'Ressource introuvable.',
+                    f"Message d'erreur non traduit sur {url} : {corps['message']}",
+                )

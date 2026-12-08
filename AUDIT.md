@@ -869,6 +869,224 @@ Trois défauts corrigés en chemin, tous dans le code touché :
   `warning`, `info` au lieu de `succes`, `attente`, `ciel`). Toutes les cartes
   portaient donc le liseré marine par défaut.
 
+### 10.7 Revue visuelle pilotée des écrans (7 décembre 2026)
+
+Chrome a été piloté en CDP (protocole de débogage, sans dépendance ajoutée)
+sur la base `asecna_qip` : **67 captures** couvrant les 29 écrans, chaque
+écran étant vu par le rôle qui le possède, en clair et en sombre.
+
+**Résultat d'ensemble.** Aucune erreur de console, aucune réponse HTTP ≥ 400
+inattendue, aucun écran vide. Les deux 403 relevés sont des refus voulus :
+`/comptes/moi/` avant connexion, et l'ouverture d'une évaluation déjà
+composée (RG18).
+
+**Neuf défauts trouvés et corrigés.**
+
+| # | Écran | Défaut | Correction |
+|---|---|---|---|
+| 1 | tous, administrateur | Huit entrées de **son propre menu** menaient à « Accès refusé » : `RouteProtegee` ignorait l'exception que le menu et le serveur (`role_requis(..., autoriser_administrateur=True)`) lui accordent déjà | exception d'administrateur dans `RouteProtegee` (`App.tsx`) |
+| 2 | tous, mode sombre | `.btn-primary` : texte blanc sur `#8599cf`, **2,6:1** | texte marine `#0c112a`, **7,2:1** |
+| 3 | tous, mode sombre | liens et icônes `text-asecna-600/700` (« Ouvrir », « Régénérer », icônes de carte) : **1,4:1**, illisibles | ciel `#8fcdf2`, **7,4:1** |
+| 4 | tous, mode sombre | « Validé » et « Rejeté » se lisaient tous deux **blancs** : la couleur ne distinguait plus les états | nuances 300 : vert **9,1:1**, rouge **7,1:1** |
+| 5 | Réglages, mode sombre | le mode **choisi** gardait un fond clair sous un texte clair | la teinte suit le thème |
+| 6 | Documents à valider | titre de section en `text-asecna-900` : invisible sur fond sombre | suit `--text-strong` |
+| 7 | Mes évaluations | « Composer » proposé sur une évaluation **déjà rendue** : l'agent tombait sur un écran de refus (RG18) | mention « Déjà composée (RG18) » |
+| 8 | Mes pièces, Cours | tout fichier de moins de 5 Ko s'affichait « 0.00 Mo » | `utils/fichiers.ts` : « 1,9 Ko », « 2,35 Mo » |
+| 9 | Journal des connexions | « 61 enregistrement s » | pluriel recollé |
+
+Les corrections 2 à 4 et 6 tenaient à la même cause : une règle écrite dans
+`@layer components` ne passe **jamais** devant une classe utilitaire de
+Tailwind, qui vit dans `@layer utilities`, quelle que soit sa spécificité.
+Les reprises de contraste sont donc regroupées **hors couche**, en fin de
+`index.css`, avec ce rappel en commentaire.
+
+**Deux points de cohérence, dans le prolongement de « l'or et le bleu ».**
+
+- **Le téléchargement est partout en or.** Il se présentait de trois façons :
+  bouton or (copie, cours), bouton marine (carnet, mes documents) et simple
+  lien souligné (production de documents). Les sept boutons portent
+  maintenant `btn-accent` et l'icône de téléchargement. Le marine reste à
+  l'action principale du formulaire (Enregistrer, Valider, Produire).
+- **Le chef d'unité n'est plus en rouge.** Ses trois tuiles d'indicateurs
+  portaient le liseré du refus : « Agents de mon unité : 9 » se lisait comme
+  une alerte. Elles passent à l'or, couleur du rôle qui vise et valide.
+
+**Jeu de démonstration.** L'écran de composition (UC15, DS09) n'était plus
+atteignable : les trois agents avaient composé l'unique évaluation ouverte, et
+RG18 interdit de recomposer. Le semis laisse désormais **Aminata SANKARA
+(0008) sans copie** — la copie corrigée en attente de validation est portée
+par Fatoumata (0002) — et la copie semée en double sur Aminata a été retirée
+de la base active. Les 310 tests passent.
+
+**Ce que la revue avait laissé ouvert** a été repris dans la foulée : voir
+§10.8. Seul subsiste le fait que les écrans de liste affichent les comptes
+repris de l'ancienne base — question de données, pas de code (§10.4).
+
+### 10.8 Reprise des défauts restants (7 décembre 2026)
+
+Deuxième passe, après la revue du §10.7. Les six points laissés ouverts, plus
+les défauts ponctuels inventoriés depuis le 3 décembre. Vérification : 311
+tests au vert, `tsc` et `eslint` sans régression, build de production propre,
+et 38 captures pilotées en clair et en sombre.
+
+**1. Le tableau de bord n'avait qu'une carte.** Un agent y lisait son rôle et
+rien d'autre. Chaque rôle reçoit maintenant ses indicateurs, **demandés par le
+navigateur** : la figure D1 interdit à `comptes` de dépendre d'une autre
+application, le serveur ne peut donc pas les calculer. Un refus (403) reste
+sans effet — la tuile n'apparaît pas. Les règles sont celles des écrans
+correspondants : RG23 puis RG18 pour « à composer », RG16 pour les notes,
+RG17 pour les téléchargements, RG10 pour les carnets à viser (seuls ceux qui
+portent au moins une activité). Chaque indicateur a de plus **sa propre
+icône** : les trois cartes partageaient la même, et répétaient le libellé du
+rôle, qui ne s'affiche plus que si l'agent en cumule plusieurs (RG22).
+
+**2. « Mes documents » montrait à l'administrateur les documents de tous.** Le
+titre devient « Documents », dans l'écran comme dans le menu, dès que le rôle
+voit au-delà de son propre dossier (RG15), et le sous-titre le dit.
+
+**3. La liste du visa incluait les comptes sans carnet.** UC23 — le carnet est
+tenu **par l'agent** : `get_queryset` ne retient plus que les comptes qui
+portent ce rôle. L'administrateur et le chef d'unité, qui s'y affichaient à
+« 0 activité », en sortent.
+
+**4. La page 404 était le seul écran sans barre latérale.** La route passe
+**dans** la mise en page ; la carte ne prend plus toute la hauteur. Sans
+session, `RouteProtegee` mène d'abord à la connexion.
+
+**5. Les nombres étaient en anglais.** « 85.00 », « 66.67 », « 7.5 h » :
+`utils/nombres.ts` rend « 85 », « 66,67 », « 7,5 h » sur dix écrans. Les
+champs de saisie gardent la forme brute, sans quoi `<input type="number">`
+refuserait la virgule.
+
+**6. Le message d'une fiche inexistante était en anglais.** Ouvrir
+`/comptes/utilisateurs/999999` affichait « No Utilisateur matches the given
+query. » — la phrase non traduite de `get_object_or_404`, qui nommait de plus
+la classe Python du modèle. Le gestionnaire d'exceptions rend « Ressource
+introuvable. » pour tout `Http404`, en laissant passer un message posé à la
+main dans une vue. Verrouillé par `TestMessagesDErreur`.
+
+**7. La rubrique ADMINISTRATION tombait sous la ligne de flottaison.** Depuis
+que l'administrateur voit tous les écrans, son menu compte dix-neuf entrées.
+Sa rubrique propre remonte juste après « Général ».
+
+**8. Les boutons et les couleurs sont rentrés dans la charte.** Vingt-quatre
+attributs `className` empilaient des utilitaires qui redéfinissaient `.btn`
+(`text-white px-4 py-2 text-sm font-medium disabled:bg-slate-300`) ; trois
+boutons portaient des verts et des rouges bruts de Tailwind, dont les deux de
+la fiche utilisateur. Toutes les teintes de l'application passent désormais
+par les jetons de la palette, les pastilles d'état par `.badge-*` et les
+encarts d'avertissement par `.alerte-*`.
+
+**9. Quatre reprises de contraste en mode sombre**, toutes mesurées au
+navigateur plutôt qu'à l'œil :
+
+| Élément | Avant | Après |
+|---|---|---|
+| `.btn-success` (Viser, Valider) | blanc sur #2dd4bf — **1,8:1** | marine 950 — 10,2:1 |
+| `.btn-danger` (Rejeter, Désactiver) | blanc sur #f87171 — **2,7:1** | marine 950 — 6,9:1 |
+| `text-refus-700` posé sur la page | #b91c1c — **3,0:1** | nuance 300 — 7,1:1 |
+| ligne choisie d'une liste de visa | `bg-asecna-50`, texte clair sur fond clair | teinte du thème + filet |
+
+La nuance 700 reste foncée **lorsqu'elle est posée sur sa propre teinte
+claire** (tuiles d'icône, bandeau d'une fenêtre modale) : le fond y reste
+clair dans les deux modes. Deux classes passent devant une seule.
+
+**10. Défauts de présentation ponctuels.** Les champs fichier prennent
+`form-control` et le bouton natif du sélecteur est habillé ; les filtres des
+Corrections et des Formations, posés seuls dans un `<div>`, prenaient toute
+la largeur (`.form-control` est en `width: 100%`) et reprennent la barre des
+autres écrans de liste ; huit états vides flottaient hors carte (`encadre`) ;
+la ligne de dépôt s'aligne enfin, la mention RG24 étant sortie de la grille ;
+la colonne « H » du carnet devient « Durée ».
+
+**11. L'aperçu d'un document ne montrait pas ce que le PDF imprime.** Il
+parcourait tout `getInformations()` : noms techniques des champs
+(`nomComplet`, `dateRecrutement`) et données qui n'ont rien à faire sur un
+document officiel — identifiant interne, état du compte, liste des rôles. Il
+reprend les quatre lignes libellées du canevas. Les dates y sortaient par
+ailleurs en ISO (« 2025-12-02 ») : `core/pdf.ligne()` les met au format
+français, ce qui corrige **l'écran et le PDF d'un coup**, pour les quatre
+types de document.
+
+**12. Une incohérence du jeu de démonstration.** Le stage qualifiant d'Aminata
+SANKARA se terminait dix mois **avant** de commencer : le bordereau d'envoi
+affichait la plage à l'envers. Tout se place maintenant avant la date
+d'obtention, elle-même calculée pour que le maintien soit en alerte (RG20).
+
+### 10.9 Banque de mille questions et évaluations de cent (7 décembre 2026)
+
+Demande de l'unité : **les évaluations portent cent questions, et la banque en
+compte au moins mille**, sur l'informatique, les équipements informatiques de
+l'aviation, la maintenance des radios, les généralités ASECNA et les unités du
+MIRE.
+
+**La banque : 1 012 questions engendrées, 1 018 actives en base.** Elle vit
+dans `apps/evaluations/banque_demo/`, un module par partie de RG4. Écrire mille
+questions à la main aurait donné un fichier illisible et invérifiable ; chaque
+module tient donc des **référentiels** — faits réels du métier : bandes de
+l'Annexe 10 de l'OACI, ports de l'IANA, couches du modèle OSI, codes de réponse
+HTTP, instruments de mesure et de météorologie, balisage lumineux, unités du
+service MIRE, règles de gestion RG1 à RG24, cas d'utilisation UC1 à UC26 — et
+des **moules** qui en tirent les énoncés dans les deux sens. Trois propriétés
+sont tenues par construction, et verrouillées par
+`apps/evaluations/tests_banque_demo.py` :
+
+- **les distracteurs viennent du même référentiel que la bonne réponse**, ce
+  qui les rend plausibles — un QCM dont la bonne réponse est la seule à être
+  formulée sérieusement ne mesure rien ;
+- **le tirage est déterministe** : même contenu, même ordre, mêmes propositions
+  au même rang d'un semis à l'autre, sans quoi une capture du mémoire ne serait
+  pas reproductible ;
+- **aucun énoncé n'est répété**, et chaque question a exactement une bonne
+  réponse parmi au moins deux propositions distinctes.
+
+**Les faits institutionnels ont été vérifiés** auprès de sources publiques
+(conventions constitutives, documents de l'OACI) : création par la convention
+de Saint-Louis du 12 décembre 1959, convention de Dakar du 25 octobre 1974,
+siège à Dakar, dix-huit États membres dont la France, six FIR, environ
+16,1 millions de km², trois écoles — EAMAC à Niamey, ERSI à Douala, ERNAM à
+Dakar. **La liste nominative des dix-sept États africains n'ayant pas pu être
+vérifiée en entier**, seuls les onze membres confirmés par les sources
+donnent lieu à un énoncé.
+
+**Un test de langue, et ce qu'il a trouvé.** Des énoncés assemblés par des
+moules produisent des fautes d'accord que la relecture ne voit pas à cette
+échelle : « de le routeur », « Lorsque une liaison », « la propriété
+d'cohérence », « Le mtbf » (`str.capitalize()` abaisse les sigles). Le test
+`TestLangue` balaie les mille énoncés et leurs trois mille propositions ; il a
+relevé 158 textes fautifs au premier passage, puis 17 après une première
+correction. Les contractions sont désormais tenues par des fonctions
+(`de_`, `du`, `au`, `que`, `lorsque`, `majuscule`) plutôt que par l'attention
+du rédacteur.
+
+**L'évaluation : cent questions, 34 / 33 / 33.** Le dossier ne fixe aucun
+nombre — RG4 n'impose que la couverture des trois parties, RG21 que le tirage
+soit sans remise. Cent est donc un **format retenu par l'unité**, et non une
+règle de gestion : il est porté par `QUESTIONS_PAR_EVALUATION` des deux côtés
+et reste modifiable à chaque tirage.
+
+**Quatre défauts que le passage à cette échelle a révélés :**
+
+| Défaut | Pourquoi il ne se voyait pas avant |
+|---|---|
+| **Quatre listes tronquées en silence** — banque (1 018), journal (151), comptes (32), formations (25) | L'API pagine par vingt et renvoie `count` ; les écrans ne lisaient que `results`. Tant qu'aucune liste ne dépassait vingt lignes, rien ne manquait à l'écran. |
+| **Les cent questions sortaient en trois blocs non annoncés** | `selectionner()` mélange le tirage, mais la relation M2M le reperd : `getQuestions()` reprenait l'ordre par défaut du modèle (`-dateCreation`), soit l'ordre du semis. Sur six questions, cela ne se remarquait pas. |
+| **Le compte à rebours affichait « 167:41:46 »** | Le créneau de démonstration dure sept jours ; au-delà d'un jour, un nombre d'heures ne se lit plus. |
+| **La page de composition fait 21 700 px** | Cent questions sur une page. Mesuré : 101 cartes, 374 propositions, DOM prêt en 269 ms — la tenue est bonne, mais l'épreuve a besoin de repères. |
+
+Les corrections : un composant `Pagination` partagé (la pagination maison du
+journal a été reprise dessus) ; `getQuestions()` trie désormais par partie puis
+par identifiant, et l'écran de composition annonce chaque partie par un
+intertitre — « GÉNÉRALITÉS ASECNA — 34 QUESTIONS » ; le compte à rebours passe
+aux jours au-delà de vingt-quatre heures.
+
+**Deux énoncés de la banque existaient déjà dans l'ancienne base** et n'ont
+donc pas été recréés : « Un ILS comprend un localizer et un glide path. » et
+« Que signifie le sigle ASECNA ? ». Cette dernière, telle qu'elle est en base,
+donne la forme courte du nom — « Agence pour la Sécurité de la Navigation
+Aérienne » — là où la banque donne le nom complet. Elle n'a pas été modifiée :
+c'est une donnée de l'utilisatrice (§10.4, point 6).
+
 ### 10.4 Ce qui reste ouvert
 
 1. **Les canevas PDF** (point 10 du §9) — le seul écart qui demande une
@@ -887,3 +1105,13 @@ Trois défauts corrigés en chemin, tous dans le code touché :
    plus depuis que le téléchargement passe par l'API (10.6). Conservés.
 5. **`hors_perimetre/agents/`** — application mise de côté au lot 1, conservée
    telle quelle.
+6. **Les comptes repris de l'ancienne base** (`ASE-2024-xxxx`, matricules
+   `ASE-…`) apparaissent dans les écrans de liste à côté des neuf comptes de
+   démonstration `QIP-DEMO-xxxx` : Corrections en compte neuf, Périodes
+   d'essai huit, et le tableau de bord de l'administrateur annonce « 32
+   comptes actifs ». **Rien n'a été supprimé** : ce sont vos données. Trois
+   voies possibles, à votre choix — (a) les laisser et filtrer les captures du
+   mémoire sur l'unité QIP, ce que les filtres existants permettent déjà ;
+   (b) les désactiver, l'historique étant préservé (ENF3) ; (c) les purger de
+   `asecna_qip`, `asecna_dev` et `fixtures/transfert-sqlite.json` les
+   conservant.

@@ -148,7 +148,7 @@ compte cumulant deux rôles (RG22). Mot de passe commun : **`password`**.
 | `boukary.traore` | Boukary TRAORÉ | instructeur |
 | `salimata.compaore` | Salimata COMPAORÉ | chef d'unité |
 | `rasmane.nikiema` | Rasmané NIKIEMA | responsable |
-| `aminata.sankara` | Aminata SANKARA | **agent + mentor** (RG22) |
+| `aminata.sankara` | Aminata SANKARA | **agent + mentor** (RG22) — laissée **sans copie**, c'est par elle qu'on essaie la composition (UC15) |
 | `hamadou.diallo` | Hamadou DIALLO | agent (mentorat terminé et évalué) |
 
 > **Identifiant de connexion** : il est distinct du matricule et suit la
@@ -177,13 +177,14 @@ RG17 ne se voit pas.
 
 | Écran | Ce qui est en place | Ce que cela démontre |
 |---|---|---|
-| Mes documents · Documents à valider | rapport de période d'essai **validé**, rapport de fin de mentorat **validé**, bordereau **en attente**, bordereau **rejeté** avec motif | RG17 : seuls les deux premiers se téléchargent ; les autres sont refusés par le serveur |
+| Documents · Documents à valider | rapport de période d'essai **validé**, rapport de fin de mentorat **validé**, bordereau **en attente**, bordereau **rejeté** avec motif | RG17 : seuls les deux premiers se téléchargent ; les autres sont refusés par le serveur |
 | Mon carnet · Carnets à viser | un carnet **validé**, un carnet dont le visa a été relancé par un ajout postérieur | UC24 et RG10 |
 | Mes notes · Corrections | une copie **validée** (85/100, avec un avis), une copie **corrigée** en attente de validation | UC16, UC17, UC18 et RG16 : la copie corrigée ne se télécharge qu'une fois validée |
 | Cours et supports | quatre supports **avec fichier**, dont un brouillon | UC20 : le téléchargement passe par l'API ; le brouillon est refusé aux agents |
 | Mes pièces | quatre pièces, toutes avec un PDF ouvrable | UC26 et RG24 |
 | Mon parcours · Périodes d'essai | essai à J-14, essai renouvelé puis concluant, mentorat en cours, mentorat terminé et noté, qualification dont le maintien est dans deux mois, stage en attente de résultat | RG2, RG3, RG5, RG8, RG19, RG20, UC11 |
-| Banque de questions · Générer | douze questions sur les trois parties, une évaluation d'essai ouverte | RG4, RG11, RG23 |
+| Banque de questions · Générer | plus de mille questions sur les trois parties, une évaluation d'essai ouverte de cent questions | RG4, RG11, RG23 |
+| Mes évaluations · Composer | l'évaluation ouverte, que **seule Aminata SANKARA (0008)** n'a pas encore rendue | UC15 et RG18 : les deux autres agents y lisent « Déjà composée » |
 
 Les PDF du jeu (pièces, supports) sont **réellement engendrés** par
 `core/pdf.py`, le même module que les rapports et le carnet : le dépôt ne
@@ -205,6 +206,15 @@ s'ouvre vraiment.
 Le menu n'affiche que les entrées correspondant aux rôles détenus. Ce
 filtrage n'est qu'un confort : le contrôle d'accès réel est appliqué par le
 serveur (`role_requis()`, ENF2), et vérifié par les tests.
+
+Deux précisions sur ce tableau :
+
+- L'entrée « Mes documents » s'intitule **« Documents »** pour tout rôle qui
+  voit au-delà de son propre dossier (RG15) : l'écran lui montre alors les
+  documents de tous les agents, et le titre doit le dire.
+- Pour l'administrateur, la rubrique **Administration** est placée juste après
+  « Général » : son menu compte dix-neuf entrées, et elle tombait autrement
+  sous la ligne de flottaison.
 
 ---
 
@@ -426,12 +436,34 @@ une période renouvelée puis concluante (RG2), un mentorat en cours (RG8,
 RG19), une qualification dont le maintien est dû dans deux mois (RG20) et un
 stage qualifiant en attente de résultat (UC11).
 
-Depuis le lot 3, il crée aussi une **banque de 8 questions actives** réparties
-sur les trois parties de RG4, et une **évaluation d'essai ouverte** de
-6 questions (2 par partie), prête pour la composition. La commande propose
-douze questions mais en écarte quatre, dont l'énoncé figurait déjà en banque,
-et le dit explicitement : c'est le garde-fou décrit dans AUDIT.md, §10.1
-écart E4.
+Depuis le lot 3, il crée aussi la **banque de questions** et une **évaluation
+d'essai ouverte**, prête pour la composition.
+
+La banque compte **plus de mille questions actives**, réparties sur les trois
+parties de RG4 — environ 250 « généralités ASECNA », 570 « connaissances
+techniques » et 200 « unité d'affectation ». Elle n'est pas écrite en dur dans
+la commande : elle est engendrée par le paquet
+`apps/evaluations/banque_demo/`, un module par partie. Chaque module tient des
+*référentiels* — bandes de fréquence de l'Annexe 10 de l'OACI, ports de
+l'IANA, couches du modèle OSI, unités du service MIRE, règles de gestion du
+dossier — et des *moules* qui en tirent les énoncés dans les deux sens
+(« quelle bande pour le VOR ? » et « quel équipement sur cette bande ? »).
+**Les distracteurs sont tirés du même référentiel que la bonne réponse**, ce
+qui les rend plausibles ; et la construction est **déterministe**, pour que
+deux semis donnent la même banque et que les captures du mémoire restent
+reproductibles.
+
+L'évaluation d'essai compte **cent questions** (34 / 33 / 33 sur les trois
+parties). Ce nombre n'est pas une règle de gestion : le dossier n'en fixe
+aucun, RG4 n'impose que la couverture des trois parties. C'est le format
+retenu par l'unité, porté par `Command.QUESTIONS_PAR_EVALUATION` côté semis et
+par la valeur par défaut de l'écran de génération.
+
+Le semis est **additif** : il complète la banque sans toucher aux questions
+déjà présentes, et écarte tout énoncé qui y figure déjà — c'est le garde-fou
+décrit dans AUDIT.md, §10.1 écart E4. Il ne complète une évaluation existante
+que si elle ne porte encore aucune copie ; sinon il en ouvre une nouvelle,
+pour ne pas rendre incomplètes des copies déjà corrigées.
 
 Depuis le lot 7, il crée enfin deux **carnets ARCEP** complémentaires : un
 carnet **validé** par le chef d'unité, donc téléchargeable, et un carnet dont

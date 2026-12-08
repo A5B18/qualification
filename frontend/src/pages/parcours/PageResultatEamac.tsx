@@ -73,6 +73,7 @@ export default function PageResultatEamac() {
                                 titre="Aucun stage en attente"
                                 message="Les stages qualifiants dont le résultat reste à saisir apparaîtront ici."
                                 icone={BadgeCheck}
+                                encadre
                             />
                         ) : (
                             enAttente.map((formation) => (
@@ -119,7 +120,7 @@ export default function PageResultatEamac() {
                                                 <td className="text-[var(--text-muted)]">
                                                     {formaterPeriode(formation.dateDebut, formation.dateFin)}
                                                 </td>
-                                                <td className="text-green-700">Admis</td>
+                                                <td className="text-succes-700">Admis</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -197,7 +198,7 @@ function FicheResultat({
             <form onSubmit={enregistrer} className="mt-4 grid gap-3 sm:grid-cols-3 items-end">
                 <fieldset>
                     <legend className="block text-sm font-medium text-[var(--text)] mb-1">
-                        Résultat <span className="text-red-600">*</span>
+                        Résultat <span className="text-refus-600">*</span>
                     </legend>
                     <div className="flex gap-4 text-sm">
                         <label className="flex items-center gap-2">
@@ -226,8 +227,7 @@ function FicheResultat({
                 <button
                     type="submit"
                     disabled={enCours}
-                    className="btn btn-primary text-white px-4 py-2 text-sm font-medium
- disabled:bg-slate-300"
+                    className="btn btn-primary"
                 >
                     {enCours ? 'Enregistrement…' : 'Enregistrer le résultat'}
                 </button>

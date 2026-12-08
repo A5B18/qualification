@@ -306,8 +306,12 @@ export default function PageReglages() {
                                     onClick={() => setTheme(valeur)}
                                     className={`flex items-center gap-3 rounded-lg border p-4
                                                 text-left transition-colors ${
+                                        // `bg-asecna-50` restait clair en mode
+                                        // sombre, où le texte passe en clair :
+                                        // le mode choisi devenait illisible. La
+                                        // teinte suit maintenant le thème.
                                         choisi
-                                            ? 'border-asecna-600 bg-asecna-50'
+                                            ? 'border-[var(--admin-primary)] bg-[var(--admin-sidebar-soft)]'
                                             : 'border-[var(--admin-border)] hover:bg-[var(--admin-surface-soft)]'
                                     }`}
                                 >

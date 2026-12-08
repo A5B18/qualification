@@ -4,6 +4,7 @@ import { mentoratsApi, messageErreurApi } from '../../api'
 import { useAuth } from '../../store/authContextValue'
 import type { Mentorat } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
+import { formaterNote } from '../../utils/nombres'
 import { HeartHandshake } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
@@ -68,6 +69,7 @@ export default function PageEvaluationMentorat() {
                     titre="Aucun mentoré"
                     message="C'est le chef d'unité qui affecte les mentors. Vous ne suivez qu'un mentoré à la fois (RG19)."
                     icone={HeartHandshake}
+                encadre
                 />
             ) : (
                 <section className="space-y-4">
@@ -129,8 +131,8 @@ function FicheMentorat({
             })
             surSucces(
                 reponse.data.reussi
-                    ? `Évaluation enregistrée : mentorat réussi (${reponse.data.note}/100).`
-                    : `Évaluation enregistrée : mentorat non réussi (${reponse.data.note}/100, seuil 70).`,
+                    ? `Évaluation enregistrée : mentorat réussi (${formaterNote(reponse.data.note)}/100).`
+                    : `Évaluation enregistrée : mentorat non réussi (${formaterNote(reponse.data.note)}/100, seuil 70).`,
             )
         } catch (exception) {
             surErreur(messageErreurApi(exception))
@@ -152,13 +154,9 @@ function FicheMentorat({
                 </div>
                 {dejaEvalue && (
                     <span
-                        className={`rounded px-2 py-1 text-xs font-medium ${
-                            mentorat.reussi
-                                ? 'bg-green-50 text-green-800'
-                                : 'bg-orange-50 text-orange-800'
-                        }`}
+                        className={`badge ${mentorat.reussi ? 'badge-success' : 'badge-warning'}`}
                     >
-                        {mentorat.reussi ? 'Réussi' : 'Non réussi'} — {mentorat.note}/100
+                        {mentorat.reussi ? 'Réussi' : 'Non réussi'} — {formaterNote(mentorat.note)}/100
                     </span>
                 )}
             </header>
@@ -194,7 +192,7 @@ function FicheMentorat({
                                 htmlFor={`note-${mentorat.id}`}
                                 className="block text-sm font-medium text-[var(--text)] mb-1"
                             >
-                                Note /100 <span className="text-red-600">*</span>
+                                Note /100 <span className="text-refus-600">*</span>
                             </label>
                             <input
                                 id={`note-${mentorat.id}`} name="note" type="number"
@@ -221,8 +219,7 @@ function FicheMentorat({
                     <button
                         type="submit"
                         disabled={enCours}
-                        className="btn btn-primary text-white px-4 py-2 text-sm font-medium
- disabled:bg-slate-300"
+                        className="btn btn-primary"
                     >
                         {enCours ? 'Enregistrement…' :"Enregistrer l'évaluation"}
                     </button>

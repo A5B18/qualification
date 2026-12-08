@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { mentoratsApi, messageErreurApi, utilisateursApi } from '../../api'
 import type { Mentorat, Utilisateur } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
+import { formaterNote } from '../../utils/nombres'
 import { UserRoundPlus } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
@@ -120,7 +121,7 @@ export default function PageAffectationMentor() {
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label htmlFor="agent" className="block text-sm font-medium text-[var(--text)] mb-1">
-                            Agent mentoré <span className="text-red-600">*</span>
+                            Agent mentoré <span className="text-refus-600">*</span>
                         </label>
                         <select
                             id="agent" name="agent" required
@@ -140,7 +141,7 @@ export default function PageAffectationMentor() {
 
                     <div>
                         <label htmlFor="mentor" className="block text-sm font-medium text-[var(--text)] mb-1">
-                            Mentor <span className="text-red-600">*</span>
+                            Mentor <span className="text-refus-600">*</span>
                         </label>
                         <select
                             id="mentor" name="mentor" required
@@ -154,7 +155,7 @@ export default function PageAffectationMentor() {
                             ))}
                         </select>
                         {mentors.length === 0 && (
-                            <p className="text-xs text-orange-700 mt-1">
+                            <p className="text-xs text-attente-700 mt-1">
                                 Aucun utilisateur ne détient le rôle Mentor dans cette unité.
                             </p>
                         )}
@@ -162,7 +163,7 @@ export default function PageAffectationMentor() {
 
                     <div>
                         <label htmlFor="dateDebut" className="block text-sm font-medium text-[var(--text)] mb-1">
-                            Date de début <span className="text-red-600">*</span>
+                            Date de début <span className="text-refus-600">*</span>
                         </label>
                         <input
                             id="dateDebut" name="dateDebut" type="date" required
@@ -172,7 +173,7 @@ export default function PageAffectationMentor() {
 
                     <div>
                         <label htmlFor="objectifs" className="block text-sm font-medium text-[var(--text)] mb-1">
-                            Objectifs du mentorat <span className="text-red-600">*</span>
+                            Objectifs du mentorat <span className="text-refus-600">*</span>
                         </label>
                         <textarea
                             id="objectifs" name="objectifs" rows={3} required
@@ -184,8 +185,7 @@ export default function PageAffectationMentor() {
                 <button
                     type="submit"
                     disabled={envoiEnCours}
-                    className="btn btn-primary text-white px-4 py-2 text-sm font-medium
- disabled:bg-slate-300"
+                    className="btn btn-primary"
                 >
                     {envoiEnCours ? 'Affectation…' : 'Affecter le mentor'}
                 </button>
@@ -225,7 +225,7 @@ export default function PageAffectationMentor() {
                                     <td className="text-[var(--text-muted)]">
                                         {mentorat.dateFin ? formaterDate(mentorat.dateFin) : '—'}
                                     </td>
-                                    <td>{mentorat.note ?? '—'}</td>
+                                    <td>{formaterNote(mentorat.note)}</td>
                                     <td>
                                         {mentorat.enCours ? (
                                             <span className="badge badge-info">En cours</span>

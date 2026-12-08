@@ -8,6 +8,7 @@ import { CloudUpload } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
 import { formaterDate } from '../../utils/dates'
+import { formaterTaille } from '../../utils/fichiers'
 
 /**
  * UC19 — Déposer un cours (DS18).
@@ -143,7 +144,7 @@ export default function PageDepotCours() {
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label htmlFor="titre" className="block text-sm font-medium text-[var(--text)] mb-1">
-                            Titre <span className="text-red-600">*</span>
+                            Titre <span className="text-refus-600">*</span>
                         </label>
                         <input
                             id="titre" name="titre" type="text" required maxLength={200}
@@ -152,7 +153,7 @@ export default function PageDepotCours() {
                     </div>
                     <div>
                         <label htmlFor="theme" className="block text-sm font-medium text-[var(--text)] mb-1">
-                            Thème <span className="text-red-600">*</span>
+                            Thème <span className="text-refus-600">*</span>
                         </label>
                         <input
                             id="theme" name="theme" type="text" required list="themes-existants"
@@ -184,12 +185,11 @@ export default function PageDepotCours() {
                 <div className="grid gap-4 sm:grid-cols-3 items-end">
                     <div>
                         <label htmlFor="fichier" className="block text-sm font-medium text-[var(--text)] mb-1">
-                            Fichier <span className="text-red-600">*</span>
+                            Fichier <span className="text-refus-600">*</span>
                         </label>
-                        <input id="fichier" name="fichier" type="file" required className="w-full text-sm" />
-                        <p className="text-xs text-[var(--text-muted)] mt-1">RG24 — 5 Mo au maximum.</p>
+                        <input id="fichier" name="fichier" type="file" required className="w-full form-control" />
                     </div>
-                    <div className="flex items-center gap-2 pb-2">
+                    <div className="flex items-center gap-2 pb-2.5">
                         <input
                             id="publie" name="publie" type="checkbox" value="true" defaultChecked
                             className="h-4 w-4 rounded border-[var(--border-strong)]"
@@ -201,12 +201,15 @@ export default function PageDepotCours() {
                     <button
                         type="submit"
                         disabled={envoiEnCours}
-                        className="btn btn-primary text-white px-4 py-2 text-sm font-medium
- disabled:bg-slate-300"
+                        className="btn btn-primary"
                     >
                         {envoiEnCours ? 'Dépôt…' : 'Déposer'}
                     </button>
                 </div>
+                {/* Sortie de la grille : dans une colonne, la mention décalait
+                    le champ fichier par rapport aux deux autres, alignés sur
+                    leur bas par `items-end`. */}
+                <p className="form-hint">RG24 — 5 Mo au maximum par fichier.</p>
             </form>
 
             <section className="card card-flush overflow-x-auto">
@@ -256,7 +259,7 @@ export default function PageDepotCours() {
                                         )}
                                         {support.tailleFichier ? (
                                             <span className="text-xs text-[var(--text-muted)] ml-2">
-                                                {(support.tailleFichier / 1024 / 1024).toFixed(2)} Mo
+                                                {formaterTaille(support.tailleFichier)}
                                             </span>
                                         ) : null}
                                     </td>
@@ -285,7 +288,7 @@ export default function PageDepotCours() {
                                         <button
                                             type="button"
                                             onClick={() => retirer(support)}
-                                            className="text-red-700 hover:underline"
+                                            className="text-refus-700 hover:underline"
                                         >
                                             Supprimer
                                         </button>

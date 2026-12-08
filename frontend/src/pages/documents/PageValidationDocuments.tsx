@@ -6,7 +6,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import { Stamp } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
-import { formaterDateHeure } from '../../utils/dates'
+import { formaterDate, formaterDateHeure } from '../../utils/dates'
 
 /**
  * UC22 — Valider un document (DS13).
@@ -152,8 +152,15 @@ export default function PageValidationDocuments() {
                                         type="button"
                                         onClick={() => ouvrir(document)}
                                         aria-current={selection?.id === document.id}
-                                        className={`w-full text-left px-5 py-3 hover:bg-[var(--surface-muted)] ${
-                                            selection?.id === document.id ? 'bg-asecna-50' : ''
+                                        className={`w-full text-left px-5 py-3 border-l-[3px]
+                                                    hover:bg-[var(--surface-muted)] ${
+                                            // `bg-asecna-50` restait clair en mode sombre, où le
+                                            // texte passe en clair : la ligne choisie devenait
+                                            // illisible. Même reprise qu'aux Réglages — la teinte
+                                            // suit le thème, et un filet marque le choix.
+                                            selection?.id === document.id
+                                                ? 'bg-[var(--admin-sidebar-soft)] border-[var(--admin-primary)]'
+                                                : 'border-transparent'
                                         }`}
                                     >
                                         <span className="block font-medium text-[var(--text-strong)]">
@@ -197,24 +204,45 @@ export default function PageValidationDocuments() {
                                 {contenu.libelleType}
                             </h3>
 
+            {/* Les quatre lignes du bloc « Agent concerné » du PDF
+                (`canevas.py`), et elles seules. L'aperçu parcourait jusqu'ici
+                tout `getInformations()` : il affichait les noms techniques des
+                champs (`nomComplet`, `dateRecrutement`) et des données qui
+                n'ont rien à faire sur un document officiel — l'identifiant
+                interne, l'état du compte, la liste des rôles. L'écran et le
+                PDF doivent montrer la même chose. */}
                             {contenu.agent && (
-                                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                                    {Object.entries(contenu.agent).map(([cle, valeur]) => (
-                                        <div key={cle} className="contents">
-                                            <dt className="text-[var(--text-muted)]">{cle}</dt>
-                                            <dd className="text-[var(--text-strong)]">
-                                                {valeur === null || valeur === ''
-                                                    ? '—'
-                                                    : String(valeur)}
-                                            </dd>
-                                        </div>
-                                    ))}
-                                </dl>
+                                <div>
+                                    <h4 className="text-sm font-semibold text-[var(--text-strong)] mb-2">
+                                        Agent concerné
+                                    </h4>
+                                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                                        {([
+                                            ['Matricule', contenu.agent.matricule],
+                                            ['Nom et prénom', contenu.agent.nomComplet],
+                                            ['Unité', contenu.agent.unite],
+                                            ['Date de recrutement',
+                                             formaterDate(String(contenu.agent.dateRecrutement ?? ''))],
+                                        ] as [string, unknown][]).map(([libelle, valeur]) => (
+                                            <div key={libelle} className="contents">
+                                                <dt className="text-[var(--text-muted)]">{libelle}</dt>
+                                                <dd className="text-[var(--text-strong)]">
+                                                    {valeur === null || valeur === undefined || valeur === ''
+                                                        ? '—'
+                                                        : String(valeur)}
+                                                </dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                </div>
                             )}
 
                             {contenu.sections.map((section) => (
                                 <div key={section.titre}>
-                                    <h4 className="text-sm font-semibold text-asecna-900 mb-2">
+                                    {/* Le marine le plus sombre disparaîtrait sur le
+                                        fond sombre : on suit la couleur de texte
+                                        forte du thème. */}
+                                    <h4 className="text-sm font-semibold text-[var(--text-strong)] mb-2">
                                         {section.titre}
                                     </h4>
                                     {section.lignes && (
@@ -257,8 +285,7 @@ export default function PageValidationDocuments() {
                                         type="button"
                                         onClick={() => decider('valider')}
                                         disabled={decisionEnCours}
-                                        className="rounded bg-green-700 text-white px-4 py-2 text-sm font-medium
- hover:bg-green-800 disabled:bg-slate-300"
+                                        className="btn btn-success"
                                     >
                                         {decisionEnCours ? 'Enregistrement…' : 'Valider'}
                                     </button>
@@ -266,8 +293,7 @@ export default function PageValidationDocuments() {
                                         type="button"
                                         onClick={() => decider('rejeter')}
                                         disabled={decisionEnCours}
-                                        className="rounded bg-red-700 text-white px-4 py-2 text-sm font-medium
- hover:bg-red-800 disabled:bg-slate-300"
+                                        className="btn btn-danger"
                                     >
                                         Rejeter
                                     </button>

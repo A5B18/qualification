@@ -324,24 +324,26 @@ class Command(BaseCommand):
 
         # ── RG20 — qualification dont le maintien approche ──────────────────
         if not Formation.objects.filter(agent=agentMentor).exists():
+            # Échéance dans deux mois : le maintien est en alerte (RG20). Tout
+            # le reste se place **avant** cette date d'obtention : le stage s'y
+            # achève, la pré-qualification le précède. La chronologie était
+            # jusqu'ici incohérente — le stage se terminait dix mois avant de
+            # commencer, et le bordereau d'envoi affichait la plage à l'envers.
+            obtention = ajouter_annees(ajouter_mois(aujourdhui, 2), -2)
             Formation.objects.create(
                 agent=agentMentor, type=TypeFormation.PREQUALIFICATION,
                 intitule='Pré-qualification CNS',
-                dateDebut=ajouter_mois(aujourdhui, -14),
-                dateFin=ajouter_mois(aujourdhui, -12),
+                dateDebut=ajouter_mois(obtention, -5),
+                dateFin=ajouter_mois(obtention, -3),
                 resultat=True,
             )
             qualifiante = Formation.objects.create(
                 agent=agentMentor, type=TypeFormation.STAGE_QUALIFIANT,
                 intitule='Qualification initiale CNS (EAMAC)',
-                dateDebut=ajouter_mois(aujourdhui, -12),
-                dateFin=ajouter_mois(aujourdhui, -22),
+                dateDebut=ajouter_mois(obtention, -2),
+                dateFin=obtention,
                 resultat=True,
             )
-            # Échéance dans deux mois : le maintien est en alerte (RG20).
-            obtention = ajouter_annees(ajouter_mois(aujourdhui, 2), -2)
-            qualifiante.dateFin = obtention
-            qualifiante.save()
             Qualification.objects.create(
                 formation=qualifiante, dateObtention=obtention,
             )
@@ -453,8 +455,9 @@ class Command(BaseCommand):
             est donc téléchargeable (UC18) ;
           - une copie **corrigée** mais non validée : l'évaluateur a de quoi
             exercer UC16, et l'agent voit « non communiquée » (RG16) ;
-          - aucun agent de plus n'a composé : UC15 reste exerçable à la main
-            sur l'évaluation ouverte (RG18 interdit de recomposer).
+          - Aminata SANKARA (0008) est laissée **sans copie** : c'est par elle
+            que l'écran de composition (UC15, DS09) reste atteignable, car
+            RG18 interdit de recomposer une évaluation déjà rendue.
         """
         from decimal import Decimal
 
@@ -468,13 +471,14 @@ class Command(BaseCommand):
         if evaluation is None or evaluation.questions.count() == 0:
             return
 
-        # La copie validée est portée par Hamadou (0009) et non par
-        # Fatoumata (0002) : l'écran de composition de cette dernière peut
-        # déjà avoir servi à un essai manuel, et RG18 interdit de recomposer.
-        agentNote = self._compte('0009')      # Hamadou DIALLO
-        agentMentor = self._compte('0008')    # Aminata SANKARA
-        responsable = self._compte('0007')    # Rasmané NIKIEMA
-        if agentNote is None or agentMentor is None:
+        # Qui porte quelle copie, et surtout qui n'en porte aucune :
+        # composer consomme définitivement l'accès à l'évaluation (RG18), donc
+        # un agent au moins doit rester vierge pour que l'écran de composition
+        # soit encore atteignable après le semis.
+        agentNote = self._compte('0009')      # Hamadou DIALLO — copie validée
+        agentCorrigee = self._compte('0002')  # Fatoumata KABORÉ — copie corrigée
+        responsable = self._compte('0007')    # Rasmané NIKIEMA — avis (UC17)
+        if agentNote is None or agentCorrigee is None:
             return
 
         lignes = []
@@ -501,13 +505,13 @@ class Command(BaseCommand):
                 lignes.append('  un avis porté sur cette correction (UC17)')
 
         # ── Copie corrigée en attente de validation (UC16) ──────────────────
-        if not Copie.objects.filter(evaluation=evaluation, agent=agentMentor).exists():
-            copie = Copie.objects.create(evaluation=evaluation, agent=agentMentor)
+        if not Copie.objects.filter(evaluation=evaluation, agent=agentCorrigee).exists():
+            copie = Copie.objects.create(evaluation=evaluation, agent=agentCorrigee)
             copie.enregistrerReponses(self._reponses(evaluation, justes=3))
             copie.soumettre()
             copie.refresh_from_db()
             lignes.append(
-                f"  {agentMentor.matricule} : copie « {copie.get_statut_display()} » "
+                f"  {agentCorrigee.matricule} : copie « {copie.get_statut_display()} » "
                 f"{copie.noteProvisoire.normalize():f}/100, en attente de "
                 f"validation (UC16) — l'agent ne voit aucune note (RG16)"
             )
@@ -860,80 +864,30 @@ class Command(BaseCommand):
     # Banque de questions et évaluations de démonstration (lot 3)
     # =========================================================================
 
-    #: Trois parties (RG4), avec plusieurs niveaux de difficulté (RG11).
-    QUESTIONS_DEMO = [
-        ('generalites', 1, "Que signifie le sigle ASECNA ?", [
-            ("Agence pour la Sécurité de la Navigation Aérienne en Afrique "
-             "et à Madagascar", True),
-            ("Association des Services de Contrôle de la Navigation Aérienne", False),
-            ("Autorité de Surveillance et de Certification de la Navigation Aérienne", False),
-        ]),
-        ('generalites', 1, "Le carnet ARCEP est visé par le chef d'unité.", [
-            ("Vrai", True), ("Faux", False),
-        ]),
-        ('generalites', 2, "Quelle est la durée réglementaire de la période d'essai ?", [
-            ("Trois mois, renouvelable une fois", True),
-            ("Six mois, non renouvelable", False),
-            ("Un an, renouvelable deux fois", False),
-        ]),
-        ('generalites', 3, "À quelle fréquence le maintien de qualification est-il dû ?", [
-            ("Tous les deux ans", True),
-            ("Tous les ans", False),
-            ("Tous les cinq ans", False),
-        ]),
-        ('technique', 2, "Un ILS comprend un localizer et un glide path.", [
-            ("Vrai", True), ("Faux", False),
-        ]),
-        ('technique', 3, "Quelle est la bande de fréquence d'un VOR ?", [
-            ("108 – 117,975 MHz", True),
-            ("329 – 335 MHz", False),
-            ("960 – 1215 MHz", False),
-            ("2700 – 2900 MHz", False),
-        ]),
-        ('technique', 4, "Quel équipement fournit la distance oblique à l'aéronef ?", [
-            ("Le DME", True), ("Le VOR", False), ("Le NDB", False), ("L'ILS", False),
-        ]),
-        ('technique', 5, "Que fournit le radar secondaire que le primaire ne donne pas ?", [
-            ("L'identification et l'altitude transmises par le transpondeur", True),
-            ("La distance de l'aéronef uniquement", False),
-            ("La vitesse au sol mesurée par effet Doppler", False),
-        ]),
-        ('unite', 2, "Qui vise le carnet ARCEP d'un agent de l'unité QIP ?", [
-            ("Le chef d'unité", True),
-            ("L'instructeur", False),
-            ("Le représentant de l'ASECNA", False),
-        ]),
-        ('unite', 3, "Quel registre l'agent de l'unité QIP tient-il au quotidien ?", [
-            ("Le carnet ARCEP", True),
-            ("Le registre des vols", False),
-            ("Le cahier de quart météo", False),
-        ]),
-        ('unite', 4, "Quel est le premier geste d'une bascule sur l'alimentation de secours ?", [
-            ("Vérifier le groupe électrogène avant la bascule", True),
-            ("Couper les départs puis relancer au hasard", False),
-            ("Basculer l'onduleur sans consignation", False),
-            ("Attendre le retour du réseau sans intervenir", False),
-        ]),
-        ('unite', 5, "Que consigne-t-on après une intervention sur l'alimentation ?", [
-            ("La consignation dans le carnet, avec l'heure et le contrôle des départs", True),
-            ("Rien, l'intervention est tracée automatiquement", False),
-            ("Seulement la durée de la coupure", False),
-        ]),
-    ]
+    #: Nombre de questions d'une évaluation de fin de période d'essai.
+    #: Le dossier ne le fixe pas ; l'unité l'a arrêté à cent, réparties sur
+    #: les trois parties (RG4) — soit 34, 33 et 33.
+    QUESTIONS_PAR_EVALUATION = 100
 
     def _creer_banque_questions(self, evaluateur):
         """
         Alimente la banque pour que UC14 puisse générer une évaluation d'essai
         (RG4 : les trois parties doivent être servies).
+
+        Les énoncés viennent du paquet `apps.evaluations.banque_demo`, qui en
+        tient plus d'un millier. Les lignes sont écrites en masse : une
+        création par question et une par proposition représenteraient près de
+        cinq mille allers-retours vers la base, et le semis passerait de
+        quelques secondes à plusieurs minutes.
         """
         import datetime
 
         from django.utils import timezone
 
-        from apps.evaluations.models import Evaluation, Question, TypeEvaluation
-
-        if Question.objects.filter(concepteur=evaluateur).exists():
-            return
+        from apps.evaluations import banque_demo
+        from apps.evaluations.models import (
+            Evaluation, Proposition, Question, TypeEvaluation,
+        )
 
         self.stdout.write('')
         self.stdout.write('Banque de questions de démonstration :')
@@ -944,38 +898,116 @@ class Command(BaseCommand):
             Question.objects.filter(active=True).values_list('enonce', flat=True)
         )
 
-        creees, ignorees = 0, 0
-        for type_question, difficulte, enonce, propositions in self.QUESTIONS_DEMO:
+        a_creer, propositions_par_enonce, ignorees = [], {}, 0
+        for type_question, difficulte, enonce, propositions in banque_demo.construire():
             if enonce in deja_en_banque:
                 ignorees += 1
                 continue
-            question = Question.objects.create(
+            a_creer.append(Question(
                 enonce=enonce, type=type_question, difficulte=difficulte,
                 concepteur=evaluateur, points=10,
-            )
-            for texte, correcte in propositions:
-                question.ajouterProposition(texte, correcte)
+            ))
+            propositions_par_enonce[enonce] = propositions
             deja_en_banque.add(enonce)
-            creees += 1
 
-        self.stdout.write(f'  {creees} questions actives, réparties sur les trois parties (RG4)')
+        Question.objects.bulk_create(a_creer, batch_size=500)
+
+        # `bulk_create` ne renseigne pas toujours les clés : on relit les
+        # questions que l'on vient d'écrire pour rattacher les propositions.
+        questions = Question.objects.filter(
+            concepteur=evaluateur, enonce__in=list(propositions_par_enonce),
+        ).only('id', 'enonce')
+        Proposition.objects.bulk_create(
+            [
+                Proposition(question=question, texte=texte, estCorrecte=correcte)
+                for question in questions
+                for texte, correcte in propositions_par_enonce[question.enonce]
+            ],
+            batch_size=1000,
+        )
+
+        # Le compte des questions créées et celui de la banque entière sont
+        # deux choses différentes : au deuxième passage, la commande n'en crée
+        # aucune et la banque en compte pourtant mille.
+        detail = ', '.join(
+            f'{nombre} {libelle}'
+            for libelle, nombre in sorted(banque_demo.repartition().items())
+        )
+        active = Question.objects.filter(active=True).count()
+        self.stdout.write(f'  {len(a_creer)} question(s) créée(s)')
         if ignorees:
             self.stdout.write(
-                f'  {ignorees} question(s) ignorée(s) : un énoncé identique était déjà en banque'
+                f'  {ignorees} question(s) écartée(s) : un énoncé identique '
+                f'était déjà en banque'
             )
+        self.stdout.write(
+            f'  banque : {active} questions actives ; la source en fournit '
+            f'{detail} (RG4)'
+        )
 
-        # Une évaluation d'essai ouverte, pour la composition du lot 4.
+        self._ouvrir_evaluation_essai(evaluateur)
+
+    def _ouvrir_evaluation_essai(self, evaluateur):
+        """
+        Une évaluation d'essai ouverte, pour la composition du lot 4.
+
+        L'étape est additive, comme le reste du semis. Trois cas :
+
+          - aucune évaluation : on en ouvre une, au format complet ;
+          - une évaluation trop courte et **sans aucune copie** : on la
+            complète, puisque rien ne s'y rattache encore ;
+          - une évaluation trop courte **qui porte déjà des copies** : on n'y
+            touche pas — en ajouter des questions rendrait incomplètes des
+            copies déjà corrigées et notées — et on en ouvre une seconde.
+        """
+        import datetime
+
+        from django.utils import timezone
+
+        from apps.evaluations.models import (
+            Copie, Evaluation, Question, TypeEvaluation,
+        )
+
+        attendu = self.QUESTIONS_PAR_EVALUATION
+        existantes = Evaluation.objects.filter(
+            concepteur=evaluateur, type=TypeEvaluation.ESSAI,
+        ).order_by('pk')
+
+        if existantes.filter(nombreQuestions__gte=attendu).exists():
+            return
+
+        a_completer = next(
+            (evaluation for evaluation in existantes
+             if not Copie.objects.filter(evaluation=evaluation).exists()),
+            None,
+        )
+        if a_completer is not None:
+            a_completer.ajouterQuestions(
+                Question.selectionner(TypeEvaluation.ESSAI, attendu)
+            )
+            a_completer.dureeMinutes = 120
+            a_completer.save(update_fields=['dureeMinutes'])
+            self.stdout.write(
+                f"  évaluation d'essai portée à {a_completer.nombreQuestions} "
+                f'questions, réparties {a_completer.repartitionParType} (RG4)'
+            )
+            return
+
         maintenant = timezone.now()
         evaluation = Evaluation.objects.create(
             type=TypeEvaluation.ESSAI,
             intitule="Évaluation de fin de période d'essai — démonstration",
             dateHeureDebut=maintenant - datetime.timedelta(hours=1),
             dateHeureFin=maintenant + datetime.timedelta(days=7),
-            dureeMinutes=60,
+            # Cent questions demandent plus d'une heure : la durée indicative
+            # et le créneau suivent.
+            dureeMinutes=120,
             concepteur=evaluateur,
         )
-        evaluation.ajouterQuestions(Question.selectionner(TypeEvaluation.ESSAI, 6))
+        evaluation.ajouterQuestions(
+            Question.selectionner(TypeEvaluation.ESSAI, attendu)
+        )
         self.stdout.write(
-            f'  évaluation d\'essai ouverte, {evaluation.nombreQuestions} questions '
+            f"  évaluation d'essai ouverte, {evaluation.nombreQuestions} questions "
             f'réparties {evaluation.repartitionParType} (RG4, RG23)'
         )

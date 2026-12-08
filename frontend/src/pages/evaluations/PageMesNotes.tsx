@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { copiesApi, messageErreurApi } from '../../api'
 import type { AvisCorrection, CopieAgent } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
+import { formaterNote } from '../../utils/nombres'
 import { Download, Medal } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
 import { formaterDate, formaterDateHeure } from '../../utils/dates'
@@ -110,6 +111,7 @@ export default function PageMesNotes() {
                                 titre="Aucune note"
                                 message="Une note n'apparaît qu'une fois la correction validée par l'évaluateur (RG16)."
                                 icone={Medal}
+                            encadre
                             />
                         ) : (
                             copies.map((copie) => (
@@ -131,7 +133,7 @@ export default function PageMesNotes() {
                                         <div className="flex items-start gap-4">
                                             <div className="text-right">
                                                 <div className="content-title">
-                                                    {copie.note} / 100
+                                                    {formaterNote(copie.note)} / 100
                                                 </div>
                                                 <span
                                                     className={`badge ${

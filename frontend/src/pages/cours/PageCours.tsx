@@ -6,6 +6,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import { BookOpen, Download } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
 import { formaterDate } from '../../utils/dates'
+import { formaterTaille } from '../../utils/fichiers'
 import type { Cours } from '../../types'
 
 /**
@@ -131,6 +132,7 @@ export default function PageCours() {
                     titre="Aucun cours trouvé"
                     message="Essayez un autre terme, ou choisissez « Tous les thèmes »."
                     icone={BookOpen}
+                encadre
                 />
             ) : (
                 <>
@@ -162,7 +164,7 @@ export default function PageCours() {
                                                             ? ` par ${support.instructeurDetail.nomComplet}`
                                                             : ''}
                                                         {support.tailleFichier
-                                                            ? ` · ${(support.tailleFichier / 1024 / 1024).toFixed(2)} Mo`
+                                                            ? ` · ${formaterTaille(support.tailleFichier)}`
                                                             : ''}
                                                         {!support.publie ? ' · brouillon' : ''}
                                                     </p>

@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react'
 import { documentsApi, messageErreurApi } from '../../api'
 import type { Document, StatutDocument } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
-import { Files } from 'lucide-react'
+import { Download, Files } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
 import { formaterDate } from '../../utils/dates'
+import { useAuth } from '../../store/authContextValue'
 
 /**
  * UC25 — Télécharger un document validé.
@@ -22,6 +23,16 @@ const STYLES_STATUT: Record<StatutDocument, string> = {
 }
 
 export default function PageMesDocuments() {
+    // RG15 — l'agent ne reçoit que les documents qui le concernent ; les
+    // rôles d'encadrement et de production les reçoivent tous. Le titre dit
+    // donc ce que l'écran montre réellement : « Mes documents » était faux
+    // pour un administrateur, qui y voyait les dossiers de tout le monde.
+    const { aUnDesRoles } = useAuth()
+    const voitTout = aUnDesRoles(
+        'administrateur', 'chefUnite', 'responsable',
+        'mentor', 'evaluateur', 'instructeur',
+    )
+    const titre = voitTout ? 'Documents' : 'Mes documents'
     const [documents, setDocuments] = useState<Document[]>([])
     const [filtre, setFiltre] = useState<StatutDocument | ''>('')
     const [chargement, setChargement] = useState(true)
@@ -51,10 +62,12 @@ export default function PageMesDocuments() {
     return (
         <div className="space-y-6">
             <PageHeader
-                titre="Mes documents"
+                titre={titre}
                 icone={Files}
-                sousTitre="UC25 — RG17 : seul un document validé peut être téléchargé pour signature"
-                fil={[{ label: 'Suivi' }, { label: "Mes documents" }]}
+                sousTitre={voitTout
+                    ? "UC25 — RG17 : seul un document validé peut être téléchargé pour signature. Votre rôle vous donne accès aux documents de tous les agents."
+                    : "UC25 — RG17 : seul un document validé peut être téléchargé pour signature"}
+                fil={[{ label: 'Suivi' }, { label: titre }]}
                 actions={
                     <>
                         <label htmlFor="statut" className="text-sm text-[var(--text-muted)]">
@@ -142,7 +155,7 @@ export default function PageMesDocuments() {
                                             '—'
                                         )}
                                         {document.statut === 'rejete' && document.motifRejet && (
-                                            <span className="block text-xs text-red-700 mt-1">
+                                            <span className="block text-xs text-refus-700 mt-1">
                                                 Motif : {document.motifRejet}
                                             </span>
                                         )}
@@ -152,9 +165,9 @@ export default function PageMesDocuments() {
                                             <button
                                                 type="button"
                                                 onClick={() => telecharger(document)}
-                                                className="btn btn-primary text-white px-3 py-1.5
- text-xs font-medium"
+                                                className="btn btn-accent btn-sm"
                                             >
+                                                <Download size={14} aria-hidden="true" />
                                                 Télécharger
                                             </button>
                                         ) : (

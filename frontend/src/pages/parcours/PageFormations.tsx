@@ -6,6 +6,7 @@ import type { Formation, Utilisateur, ValeurEnumeration } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
 import { GraduationCap } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
+import Pagination from '../../components/ui/Pagination'
 import { formaterPeriode } from '../../utils/dates'
 
 /**
@@ -23,6 +24,9 @@ export default function PageFormations() {
     const [agents, setAgents] = useState<Utilisateur[]>([])
     const [types, setTypes] = useState<ValeurEnumeration[]>([])
     const [filtreType, setFiltreType] = useState('')
+    // Vingt-cinq formations dépassent déjà la page servie par l'API.
+    const [page, setPage] = useState(1)
+    const [total, setTotal] = useState(0)
     const [chargement, setChargement] = useState(true)
     const [erreur, setErreur] = useState<string | null>(null)
     const [message, setMessage] = useState<string | null>(null)
@@ -30,16 +34,18 @@ export default function PageFormations() {
     const charger = useCallback(async () => {
         setChargement(true)
         try {
-            const reponse = await formationsApi.lister(
-                filtreType ? { type: filtreType } : {},
-            )
+            const reponse = await formationsApi.lister({
+                ...(filtreType ? { type: filtreType } : {}),
+                page,
+            })
             setFormations(reponse.data.results ?? [])
+            setTotal(reponse.data.count ?? 0)
         } catch (exception) {
             setErreur(messageErreurApi(exception))
         } finally {
             setChargement(false)
         }
-    }, [filtreType])
+    }, [filtreType, page])
 
     useEffect(() => {
         void charger()
@@ -110,7 +116,7 @@ export default function PageFormations() {
                     <div className="grid gap-4 sm:grid-cols-3">
                         <div>
                             <label htmlFor="agent" className="block text-sm font-medium text-[var(--text)] mb-1">
-                                Agent <span className="text-red-600">*</span>
+                                Agent <span className="text-refus-600">*</span>
                             </label>
                             <select
                                 id="agent" name="agent" required
@@ -126,7 +132,7 @@ export default function PageFormations() {
                         </div>
                         <div>
                             <label htmlFor="type" className="block text-sm font-medium text-[var(--text)] mb-1">
-                                Type <span className="text-red-600">*</span>
+                                Type <span className="text-refus-600">*</span>
                             </label>
                             <select
                                 id="type" name="type" required
@@ -140,7 +146,7 @@ export default function PageFormations() {
                         </div>
                         <div>
                             <label htmlFor="intitule" className="block text-sm font-medium text-[var(--text)] mb-1">
-                                Intitulé <span className="text-red-600">*</span>
+                                Intitulé <span className="text-refus-600">*</span>
                             </label>
                             <input
                                 id="intitule" name="intitule" type="text" required
@@ -149,7 +155,7 @@ export default function PageFormations() {
                         </div>
                         <div>
                             <label htmlFor="dateDebut" className="block text-sm font-medium text-[var(--text)] mb-1">
-                                Date de début <span className="text-red-600">*</span>
+                                Date de début <span className="text-refus-600">*</span>
                             </label>
                             <input
                                 id="dateDebut" name="dateDebut" type="date" required
@@ -177,29 +183,42 @@ export default function PageFormations() {
                     </div>
                     <button
                         type="submit"
-                        className="btn btn-primary text-white px-4 py-2 text-sm font-medium"
+                        className="btn btn-primary"
                     >
                         Enregistrer
                     </button>
                 </form>
             )}
 
-            <div>
-                <label htmlFor="filtreType" className="text-sm text-[var(--text)] mr-2">
-                    Filtrer par type :
-                </label>
-                <select
-                    id="filtreType"
-                    value={filtreType}
-                    onChange={(e) => setFiltreType(e.target.value)}
-                    className="form-control"
-                >
-                    <option value="">Tous les types</option>
-                    {types.map((type) => (
-                        <option key={type.valeur} value={type.valeur}>{type.libelle}</option>
-                    ))}
-                </select>
-            </div>
+            {/* ── Filtre ───────────────────────────────────────────────────
+                 Même barre que les autres écrans de liste : seul dans un
+                 `<div>`, le menu prenait toute la largeur (`.form-control` est
+                 en `width: 100%`). */}
+            <section className="card grid gap-3 sm:grid-cols-4">
+                <div>
+                    <label
+                        htmlFor="filtreType"
+                        className="block text-xs text-[var(--text-muted)] mb-1"
+                    >
+                        Type
+                    </label>
+                    <select
+                        id="filtreType"
+                        value={filtreType}
+                        onChange={(e) => {
+                            // Changer de filtre ramène à la première page.
+                            setFiltreType(e.target.value)
+                            setPage(1)
+                        }}
+                        className="form-control"
+                    >
+                        <option value="">Tous les types</option>
+                        {types.map((type) => (
+                            <option key={type.valeur} value={type.valeur}>{type.libelle}</option>
+                        ))}
+                    </select>
+                </div>
+            </section>
 
             <section className="card card-flush overflow-x-auto">
                 {chargement ? (
@@ -251,6 +270,10 @@ export default function PageFormations() {
                     </table>
                 )}
             </section>
+
+            <Pagination
+                total={total} page={page} onChange={setPage} libelle="formation"
+            />
         </div>
     )
 }

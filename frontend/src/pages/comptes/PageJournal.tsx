@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { journalApi, messageErreurApi, utilisateursApi } from '../../api'
 import type { TraceConnexion, Utilisateur } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
+import Pagination from '../../components/ui/Pagination'
 import { FileClock } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
 
@@ -64,14 +65,13 @@ export default function PageJournal() {
             .catch(() => undefined)
     }, [])
 
-    const nombreDePages = Math.max(1, Math.ceil(total / TAILLE_PAGE))
 
     return (
         <div className="space-y-6">
             <PageHeader
                 titre="Journal des connexions"
                 icone={FileClock}
-                sousTitre={<>UC5 — RG12 : toute connexion est journalisée ({total} enregistrement {total > 1 ? 's' : ''})</>}
+                sousTitre={<>UC5 — RG12 : toute connexion est journalisée ({total} enregistrement{total > 1 ? 's' : ''})</>}
                 fil={[{ label: 'Administration' }, { label: "Journal des connexions" }]}
             />
 
@@ -203,29 +203,14 @@ export default function PageJournal() {
                 )}
             </section>
 
-            {nombreDePages > 1 && (
-                <nav className="flex items-center justify-center gap-4" aria-label="Pagination">
-                    <button
-                        type="button"
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        disabled={page <= 1}
-                        className="rounded border border-[var(--border-strong)] px-3 py-1 text-sm disabled:opacity-40"
-                    >
-                        Précédent
-                    </button>
-                    <span className="text-sm text-[var(--text-muted)]">
-                        Page {page} sur {nombreDePages}
-                    </span>
-                    <button
-                        type="button"
-                        onClick={() => setPage((p) => Math.min(nombreDePages, p + 1))}
-                        disabled={page >= nombreDePages}
-                        className="rounded border border-[var(--border-strong)] px-3 py-1 text-sm disabled:opacity-40"
-                    >
-                        Suivant
-                    </button>
-                </nav>
-            )}
+            {/* La pagination maison de cet écran a été remplacée par le
+                composant partagé : les autres listes longues (banque de
+                questions, comptes, formations) montrent désormais la même
+                barre, et le décompte y est explicite. */}
+            <Pagination
+                total={total} page={page} parPage={TAILLE_PAGE}
+                onChange={setPage} libelle="enregistrement"
+            />
         </div>
     )
 }

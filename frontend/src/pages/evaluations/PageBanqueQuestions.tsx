@@ -14,6 +14,7 @@ import Accordeon from '../../components/ui/Accordeon'
 import { Library } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
+import Pagination from '../../components/ui/Pagination'
 
 const PROPOSITIONS_VIDES: PropositionSaisie[] = [
     { texte: '', estCorrecte: true },
@@ -52,6 +53,22 @@ export default function PageBanqueQuestions() {
     const [enEdition, setEnEdition] = useState<Question | null>(null)
     const [formulaireOuvert, setFormulaireOuvert] = useState(false)
 
+    // La banque dépasse le millier de questions : l'API les sert par pages de
+    // vingt, et l'écran doit donner le moyen d'aller au-delà de la première.
+    const [page, setPage] = useState(1)
+    const [total, setTotal] = useState(0)
+
+    /**
+     * Changer un filtre ramène à la première page : rester à la page 40 après
+     * avoir filtré sur trois résultats afficherait une liste vide.
+     */
+    function filtrer<T>(poser: (valeur: T) => void) {
+        return (valeur: T) => {
+            poser(valeur)
+            setPage(1)
+        }
+    }
+
     const [recherche, setRecherche] = useState('')
     const [filtreType, setFiltreType] = useState('')
     const [filtreDifficulte, setFiltreDifficulte] = useState('')
@@ -65,8 +82,10 @@ export default function PageBanqueQuestions() {
                 type: (filtreType || undefined) as TypeQuestion | undefined,
                 difficulte: filtreDifficulte ? Number(filtreDifficulte) : undefined,
                 active: filtreActive,
+                page,
             })
             setQuestions(reponse.data.results ?? [])
+            setTotal(reponse.data.count ?? 0)
             const stats = await questionsApi.statistiques()
             setStatistiques(stats.data)
         } catch (exception) {
@@ -74,7 +93,7 @@ export default function PageBanqueQuestions() {
         } finally {
             setChargement(false)
         }
-    }, [recherche, filtreType, filtreDifficulte, filtreActive])
+    }, [recherche, filtreType, filtreDifficulte, filtreActive, page])
 
     useEffect(() => {
         void charger()
@@ -228,12 +247,12 @@ export default function PageBanqueQuestions() {
                 <input
                     type="search" placeholder="Rechercher dans les énoncés…"
                     aria-label="Rechercher une question"
-                    value={recherche} onChange={(e) => setRecherche(e.target.value)}
+                    value={recherche} onChange={(e) => filtrer(setRecherche)(e.target.value)}
                     className="form-control"
                 />
                 <select
                     aria-label="Filtrer par partie" value={filtreType}
-                    onChange={(e) => setFiltreType(e.target.value)}
+                    onChange={(e) => filtrer(setFiltreType)(e.target.value)}
                     className="form-control"
                 >
                     <option value="">Toutes les parties</option>
@@ -243,7 +262,7 @@ export default function PageBanqueQuestions() {
                 </select>
                 <select
                     aria-label="Filtrer par difficulté" value={filtreDifficulte}
-                    onChange={(e) => setFiltreDifficulte(e.target.value)}
+                    onChange={(e) => filtrer(setFiltreDifficulte)(e.target.value)}
                     className="form-control"
                 >
                     <option value="">Toutes les difficultés</option>
@@ -253,7 +272,7 @@ export default function PageBanqueQuestions() {
                 </select>
                 <select
                     aria-label="Filtrer par état" value={filtreActive}
-                    onChange={(e) => setFiltreActive(e.target.value as 'true' | 'false' | 'toutes')}
+                    onChange={(e) => filtrer(setFiltreActive)(e.target.value as 'true' | 'false' | 'toutes')}
                     className="form-control"
                 >
                     <option value="true">Questions actives</option>
@@ -270,6 +289,7 @@ export default function PageBanqueQuestions() {
                     titre="Aucune question trouvée"
                     message="Retirez un filtre, ou saisissez une nouvelle question : le tirage ne puise que dans les questions actives (RG11)."
                     icone={Library}
+                encadre
                 />
             ) : (
                 <section className="space-y-3">
@@ -284,6 +304,10 @@ export default function PageBanqueQuestions() {
                             surBasculer={() => basculerActivation(question)}
                         />
                     ))}
+                    <Pagination
+                        total={total} page={page} onChange={setPage}
+                        libelle="question"
+                    />
                 </section>
             )}
         </div>
@@ -484,7 +508,7 @@ function FormulaireQuestion({
             </h2>
 
             {question?.estUtilisee && (
-                <p className="text-sm text-orange-800 bg-orange-50 border border-orange-200 rounded px-3 py-2">
+                <p className="alerte alerte-alerte">
                     Cette question a déjà servi : l'enregistrement créera une
                     version {question.version + 1} et désactivera l'actuelle (RG11).
                 </p>
@@ -492,7 +516,7 @@ function FormulaireQuestion({
 
             <div>
                 <label htmlFor="enonce" className="block text-sm font-medium text-[var(--text)] mb-1">
-                    Énoncé <span className="text-red-600">*</span>
+                    Énoncé <span className="text-refus-600">*</span>
                 </label>
                 <textarea
                     id="enonce" name="enonce" rows={2} required
@@ -504,7 +528,7 @@ function FormulaireQuestion({
             <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                     <label htmlFor="type" className="block text-sm font-medium text-[var(--text)] mb-1">
-                        Partie <span className="text-red-600">*</span>
+                        Partie <span className="text-refus-600">*</span>
                     </label>
                     <select
                         id="type" name="type" required defaultValue={question?.type ?? ''}
@@ -521,7 +545,7 @@ function FormulaireQuestion({
                 </div>
                 <div>
                     <label htmlFor="difficulte" className="block text-sm font-medium text-[var(--text)] mb-1">
-                        Difficulté <span className="text-red-600">*</span>
+                        Difficulté <span className="text-refus-600">*</span>
                     </label>
                     <select
                         id="difficulte" name="difficulte" required
@@ -548,7 +572,7 @@ function FormulaireQuestion({
 
             <fieldset className="space-y-2">
                 <legend className="text-sm font-medium text-[var(--text)]">
-                    Propositions <span className="text-red-600">*</span>
+                    Propositions <span className="text-refus-600">*</span>
                 </legend>
                 <p className="text-xs text-[var(--text-muted)]">
                     Au moins deux propositions, dont au moins une correcte.
@@ -577,7 +601,7 @@ function FormulaireQuestion({
                                 onClick={() =>
                                     setPropositions((a) => a.filter((_, i) => i !== indice))
                                 }
-                                className="text-red-700 text-sm hover:underline"
+                                className="text-refus-700 text-sm hover:underline"
                             >
                                 Retirer
                             </button>
@@ -599,8 +623,7 @@ function FormulaireQuestion({
                 <button
                     type="submit"
                     disabled={enCours}
-                    className="btn btn-primary text-white px-4 py-2 text-sm font-medium
- disabled:bg-slate-300"
+                    className="btn btn-primary"
                 >
                     {enCours ? 'Enregistrement…' : 'Enregistrer'}
                 </button>

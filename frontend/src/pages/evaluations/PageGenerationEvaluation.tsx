@@ -24,6 +24,16 @@ import { formaterDateHeure } from '../../utils/dates'
  * RG21 — une banque insuffisante donne une erreur explicite, et **aucune
  * évaluation n'est créée**.
  */
+/**
+ * Format retenu par l'unité : cent questions par évaluation.
+ *
+ * Le dossier ne fixe pas ce nombre — RG4 n'impose que la couverture des trois
+ * parties, et RG21 que le tirage se fasse sans remise. C'est donc une valeur
+ * par défaut, modifiable à chaque tirage, et non une règle de gestion. Le
+ * semis de démonstration retient la même (`QUESTIONS_PAR_EVALUATION`).
+ */
+const QUESTIONS_PAR_EVALUATION = 100
+
 export default function PageGenerationEvaluation() {
     const [evaluations, setEvaluations] = useState<Evaluation[]>([])
     const [statistiques, setStatistiques] = useState<StatistiquesBanque | null>(null)
@@ -143,7 +153,7 @@ export default function PageGenerationEvaluation() {
                 <div className="grid gap-4 sm:grid-cols-3">
                     <div>
                         <label htmlFor="type" className="block text-sm font-medium text-[var(--text)] mb-1">
-                            Type <span className="text-red-600">*</span>
+                            Type <span className="text-refus-600">*</span>
                         </label>
                         <select
                             id="type" name="type" required value={typeChoisi}
@@ -160,18 +170,19 @@ export default function PageGenerationEvaluation() {
                             htmlFor="nombreQuestions"
                             className="block text-sm font-medium text-[var(--text)] mb-1"
                         >
-                            Nombre de questions <span className="text-red-600">*</span>
+                            Nombre de questions <span className="text-refus-600">*</span>
                         </label>
                         <input
                             id="nombreQuestions" name="nombreQuestions" type="number"
-                            min={minimumEssai ? 3 : 1} defaultValue={minimumEssai ? 6 : 10} required
+                            min={minimumEssai ? 3 : 1} defaultValue={QUESTIONS_PAR_EVALUATION} required
                             className="w-full form-control"
                         />
-                        {minimumEssai && (
-                            <p className="text-xs text-[var(--text-muted)] mt-1">
-                                RG4 — au moins 3, réparties sur les trois parties.
-                            </p>
-                        )}
+                        <p className="text-xs text-[var(--text-muted)] mt-1">
+                            {minimumEssai
+                                ? `Format de l'unité : ${QUESTIONS_PAR_EVALUATION} questions. `
+                                  + 'RG4 — au moins 3, réparties sur les trois parties.'
+                                : `Format de l'unité : ${QUESTIONS_PAR_EVALUATION} questions.`}
+                        </p>
                     </div>
                     <div>
                         <label htmlFor="difficulte" className="block text-sm font-medium text-[var(--text)] mb-1">
@@ -192,7 +203,7 @@ export default function PageGenerationEvaluation() {
                             htmlFor="dateHeureDebut"
                             className="block text-sm font-medium text-[var(--text)] mb-1"
                         >
-                            Ouverture <span className="text-red-600">*</span>
+                            Ouverture <span className="text-refus-600">*</span>
                         </label>
                         <input
                             id="dateHeureDebut" name="dateHeureDebut"
@@ -205,7 +216,7 @@ export default function PageGenerationEvaluation() {
                             htmlFor="dateHeureFin"
                             className="block text-sm font-medium text-[var(--text)] mb-1"
                         >
-                            Fermeture <span className="text-red-600">*</span>
+                            Fermeture <span className="text-refus-600">*</span>
                         </label>
                         <input
                             id="dateHeureFin" name="dateHeureFin"
@@ -232,8 +243,7 @@ export default function PageGenerationEvaluation() {
                 <button
                     type="submit"
                     disabled={enCours}
-                    className="btn btn-primary text-white px-4 py-2 text-sm font-medium
- disabled:bg-slate-300"
+                    className="btn btn-primary"
                 >
                     {enCours ? 'Tirage en cours…' :"Générer l'évaluation"}
                 </button>

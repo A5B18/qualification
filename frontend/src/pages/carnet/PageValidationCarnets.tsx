@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { carnetApi, messageErreurApi } from '../../api'
 import type { CarnetARCEP, ElementCarnet } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
-import { BookCheck } from 'lucide-react'
+import { formaterHeures } from '../../utils/nombres'
+import { BookCheck, Download } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
 import { formaterDate, formaterDateHeure } from '../../utils/dates'
@@ -153,8 +154,15 @@ export default function PageValidationCarnets() {
                                         type="button"
                                         onClick={() => ouvrir(carnet)}
                                         aria-current={selection?.id === carnet.id}
-                                        className={`w-full text-left px-5 py-3 hover:bg-[var(--surface-muted)] ${
-                                            selection?.id === carnet.id ? 'bg-asecna-50' : ''
+                                        className={`w-full text-left px-5 py-3 border-l-[3px]
+                                                    hover:bg-[var(--surface-muted)] ${
+                                            // `bg-asecna-50` restait clair en mode sombre, où le
+                                            // texte passe en clair : la ligne choisie devenait
+                                            // illisible. Même reprise qu'aux Réglages — la teinte
+                                            // suit le thème, et un filet marque le choix.
+                                            selection?.id === carnet.id
+                                                ? 'bg-[var(--admin-sidebar-soft)] border-[var(--admin-primary)]'
+                                                : 'border-transparent'
                                         }`}
                                     >
                                         <span className="flex items-center justify-between gap-3">
@@ -271,7 +279,7 @@ export default function PageValidationCarnets() {
                                                 <th scope="col" className="font-medium">Date</th>
                                                 <th scope="col" className="font-medium">Nature</th>
                                                 <th scope="col" className="font-medium">Description</th>
-                                                <th scope="col" className="font-medium">H</th>
+                                                <th scope="col" className="font-medium whitespace-nowrap">Durée</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-[var(--border)]">
@@ -286,8 +294,10 @@ export default function PageValidationCarnets() {
                                                     <td className="text-[var(--text-muted)] whitespace-pre-line">
                                                         {element.description || '—'}
                                                     </td>
-                                                    <td className="text-[var(--text-muted)]">
-                                                        {Number(element.dureeHeures) || '—'}
+                                                    <td className="text-[var(--text-muted)] whitespace-nowrap">
+                                                        {Number(element.dureeHeures) > 0
+                                                            ? formaterHeures(element.dureeHeures)
+                                                            : '—'}
                                                     </td>
                                                 </tr>
                                             ))}
@@ -302,8 +312,7 @@ export default function PageValidationCarnets() {
                                         type="button"
                                         onClick={valider}
                                         disabled={validationEnCours || elements.length === 0}
-                                        className="rounded bg-green-700 text-white px-4 py-2 text-sm font-medium
- hover:bg-green-800 disabled:bg-slate-300"
+                                        className="btn btn-success"
                                     >
                                         {validationEnCours ? 'Validation…' : 'Viser le carnet'}
                                     </button>
@@ -311,8 +320,9 @@ export default function PageValidationCarnets() {
                                     <button
                                         type="button"
                                         onClick={() => telecharger(selection)}
-                                        className="btn btn-primary px-4 py-2 text-sm"
+                                        className="btn btn-accent"
                                     >
+                                        <Download size={14} aria-hidden="true" />
                                         Télécharger pour signature
                                     </button>
                                 )}

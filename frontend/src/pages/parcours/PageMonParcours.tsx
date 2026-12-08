@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { messageErreurApi, parcoursApi } from '../../api'
 import type { ResumeParcours } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
+import { formaterNote } from '../../utils/nombres'
 import Frise, { type EtapeFrise } from '../../components/ui/Frise'
 import {
     Award,
@@ -133,12 +134,12 @@ function detailDuJalon(
         case 'essai':
             if (resume.etape === 'contratRompu') return 'Contrat rompu (RG7)'
             if (resume.etape === 'essaiNonConcluant') return 'Non concluante (RG5)'
-            if (periode?.note) return `${periode.note}/100`
+            if (periode?.note) return `${formaterNote(String(periode.note))}/100`
             if (periode?.dateFin) return `Jusqu'au ${formaterDateLongue(String(periode.dateFin))}`
             return undefined
 
         case 'mentorat':
-            if (mentorat?.note) return `${mentorat.note}/100`
+            if (mentorat?.note) return `${formaterNote(String(mentorat.note))}/100`
             if (mentorat) return 'En cours'
             return undefined
 
@@ -254,7 +255,7 @@ export default function PageMonParcours() {
                                 libelle="Renouvellements"
                                 valeur={`${periode.nombreRenouvellements ?? 0} / 1`}
                             />
-                            <Ligne libelle="Note" valeur={String(periode.note ?? '—')} />
+                            <Ligne libelle="Note" valeur={formaterNote(String(periode.note ?? ''))} />
                         </dl>
                     ) : (
                         <EtatVide
@@ -271,7 +272,7 @@ export default function PageMonParcours() {
                         <dl className="text-sm space-y-1">
                             <Ligne libelle="Début" valeur={formaterDate(String(mentorat.dateDebut ?? ''))} />
                             <Ligne libelle="Objectifs" valeur={String(mentorat.objectifs ?? '—')} />
-                            <Ligne libelle="Note" valeur={String(mentorat.note ?? 'non évalué')} />
+                            <Ligne libelle="Note" valeur={formaterNote(String(mentorat.note ?? ''), 'non évalué')} />
                         </dl>
                     ) : (
                         <EtatVide
@@ -301,11 +302,11 @@ export default function PageMonParcours() {
                                 valeur={formaterDate(resume.qualification.dateEcheanceMaintien)}
                             />
                             {resume.qualification.echue ? (
-                                <p className="text-red-700 font-medium pt-1">
+                                <p className="text-refus-700 font-medium pt-1">
                                     Échéance dépassée de {-resume.qualification.joursAvantEcheance} jours.
                                 </p>
                             ) : resume.qualification.enAlerte ? (
-                                <p className="text-orange-700 font-medium pt-1">
+                                <p className="text-attente-700 font-medium pt-1">
                                     Maintien à prévoir dans {resume.qualification.joursAvantEcheance} jours (RG20).
                                 </p>
                             ) : null}

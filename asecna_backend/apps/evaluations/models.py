@@ -31,6 +31,7 @@ import random
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db.models import Case, IntegerField, Value, When
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -413,8 +414,32 @@ class Evaluation(models.Model):
         return self.nombreQuestions
 
     def getQuestions(self):
-        """DS09 — questions et propositions présentées à l'agent."""
-        return self.questions.prefetch_related('propositions').all()
+        """
+        DS09 — questions et propositions présentées à l'agent.
+
+        RG4 — l'évaluation d'essai comporte trois parties : les questions
+        sortent donc **groupées par partie**, dans l'ordre de l'énumération.
+
+        Sans cet ordre, la relation reprenait l'ordre par défaut du modèle
+        (`-dateCreation`), c'est-à-dire l'ordre où la banque avait été
+        alimentée. Sur une évaluation de cent questions, l'agent recevait
+        trente-trois « unité d'affectation » à la suite, puis trente-trois
+        « connaissances techniques », sans que rien ne l'annonce : le tirage
+        semblait déséquilibré alors qu'il ne l'était pas.
+        """
+        rang_de_la_partie = Case(
+            *[
+                When(type=valeur, then=Value(indice))
+                for indice, valeur in enumerate(TypeQuestion.values)
+            ],
+            output_field=IntegerField(),
+        )
+        return (
+            self.questions
+            .prefetch_related('propositions')
+            .annotate(rangPartie=rang_de_la_partie)
+            .order_by('rangPartie', 'pk')
+        )
 
     def estOuverte(self) -> bool:
         """RG23 — l'évaluation n'est accessible qu'entre ses deux heures."""

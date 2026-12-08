@@ -110,9 +110,9 @@ export default function PageEcheancesMaintien() {
                                     key={qualification.id}
                                     className={
                                         qualification.echue
-                                            ? 'bg-red-50'
+                                            ? 'bg-refus-50'
                                             : qualification.enAlerte
-                                                ? 'bg-orange-50'
+                                                ? 'bg-attente-50'
                                                 : 'hover:bg-[var(--surface-muted)]'
                                     }
                                 >
@@ -198,8 +198,8 @@ function Indicateur({
 }) {
     const couleurs = {
         neutre: 'text-[var(--text-strong)]',
-        orange: 'text-orange-700',
-        rouge: 'text-red-700',
+        orange: 'text-attente-700',
+        rouge: 'text-refus-700',
     }[ton]
     return (
         <div className="card">

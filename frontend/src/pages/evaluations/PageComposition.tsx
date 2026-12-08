@@ -172,13 +172,15 @@ export default function PageComposition() {
         return (
             <div className="space-y-4">
                 <h1 className="content-title">Copie soumise</h1>
-                <p className="text-sm text-green-800 bg-green-50 border border-green-200 rounded px-3 py-3">
+                {/* Les verts de Tailwind ne suivaient pas le mode sombre :
+                    l'encart restait vert clair sur fond marine. */}
+                <p role="status" className="alerte alerte-succes">
                     {message}
                 </p>
                 <button
                     type="button"
                     onClick={() => naviguer('/evaluations/mes-notes')}
-                    className="btn btn-primary text-white px-4 py-2 text-sm font-medium"
+                    className="btn btn-primary"
                 >
                     Voir mes notes
                 </button>
@@ -226,7 +228,7 @@ export default function PageComposition() {
                     </p>
                 </div>
                 <div
-                    className={`text-right ${urgent ? 'text-red-700' : 'text-[var(--text-strong)]'}`}
+                    className={`text-right ${urgent ? 'text-refus-700' : 'text-[var(--text-strong)]'}`}
                     role="timer"
                     aria-live="polite"
                     aria-label="Temps restant"
@@ -239,7 +241,7 @@ export default function PageComposition() {
             </div>
 
             {urgent && (
-                <p className="text-sm text-orange-800 bg-orange-50 border border-orange-200 rounded px-3 py-2">
+                <p role="alert" className="alerte alerte-alerte">
                     Moins de cinq minutes. À l'heure de fin, votre copie sera soumise
                     automatiquement avec les réponses enregistrées (RG23).
                 </p>
@@ -250,10 +252,28 @@ export default function PageComposition() {
                 </p>
             )}
 
-            {/* ── Questionnaire ───────────────────────────────────────────── */}
+            {/* ── Questionnaire ─────────────────────────────────────────────
+                 RG4 — les questions arrivent groupées par partie. Un
+                 intertitre l'annonce à chaque changement : sur cent
+                 questions, l'agent doit savoir où il en est dans l'épreuve,
+                 et combien il reste de questions dans la partie en cours. */}
             <ol className="space-y-4">
                 {sujet.questions.map((question, indice) => (
                     <li key={question.id} className="card">
+                        {question.libelleType !== sujet.questions[indice - 1]?.libelleType && (
+                            <p className="text-xs font-bold tracking-wide uppercase
+                                          text-[var(--text-muted)] -mt-1 mb-3
+                                          pb-2 border-b border-[var(--border)]">
+                                {question.libelleType}
+                                {' — '}
+                                {sujet.questions.filter(
+                                    (autre) => autre.libelleType === question.libelleType,
+                                ).length} question
+                                {sujet.questions.filter(
+                                    (autre) => autre.libelleType === question.libelleType,
+                                ).length > 1 ? 's' : ''}
+                            </p>
+                        )}
                         <fieldset>
                             <legend className="font-medium text-[var(--text-strong)]">
                                 {indice + 1}. {question.enonce}
@@ -312,11 +332,25 @@ export default function PageComposition() {
     )
 }
 
+/**
+ * Le temps restant avant la fermeture du créneau (RG23).
+ *
+ * Au-delà d'un jour, le compte à rebours s'affichait « 167:41:46 » : un
+ * nombre d'heures qu'il faut diviser de tête pour comprendre qu'il reste une
+ * semaine. Passé vingt-quatre heures, on annonce donc les jours et les
+ * heures ; en deçà, le compte à rebours reprend, à la seconde près — c'est
+ * là qu'il compte vraiment.
+ */
 function formaterDuree(secondes: number): string {
-    const heures = Math.floor(secondes / 3600)
+    const deuxChiffres = (n: number) => String(n).padStart(2, '0')
+    const jours = Math.floor(secondes / 86400)
+    const heures = Math.floor((secondes % 86400) / 3600)
     const minutes = Math.floor((secondes % 3600) / 60)
     const reste = secondes % 60
-    const deuxChiffres = (n: number) => String(n).padStart(2, '0')
+
+    if (jours > 0) {
+        return `${jours} j ${heures} h`
+    }
     return heures > 0
         ? `${heures}:${deuxChiffres(minutes)}:${deuxChiffres(reste)}`
         : `${deuxChiffres(minutes)}:${deuxChiffres(reste)}`

@@ -4,6 +4,7 @@ import { copiesApi, messageErreurApi } from '../../api'
 import { useAuth } from '../../store/authContextValue'
 import type { AvisCorrection, CopieCorrection, DetailCopie } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
+import { formaterNote } from '../../utils/nombres'
 import { CheckCheck, Download, MessageSquare } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
@@ -113,7 +114,7 @@ export default function PageCorrections() {
         try {
             const reponse = await copiesApi.valider(copieId, note)
             setMessage(
-                `Correction validée : ${reponse.data.noteFinale}/100 — `
+                `Correction validée : ${formaterNote(reponse.data.noteFinale)}/100 — `
                 + `${reponse.data.reussi ? 'réussi' : 'non réussi'} (RG5).`,
             )
             setOuverte(null)
@@ -128,7 +129,10 @@ export default function PageCorrections() {
         setMessage(null)
         try {
             const reponse = await copiesApi.corriger(copieId)
-            setMessage(`Correction automatique relancée : ${reponse.data.noteProvisoire}/100.`)
+            setMessage(
+                `Correction automatique relancée : `
+                + `${formaterNote(reponse.data.noteProvisoire)}/100.`,
+            )
             await charger()
         } catch (exception) {
             setErreur(messageErreurApi(exception))
@@ -177,21 +181,31 @@ export default function PageCorrections() {
                 </p>
             )}
 
-            <div>
-                <label htmlFor="filtreStatut" className="text-sm text-[var(--text)] mr-2">
-                    Filtrer :
-                </label>
-                <select
-                    id="filtreStatut" value={filtreStatut}
-                    onChange={(e) => setFiltreStatut(e.target.value)}
-                    className="form-control"
-                >
-                    <option value="">Toutes les copies</option>
-                    <option value="soumise">Soumises</option>
-                    <option value="corrigee">Corrigées, à valider</option>
-                    <option value="validee">Validées</option>
-                </select>
-            </div>
+            {/* ── Filtre ───────────────────────────────────────────────────
+                 Même barre que les autres écrans de liste (comptes, journal,
+                 banque de questions) : une carte en grille de quatre colonnes.
+                 Posé seul dans un `<div>`, le menu prenait toute la largeur de
+                 la page — `.form-control` est en `width: 100%`. */}
+            <section className="card grid gap-3 sm:grid-cols-4">
+                <div>
+                    <label
+                        htmlFor="filtreStatut"
+                        className="block text-xs text-[var(--text-muted)] mb-1"
+                    >
+                        Statut
+                    </label>
+                    <select
+                        id="filtreStatut" value={filtreStatut}
+                        onChange={(e) => setFiltreStatut(e.target.value)}
+                        className="form-control"
+                    >
+                        <option value="">Toutes les copies</option>
+                        <option value="soumise">Soumises</option>
+                        <option value="corrigee">Corrigées, à valider</option>
+                        <option value="validee">Validées</option>
+                    </select>
+                </div>
+            </section>
 
             {chargement ? (
                 <p className="text-[var(--text-muted)]">Chargement…</p>
@@ -200,6 +214,7 @@ export default function PageCorrections() {
                     titre="Aucune copie"
                     message="Les copies apparaissent ici dès que les agents les soumettent. Changez de filtre pour voir les copies déjà validées."
                     icone={CheckCheck}
+                encadre
                 />
             ) : (
                 <section className="card card-flush overflow-x-auto">
@@ -230,13 +245,13 @@ export default function PageCorrections() {
                                             {copie.libelleStatut}
                                         </span>
                                     </td>
-                                    <td>{copie.noteProvisoire ?? '—'}</td>
+                                    <td>{formaterNote(copie.noteProvisoire)}</td>
                                     <td className="font-medium">
-                                        {copie.noteFinale ?? '—'}
+                                        {formaterNote(copie.noteFinale)}
                                         {copie.reussi !== null && (
                                             <span
                                                 className={
-                                                    copie.reussi ? ' text-green-700' : ' text-orange-700'
+                                                    copie.reussi ? ' text-succes-700' : ' text-attente-700'
                                                 }
                                             >
                                                 {' '}({copie.reussi ? 'réussi' : 'non réussi'})
@@ -281,7 +296,7 @@ export default function PageCorrections() {
                             <p className="text-sm text-[var(--text-muted)]">
                                 {ouverte.evaluation.intitule} · {ouverte.statut}
                                 {' · note provisoire '}
-                                <strong>{ouverte.noteProvisoire ?? '—'}/100</strong>
+                                <strong>{formaterNote(ouverte.noteProvisoire)}/100</strong>
                             </p>
                         </div>
                         <button
@@ -298,7 +313,7 @@ export default function PageCorrections() {
                             <li
                                 key={indice}
                                 className={`rounded p-3 ${
-                                    reponse.correcte ? 'bg-green-50' : 'bg-orange-50'
+                                    reponse.correcte ? 'bg-succes-50' : 'bg-attente-50'
                                 }`}
                             >
                                 <p className="font-medium">{reponse.question}</p>
@@ -393,7 +408,7 @@ function FormulaireValidation({
                     type="checkbox" checked={ajuster}
                     onChange={(e) => setAjuster(e.target.checked)}
                 />
-                Ajuster la note (sinon la note provisoire de {noteProvisoire}/100 est confirmée)
+                Ajuster la note (sinon la note provisoire de {formaterNote(noteProvisoire)}/100 est confirmée)
             </label>
             {ajuster && (
                 <input
@@ -406,7 +421,7 @@ function FormulaireValidation({
             <div>
                 <button
                     type="submit"
-                    className="btn btn-primary text-white px-4 py-2 text-sm font-medium"
+                    className="btn btn-primary"
                 >
                     Valider définitivement
                 </button>

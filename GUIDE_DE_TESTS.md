@@ -98,8 +98,8 @@ Mot de passe commun : **`password`**.
 | Qualification dont le maintien est dû dans 2 mois | Aminata SANKARA | RG20 |
 | Stage qualifiant en attente de résultat | Fatoumata KABORÉ | UC11 |
 | Mentorat **terminé et noté 84/100** | Hamadou DIALLO | RG5 — source du rapport de fin de mentorat |
-| Banque de 12 questions sur les 3 parties | — | RG4, RG11 |
-| Évaluation d'essai ouverte, 6 questions | — | RG4, RG23 |
+| Banque de plus de 1 000 questions sur les 3 parties | — | RG4, RG11 |
+| Évaluation d'essai ouverte, 100 questions (34 / 33 / 33) | — | RG4, RG23 |
 | **Carnet ARCEP validé**, téléchargeable | Aminata SANKARA | RG10, UC24 |
 | **Carnet dont le visa a été relancé** par un ajout | Fatoumata KABORÉ | RG10 |
 | **Copie validée 85/100**, avec un avis de correction | Hamadou DIALLO | RG16, UC17, UC18 — copie corrigée téléchargeable |
@@ -201,30 +201,33 @@ Compte : n'importe lequel.
 
 | # | Écran | Action | Résultat attendu |
 |---|---|---|---|
-| 1 | Banque de questions (UC13) | Consulter | 8 questions actives, réparties sur généralités / technique / unité |
+| 1 | Banque de questions (UC13) | Consulter | Plus de 1 000 questions actives, réparties sur généralités / technique / unité ; la liste est **paginée** — « 1 – 20 sur 1 018 questions », 51 pages |
 | 2 | Banque de questions | Créer une question sans réponse correcte | Refusé |
 | 3 | Banque de questions | Créer une question avec une difficulté de 6 | Refusé : RG11 impose 1 à 5 |
 | 4 | Banque de questions | Modifier une question **déjà utilisée** | Une **nouvelle version** est créée et l'ancienne désactivée ; le message l'annonce (RG11) |
 | 5 | Banque de questions | Saisir deux fois le même énoncé | Refusé : un énoncé actif ne se duplique pas |
-| 6 | Générer une évaluation (UC14) | Demander 6 questions d'essai | Tirage **2 + 2 + 2** sur les trois parties (RG4) |
-| 7 | Générer une évaluation | Demander 60 questions | Refusé : la banque est insuffisante, **aucune évaluation n'est créée** (RG21) ; le message nomme la partie en cause |
+| 6 | Générer une évaluation (UC14) | Laisser la valeur par défaut, 100 questions d'essai | Tirage **34 + 33 + 33** sur les trois parties (RG4) |
+| 7 | Générer une évaluation | Demander 3 000 questions | Refusé : la banque est insuffisante, **aucune évaluation n'est créée** (RG21) ; le message nomme la partie en cause |
 | 8 | Résultats EAMAC (UC11) | Saisir un résultat de stage | La qualification et son échéance de maintien sont créées (RG20) |
 | 9 | Corrections (UC16) | — | Voir 4.6 |
 
 ### 4.5 Agent — composition et notes
 
-Compte : `fatoumata.kabore`.
+Comptes : `fatoumata.kabore` pour le parcours et les notes, **`aminata.sankara`
+pour la composition** : c'est le seul agent du jeu qui n'a pas encore rendu
+l'évaluation ouverte, et RG18 interdit de recomposer.
 
 | # | Écran | Action | Résultat attendu |
 |---|---|---|---|
 | 1 | Mon parcours | Consulter | L'étape du parcours est **déduite des données** (RG14), pas saisie |
-| 2 | Mes pièces (UC26) | Déposer un PDF de moins de 5 Mo | Accepté |
+| 2 | Mes pièces (UC26) | Déposer un PDF de moins de 5 Mo | Accepté ; la taille s'affiche en Ko tant qu'elle reste sous le mégaoctet |
 | 3 | Mes pièces | Déposer un fichier de plus de 5 Mo | Refusé : RG24 |
-| 4 | Mes évaluations (UC15) | Ouvrir l'évaluation d'essai | Le sujet s'affiche ; **aucune bonne réponse n'est visible** dans la page |
-| 5 | Composition | Répondre, attendre quelques secondes | Les réponses sont **sauvegardées automatiquement** (RG23) |
-| 6 | Composition | Recharger la page en pleine composition | Les réponses saisies sont retrouvées |
-| 7 | Composition | Soumettre | La correction automatique est faite ; **la note n'est pas affichée** (RG16) |
-| 8 | Mes évaluations | Rouvrir la même évaluation | Refusé : une seule composition (RG18) |
+| 4 | Mes évaluations (UC15) | En `fatoumata.kabore`, regarder l'évaluation ouverte | Mention **« Déjà composée (RG18) »** à la place du bouton : l'écran n'envoie plus l'agent vers un refus |
+| 5 | Mes évaluations | **Se connecter en `aminata.sankara`**, ouvrir l'évaluation d'essai de 100 questions | Le sujet s'affiche en **trois parties annoncées** (« GÉNÉRALITÉS ASECNA — 34 QUESTIONS »…) ; **aucune bonne réponse n'est visible** dans la page |
+| 6 | Composition | Répondre, attendre quelques secondes | Les réponses sont **sauvegardées automatiquement** (RG23) |
+| 7 | Composition | Recharger la page en pleine composition | Les réponses saisies sont retrouvées |
+| 8 | Composition | Soumettre | La correction automatique est faite ; **la note n'est pas affichée** (RG16) |
+| 8 bis | Mes évaluations | Rouvrir la même évaluation | Refusé : une seule composition (RG18) |
 | 9 | Mes notes (UC18) | Consulter | La note n'apparaît **qu'après validation** par l'évaluateur (RG16) ; le bouton « Télécharger la copie » est **inactif** tant que la copie n'est pas validée |
 | 10 | Mes notes | Se connecter en `hamadou.diallo`, puis télécharger la copie validée | PDF : note définitive, détail des réponses données et attendues, avis de correction, **espace de signature** (EF27) |
 
@@ -247,7 +250,7 @@ Compte : `fatoumata.kabore`.
 |---|---|---|---|---|
 | 1 | `mariam.ouedraogo` | Produire un document (UC21) | Choisir « Rapport de période d'essai » et la période de Fatoumata | PDF produit, statut **En attente** |
 | 2 | `mariam.ouedraogo` | Produire un document | Choisir « Rapport de mentorat » puis une **période d'essai** comme source | Refusé : chaque type a sa source |
-| 3 | `mariam.ouedraogo` | Mes documents | Tenter de télécharger le document en attente | Aucun bouton ; par l'API, réponse **403** (RG17) |
+| 3 | `mariam.ouedraogo` | Documents | Tenter de télécharger le document en attente | Aucun bouton ; par l'API, réponse **403** (RG17) |
 | 4 | `salimata.compaore` | Documents à valider (UC22) | Ouvrir le document | L'**aperçu du contenu** s'affiche, identique à ce que porte le PDF |
 | 5 | `salimata.compaore` | Documents à valider | Rejeter **sans motif** | Refusé : le motif est obligatoire |
 | 6 | `salimata.compaore` | Documents à valider | Rejeter avec motif | Statut **Rejeté**, motif conservé ; le document n'est pas corrigeable |

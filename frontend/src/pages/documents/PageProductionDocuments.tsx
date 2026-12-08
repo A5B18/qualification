@@ -16,7 +16,7 @@ import type {
 } from '../../types'
 import { SOURCE_PAR_TYPE_DOCUMENT } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
-import { FilePlus2 } from 'lucide-react'
+import { Download, FilePlus2 } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
 import CelluleAgent from '../../components/ui/CelluleAgent'
@@ -191,7 +191,7 @@ export default function PageProductionDocuments() {
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label htmlFor="type" className="block text-sm font-medium text-[var(--text)] mb-1">
-                            Type de document <span className="text-red-600">*</span>
+                            Type de document <span className="text-refus-600">*</span>
                         </label>
                         <select
                             id="type"
@@ -206,7 +206,7 @@ export default function PageProductionDocuments() {
                     </div>
                     <div>
                         <label htmlFor="source" className="block text-sm font-medium text-[var(--text)] mb-1">
-                            {LIBELLES_SOURCE[type]} concernée <span className="text-red-600">*</span>
+                            {LIBELLES_SOURCE[type]} concernée <span className="text-refus-600">*</span>
                         </label>
                         <select
                             id="source"
@@ -234,8 +234,7 @@ export default function PageProductionDocuments() {
                 <button
                     type="submit"
                     disabled={production || options.length === 0}
-                    className="btn btn-primary text-white px-4 py-2 text-sm font-medium
- disabled:bg-slate-300"
+                    className="btn btn-primary"
                 >
                     {production ? 'Production…' : 'Produire le document'}
                 </button>
@@ -292,8 +291,9 @@ export default function PageProductionDocuments() {
                                             <button
                                                 type="button"
                                                 onClick={() => documentsApi.telecharger(document.id)}
-                                                className="text-asecna-700 hover:underline"
+                                                className="btn btn-accent btn-sm"
                                             >
+                                                <Download size={14} aria-hidden="true" />
                                                 Télécharger
                                             </button>
                                         )}

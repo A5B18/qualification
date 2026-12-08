@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { evaluationsApi, messageErreurApi } from '../../api'
+import { copiesApi, evaluationsApi, messageErreurApi } from '../../api'
 import type { Evaluation } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
 import { PencilLine } from 'lucide-react'
@@ -19,6 +19,8 @@ export default function PageMesEvaluations() {
     const [evaluations, setEvaluations] = useState<Evaluation[]>([])
     const [chargement, setChargement] = useState(true)
     const [erreur, setErreur] = useState<string | null>(null)
+    // RG18 — identifiants des évaluations déjà rendues par l'agent.
+    const [rendues, setRendues] = useState<Set<number>>(new Set())
 
     useEffect(() => {
         let annule = false
@@ -33,6 +35,28 @@ export default function PageMesEvaluations() {
             .finally(() => {
                 if (!annule) setChargement(false)
             })
+        return () => {
+            annule = true
+        }
+    }, [])
+
+    // RG15 — l'agent ne reçoit que ses propres copies : une copie qui n'est
+    // plus « en cours » signe une évaluation déjà rendue. Sans cela, l'écran
+    // proposait « Composer » sur une évaluation que le serveur refuse ensuite
+    // d'ouvrir (RG18), ce qui menait l'agent sur un écran de refus.
+    useEffect(() => {
+        let annule = false
+        copiesApi
+            .lister()
+            .then((reponse) => {
+                if (annule) return
+                setRendues(new Set(
+                    (reponse.data.results ?? [])
+                        .filter((copie) => copie.statut !== 'enCours')
+                        .map((copie) => copie.evaluation),
+                ))
+            })
+            .catch(() => undefined)
         return () => {
             annule = true
         }
@@ -69,6 +93,7 @@ export default function PageMesEvaluations() {
                                 titre="Aucune évaluation ouverte"
                                 message="Une évaluation ne se compose que pendant son créneau (RG23). Vous verrez ici celles qui vous sont ouvertes."
                                 icone={PencilLine}
+                            encadre
                             />
                         ) : (
                             ouvertes.map((evaluation) => (
@@ -87,13 +112,18 @@ export default function PageMesEvaluations() {
                                             {formaterDateHeure(evaluation.dateHeureFin)}
                                         </p>
                                     </div>
-                                    <Link
-                                        to={`/evaluations/composer/${evaluation.id}`}
-                                        className="btn btn-primary text-white px-4 py-2 text-sm
- font-medium"
-                                    >
-                                        Composer
-                                    </Link>
+                                    {rendues.has(evaluation.id) ? (
+                                        <span className="badge badge-success">
+                                            Déjà composée (RG18)
+                                        </span>
+                                    ) : (
+                                        <Link
+                                            to={`/evaluations/composer/${evaluation.id}`}
+                                            className="btn btn-primary"
+                                        >
+                                            Composer
+                                        </Link>
+                                    )}
                                 </article>
                             ))
                         )}

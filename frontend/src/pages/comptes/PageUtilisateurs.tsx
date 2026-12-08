@@ -8,6 +8,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import CelluleAgent from '../../components/ui/CelluleAgent'
 import { Users } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
+import Pagination from '../../components/ui/Pagination'
 
 /**
  * UC2 — Gérer les comptes et dossiers des agents (DS19).
@@ -27,6 +28,18 @@ export default function PageUtilisateurs() {
     // Filtres de la liste. La recherche peut arriver par l'URL : c'est ce que
     // fait le champ de recherche de l'en-tête (`?recherche=…`).
     const [parametresUrl] = useSearchParams()
+    // Trente-deux comptes dépassent déjà la page de vingt servie par l'API.
+    const [page, setPage] = useState(1)
+    const [total, setTotal] = useState(0)
+
+    /** Changer un filtre ramène à la première page. */
+    function filtrer<T>(poser: (valeur: T) => void) {
+        return (valeur: T) => {
+            poser(valeur)
+            setPage(1)
+        }
+    }
+
     const [recherche, setRecherche] = useState(parametresUrl.get('recherche') ?? '')
     const [filtreUnite, setFiltreUnite] = useState('')
     const [filtreRole, setFiltreRole] = useState('')
@@ -41,8 +54,10 @@ export default function PageUtilisateurs() {
                 unite: filtreUnite || undefined,
                 role: filtreRole || undefined,
                 actif: (filtreActif || undefined) as 'true' | 'false' | undefined,
+                page,
             })
             setUtilisateurs(reponse.data.results ?? [])
+            setTotal(reponse.data.count ?? 0)
         } catch (exception) {
             setErreur(messageErreurApi(exception))
         } finally {
@@ -54,7 +69,7 @@ export default function PageUtilisateurs() {
         void charger()
         // Les filtres déclenchent un rechargement.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [recherche, filtreUnite, filtreRole, filtreActif])
+    }, [recherche, filtreUnite, filtreRole, filtreActif, page])
 
     useEffect(() => {
         const depuisUrl = parametresUrl.get('recherche')
@@ -121,13 +136,13 @@ export default function PageUtilisateurs() {
                     placeholder="Matricule, nom, courriel…"
                     aria-label="Rechercher un agent"
                     value={recherche}
-                    onChange={(e) => setRecherche(e.target.value)}
+                    onChange={(e) => filtrer(setRecherche)(e.target.value)}
                     className="form-control"
                 />
                 <select
                     aria-label="Filtrer par unité"
                     value={filtreUnite}
-                    onChange={(e) => setFiltreUnite(e.target.value)}
+                    onChange={(e) => filtrer(setFiltreUnite)(e.target.value)}
                     className="form-control"
                 >
                     <option value="">Toutes les unités</option>
@@ -138,7 +153,7 @@ export default function PageUtilisateurs() {
                 <select
                     aria-label="Filtrer par rôle"
                     value={filtreRole}
-                    onChange={(e) => setFiltreRole(e.target.value)}
+                    onChange={(e) => filtrer(setFiltreRole)(e.target.value)}
                     className="form-control"
                 >
                     <option value="">Tous les rôles</option>
@@ -149,7 +164,7 @@ export default function PageUtilisateurs() {
                 <select
                     aria-label="Filtrer par état"
                     value={filtreActif}
-                    onChange={(e) => setFiltreActif(e.target.value)}
+                    onChange={(e) => filtrer(setFiltreActif)(e.target.value)}
                     className="form-control"
                 >
                     <option value="">Actifs et désactivés</option>
@@ -215,6 +230,10 @@ export default function PageUtilisateurs() {
                     </table>
                 )}
             </section>
+
+            <Pagination
+                total={total} page={page} onChange={setPage} libelle="compte"
+            />
         </div>
     )
 }
@@ -288,7 +307,7 @@ function FormulaireCreation({
                 <Champ nom="dateRecrutement" libelle="Date de recrutement" type="date" />
                 <div>
                     <label htmlFor="unite" className="block text-sm font-medium text-[var(--text)] mb-1">
-                        Unité <span className="text-red-600">*</span>
+                        Unité <span className="text-refus-600">*</span>
                     </label>
                     <select
                         id="unite"
@@ -312,7 +331,7 @@ function FormulaireCreation({
             {/* UC3 — cases à cocher des rôles */}
             <fieldset>
                 <legend className="text-sm font-medium text-[var(--text)] mb-2">
-                    Rôles <span className="text-red-600">*</span>
+                    Rôles <span className="text-refus-600">*</span>
                 </legend>
                 <div className="flex flex-wrap gap-3">
                     {roles.map((role) => (
@@ -334,8 +353,7 @@ function FormulaireCreation({
             <button
                 type="submit"
                 disabled={enCours || rolesChoisis.length === 0}
-                className="btn btn-primary text-white px-4 py-2 text-sm font-medium
- disabled:bg-slate-300"
+                className="btn btn-primary"
             >
                 {enCours ? 'Création…' : 'Créer le compte'}
             </button>
@@ -357,7 +375,7 @@ function Champ({
     return (
         <div>
             <label htmlFor={nom} className="block text-sm font-medium text-[var(--text)] mb-1">
-                {libelle} {requis && <span className="text-red-600">*</span>}
+                {libelle} {requis && <span className="text-refus-600">*</span>}
             </label>
             <input
                 id={nom}

@@ -272,8 +272,7 @@ export default function PageFicheUtilisateur() {
                     type="button"
                     onClick={enregistrerRoles}
                     disabled={enregistrement || rolesChoisis.length === 0}
-                    className="btn btn-primary text-white px-4 py-2 text-sm font-medium
- disabled:bg-slate-300"
+                    className="btn btn-primary"
                 >
                     {enregistrement ? 'Enregistrement…' : 'Enregistrer les rôles'}
                 </button>
@@ -285,19 +284,14 @@ export default function PageFicheUtilisateur() {
                     <button
                         type="button"
                         onClick={basculerActivation}
-                        className={`rounded px-4 py-2 text-sm font-medium text-white ${
-                            utilisateur.actif
-                                ? 'bg-red-700 hover:bg-red-800'
-                                : 'bg-green-700 hover:bg-green-800'
-                        }`}
+                        className={`btn ${utilisateur.actif ? 'btn-danger' : 'btn-success'}`}
                     >
                         {utilisateur.actif ? 'Désactiver le compte' : 'Réactiver le compte'}
                     </button>
                     <button
                         type="button"
                         onClick={reinitialiserMotDePasse}
-                        className="rounded border border-[var(--border-strong)] px-4 py-2 text-sm font-medium
- text-[var(--text)] hover:bg-[var(--surface-muted)]"
+                        className="btn btn-secondary"
                     >
                         Réinitialiser le mot de passe
                     </button>

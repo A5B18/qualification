@@ -141,7 +141,7 @@ export default function Modal({
                         type="button"
                         onClick={onFermer}
                         aria-label="Fermer"
-                        className="btn-ghost p-1.5 rounded -mt-1 -mr-1"
+                        className="btn btn-ghost btn-sm btn-icon -mt-1 -mr-1"
                     >
                         <X size={18} aria-hidden="true" />
                     </button>

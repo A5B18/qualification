@@ -24,16 +24,26 @@ export interface EtatVideProps {
     action?: ReactNode
     /** Mise en page resserrée, pour une colonne étroite. */
     compact?: boolean
+    /**
+     * Pose l'état vide dans une carte. À utiliser quand il remplace une liste
+     * de cartes : sans cela il flotte sur le fond de la page, et la liste
+     * vide n'a plus le même cadre que la liste remplie.
+     */
+    encadre?: boolean
 }
 
 export default function EtatVide({
-    titre, message, icone: Icone = Inbox, action, compact = false,
+    titre, message, icone: Icone = Inbox, action, compact = false, encadre = false,
 }: EtatVideProps) {
+    // La carte apporte son propre remplissage : la hauteur est donc réduite,
+    // sinon l'état vide encadré est deux fois plus haut que la liste qu'il
+    // remplace. La classe utilitaire passe devant `padding` de `.card`.
+    const remplissage = compact ? 'py-8 px-4' : encadre ? 'py-10 px-6' : 'py-14 px-6'
+
     return (
         <div
-            className={`flex flex-col items-center text-center ${
-                compact ? 'py-8 px-4' : 'py-14 px-6'
-            }`}
+            className={`${encadre ? 'card ' : ''}flex flex-col items-center
+                        text-center ${remplissage}`}
         >
             <span
                 aria-hidden="true"

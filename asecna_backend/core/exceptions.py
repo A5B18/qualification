@@ -17,9 +17,17 @@ from rest_framework import status
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import IntegrityError
+from django.http import Http404
 import logging
+import re
 
 logger = logging.getLogger(__name__)
+
+# `get_object_or_404` leve un Http404 dont le texte est une phrase anglaise de
+# Django, non traduite, qui nomme en plus la classe Python du modele :
+# « No Utilisateur matches the given query. » Elle remontait telle quelle a
+# l'ecran quand on ouvrait la fiche d'un agent supprime.
+PHRASE_404_DJANGO = re.compile(r'^No \w+ matches the given query\.?$')
 
 
 def custom_exception_handler(exc, context):
@@ -62,6 +70,25 @@ def custom_exception_handler(exc, context):
     if isinstance(exc, ObjectDoesNotExist):
         return Response(
             {'error': {'code': 'not_found', 'message': 'Ressource introuvable.', 'details': None}},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    # Objet introuvable via `get_object_or_404` : meme reponse, en francais.
+    # Un message pose a la main dans une vue est conserve tel quel.
+    if isinstance(exc, Http404):
+        texte = str(exc).strip()
+        return Response(
+            {
+                'error': {
+                    'code': 'not_found',
+                    'message': (
+                        'Ressource introuvable.'
+                        if not texte or PHRASE_404_DJANGO.match(texte)
+                        else texte
+                    ),
+                    'details': None,
+                }
+            },
             status=status.HTTP_404_NOT_FOUND,
         )
 

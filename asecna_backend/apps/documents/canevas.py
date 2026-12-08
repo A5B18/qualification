@@ -160,7 +160,12 @@ def _sections_bordereau(formation) -> list:
             'lignes': [
                 _ligne('Formation', formation.intitule),
                 _ligne('Type', formation.get_type_display()),
-                _ligne('Période', f'{formation.dateDebut} → {formation.dateFin or "…"}'),
+                # Construite ici, la plage echappait au formatage de `_ligne`
+                # et sortait en ISO : chaque borne est donc formatee a part.
+                _ligne('Période', '{} → {}'.format(
+                    formation.dateDebut.strftime('%d/%m/%Y') if formation.dateDebut else '…',
+                    formation.dateFin.strftime('%d/%m/%Y') if formation.dateFin else '…',
+                )),
                 _ligne('Résultat', _oui_non(formation.resultat)),
             ],
         },

@@ -59,6 +59,12 @@ function RouteProtegee({
 }) {
     const { utilisateur, chargementInitial, aUnDesRoles } = useAuth()
 
+    // L'administrateur passe partout, comme le serveur l'y autorise
+    // (`role_requis(..., autoriser_administrateur=True)`) et comme le menu
+    // latéral le lui propose déjà : sans cette exception, huit entrées de son
+    // propre menu le menaient à un écran « Accès refusé ».
+    const estAdministrateur = aUnDesRoles('administrateur')
+
     if (chargementInitial) {
         return (
             <div className="min-h-screen flex items-center justify-center text-[var(--text-muted)]">
@@ -73,7 +79,7 @@ function RouteProtegee({
 
     // Le contrôle d'accès réel est appliqué côté serveur (ENF2) ; celui-ci
     // évite seulement d'afficher un écran qui répondrait 403.
-    if (roles.length > 0 && !aUnDesRoles(...roles)) {
+    if (roles.length > 0 && !estAdministrateur && !aUnDesRoles(...roles)) {
         return (
             <EcranErreur
                 titre="Accès refusé"
@@ -281,9 +287,14 @@ function Routage() {
                         </RouteProtegee>
                     }
                 />
-            </Route>
 
-            <Route path="*" element={<NotFoundPage />} />
+                {/* Adresse inconnue. La route est **dans** la mise en page :
+                    l'écran garde la barre latérale et la barre du haut, et
+                    l'utilisateur repart d'un clic au lieu de se retrouver sur
+                    une page nue. Sans session, `RouteProtegee` l'emmène
+                    d'abord à la connexion, ce qui est le bon ordre. */}
+                <Route path="*" element={<NotFoundPage />} />
+            </Route>
         </Routes>
     )
 }
