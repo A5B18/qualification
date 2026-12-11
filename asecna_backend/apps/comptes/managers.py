@@ -29,7 +29,7 @@ class UtilisateurManager(BaseUserManager):
             raise ValueError(_("L'adresse électronique est obligatoire."))
         # RG13 : un agent appartient à une seule unité, qui est obligatoire.
         if not extra.get('unite') and not extra.get('unite_id'):
-            raise ValueError(_("L'unité d'affectation est obligatoire (RG13)."))
+            raise ValueError(_("L'unité d'affectation est obligatoire."))
 
         utilisateur = self.model(
             identifiant=identifiant,

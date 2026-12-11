@@ -92,7 +92,7 @@ export default function PageUtilisateurs() {
             <PageHeader
                 titre="Comptes et dossiers"
                 icone={Users}
-                sousTitre="UC2 · UC3 — administration des agents"
+                sousTitre="Administration des agents"
                 fil={[{ label: 'Administration' }, { label: 'Comptes et dossiers' }]}
                 actions={
                     <button
@@ -323,7 +323,7 @@ function FormulaireCreation({
                         ))}
                     </select>
                     <p className="text-xs text-[var(--text-muted)] mt-1">
-                        RG13 — un agent appartient à une seule unité.
+                        Un agent appartient à une seule unité.
                     </p>
                 </div>
             </div>
@@ -346,7 +346,7 @@ function FormulaireCreation({
                     ))}
                 </div>
                 <p className="text-xs text-[var(--text-muted)] mt-1">
-                    RG22 — plusieurs rôles peuvent être cumulés ; au moins un est obligatoire.
+                    Plusieurs rôles peuvent être cumulés ; au moins un est obligatoire.
                 </p>
             </fieldset>
 

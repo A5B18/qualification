@@ -65,8 +65,8 @@ export default function PageMesDocuments() {
                 titre={titre}
                 icone={Files}
                 sousTitre={voitTout
-                    ? "UC25 — RG17 : seul un document validé peut être téléchargé pour signature. Votre rôle vous donne accès aux documents de tous les agents."
-                    : "UC25 — RG17 : seul un document validé peut être téléchargé pour signature"}
+                    ? "Seul un document validé peut être téléchargé pour signature. Votre rôle vous donne accès aux documents de tous les agents."
+                    : "Seul un document validé peut être téléchargé pour signature"}
                 fil={[{ label: 'Suivi' }, { label: titre }]}
                 actions={
                     <>

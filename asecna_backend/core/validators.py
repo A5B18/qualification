@@ -60,21 +60,23 @@ def validate_phone(value: str):
 
 def valider_taille_fichier(fichier):
     """
-    RG24 — un fichier déposé ne doit pas dépasser 5 Mo.
+    RG24 — un fichier déposé ne doit pas dépasser la taille autorisée.
 
-    Appliqué sur PieceDossier.fichier (UC26) et Cours.fichier (UC19).
+    Appliqué sur PieceDossier.fichier (UC26) et Cours.fichier (UC19). La
+    limite est réglable depuis l'écran de paramétrage ; 5 Mo par défaut.
     """
-    from core.constantes import TAILLE_MAX_FICHIER_OCTETS
+    from core.parametres import valeur
 
     taille = getattr(fichier, 'size', None)
     if taille is None:
         return
-    if taille > TAILLE_MAX_FICHIER_OCTETS:
-        limite_mo = TAILLE_MAX_FICHIER_OCTETS / (1024 * 1024)
+    limite_octets = int(valeur('tailleMaxFichierMo')) * 1024 * 1024
+    if taille > limite_octets:
+        limite_mo = limite_octets / (1024 * 1024)
         taille_mo = taille / (1024 * 1024)
         raise ValidationError(
             f"Le fichier fait {taille_mo:.1f} Mo : la taille maximale autorisée "
-            f"est de {limite_mo:.0f} Mo (RG24)."
+            f"est de {limite_mo:.0f} Mo."
         )
 
 

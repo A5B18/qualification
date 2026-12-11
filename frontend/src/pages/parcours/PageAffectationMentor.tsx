@@ -70,7 +70,7 @@ export default function PageAffectationMentor() {
         if (!(await confirmer({
             titre: 'Affecter ce mentor ?',
             consequence: "Le mentor ne pourra plus être affecté à un autre agent "
-                + "tant que ce mentorat n'est pas terminé (RG19).",
+                + "tant que ce mentorat n'est pas terminé.",
             libelleAction: 'Affecter',
         }))) return
 
@@ -100,7 +100,7 @@ export default function PageAffectationMentor() {
             <PageHeader
                 titre="Affectation des mentors"
                 icone={UserRoundPlus}
-                sousTitre="UC8 — après une période d'essai concluante, un seul mentor à la fois"
+                sousTitre="Après une période d'essai concluante, un seul mentor à la fois"
                 fil={[{ label: 'Parcours' }, { label: "Affectation des mentors" }]}
             />
 
@@ -135,7 +135,7 @@ export default function PageAffectationMentor() {
                             ))}
                         </select>
                         <p className="text-xs text-[var(--text-muted)] mt-1">
-                            RG8 — une période d'essai concluante est exigée.
+                            Une période d'essai concluante est exigée.
                         </p>
                     </div>
 
@@ -198,7 +198,7 @@ export default function PageAffectationMentor() {
                 ) : mentorats.length === 0 ? (
                     <EtatVide
                         titre="Aucun mentorat"
-                        message="Un mentor ne s'affecte qu'à un agent dont la période d'essai est concluante (RG8)."
+                        message="Un mentor ne s'affecte qu'à un agent dont la période d'essai est concluante."
                         icone={UserRoundPlus}
                     />
                 ) : (

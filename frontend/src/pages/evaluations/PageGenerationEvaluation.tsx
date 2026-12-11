@@ -17,8 +17,14 @@ import { formaterDateHeure } from '../../utils/dates'
  * UC14 — Générer une évaluation (DS08).
  *
  * L'évaluateur paramètre le type, la difficulté, le nombre de questions et le
- * créneau ; le serveur tire les questions **actives** sans remise (RG21) et
- * crée l'évaluation.
+ * créneau ; le serveur tire au sort parmi les questions **actives** et crée
+ * l'évaluation.
+ *
+ * RG21 — le tirage est sans remise **à l'intérieur d'une même évaluation** :
+ * une question n'y figure pas deux fois. Elle reste dans la banque et peut
+ * être retirée dans l'évaluation suivante. Rien, dans le tirage, ne désactive
+ * une question : seules la retirent une désactivation explicite ou une
+ * nouvelle version (RG11).
  *
  * RG4 — pour une évaluation d'essai, le tirage couvre les trois parties.
  * RG21 — une banque insuffisante donne une erreur explicite, et **aucune
@@ -108,7 +114,7 @@ export default function PageGenerationEvaluation() {
             <PageHeader
                 titre="Générer une évaluation"
                 icone={Dices}
-                sousTitre="UC14 — tirage sans remise dans les questions actives (RG21)"
+                sousTitre="Tirage aléatoire parmi les questions actives, qui restent dans la banque"
                 fil={[{ label: 'Évaluations' }, { label: "Générer une évaluation" }]}
             />
 
@@ -140,7 +146,7 @@ export default function PageGenerationEvaluation() {
                     </div>
                     {minimumEssai && (
                         <p className="text-xs text-[var(--text-muted)] mt-2">
-                            RG4 — une évaluation d'essai puise dans les trois parties :
+                            Une évaluation d'essai puise dans les trois parties :
                             le tirage échoue si l'une d'elles est trop pauvre.
                         </p>
                     )}
@@ -180,7 +186,7 @@ export default function PageGenerationEvaluation() {
                         <p className="text-xs text-[var(--text-muted)] mt-1">
                             {minimumEssai
                                 ? `Format de l'unité : ${QUESTIONS_PAR_EVALUATION} questions. `
-                                  + 'RG4 — au moins 3, réparties sur les trois parties.'
+                                  + 'au moins 3, réparties sur les trois parties.'
                                 : `Format de l'unité : ${QUESTIONS_PAR_EVALUATION} questions.`}
                         </p>
                     </div>
@@ -224,7 +230,7 @@ export default function PageGenerationEvaluation() {
                             className="w-full form-control"
                         />
                         <p className="text-xs text-[var(--text-muted)] mt-1">
-                            RG23 — l'évaluation n'est accessible qu'entre ces deux heures.
+                            L'évaluation n'est accessible qu'entre ces deux heures.
                         </p>
                     </div>
                     <div>
@@ -290,7 +296,7 @@ export default function PageGenerationEvaluation() {
                 ) : evaluations.length === 0 ? (
                     <EtatVide
                         titre="Aucune évaluation"
-                        message="Réglez le type, le nombre de questions et le créneau ci-dessus. Le tirage échouera proprement si la banque est insuffisante (RG21)."
+                        message="Réglez le type, le nombre de questions et le créneau ci-dessus. Le tirage échouera proprement si la banque est insuffisante."
                         icone={Dices}
                     />
                 ) : (

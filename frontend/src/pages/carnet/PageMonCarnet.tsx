@@ -46,7 +46,7 @@ function construireFil(carnet: CarnetDetail): Evenement[] {
                     )}
                     {apresVisa && (
                         <span className="block text-attente-700 font-semibold mt-1">
-                            Consignée après le visa — la validation a été relancée (RG10).
+                            Consignée après le visa — la validation a été relancée.
                         </span>
                     )}
                 </>
@@ -146,7 +146,7 @@ export default function PageMonCarnet() {
             <PageHeader
                 titre="Mon carnet ARCEP"
                 icone={NotebookPen}
-                sousTitre="UC23 — RG10 : toute activité consignée après un visa relance la validation"
+                sousTitre="Toute activité consignée après un visa relance la validation"
                 fil={[{ label: 'Suivi' }, { label: "Mon carnet ARCEP" }]}
             />
 
@@ -158,7 +158,7 @@ export default function PageMonCarnet() {
             {relance && (
                 <p className="alerte alerte-alerte">
                     Votre carnet était validé : l'ajout de cette activité a <strong>annulé le
-                    visa</strong> (RG10). Le chef d'unité doit le valider de nouveau avant que
+                    visa</strong>. Le chef d'unité doit le valider de nouveau avant que
                     le carnet puisse être téléchargé.
                 </p>
             )}
@@ -248,7 +248,7 @@ export default function PageMonCarnet() {
                         {carnet.valide && (
                             <p className="alerte alerte-alerte">
                                 Attention : votre carnet est actuellement validé. Consigner une
-                                nouvelle activité annulera le visa du chef d'unité (RG10).
+                                nouvelle activité annulera le visa du chef d'unité.
                             </p>
                         )}
 

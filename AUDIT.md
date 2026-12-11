@@ -721,7 +721,7 @@ ce sont eux qui méritent votre relecture.
 
 | # | Écart | Pourquoi | Où |
 |---|---|---|---|
-| E1 | **Mise en page des PDF inventée** | Les canevas officiels de l'unité QIP n'ont pas été fournis. Le dossier prévient : « sinon il inventera une mise en page ». | `core/pdf.py`, `apps/documents/canevas.py`, `apps/carnet/canevas.py` |
+| E1 | **Mise en page des PDF reprise des usages administratifs** | Les canevas officiels de l'unité QIP n'ont pas été fournis. Le dossier prévient : « sinon il inventera une mise en page ». Elle n'est plus inventée : elle suit les conventions de la rédaction administrative (§10.10). L'écart subsiste tant que les canevas de l'unité ne sont pas communiqués. | `core/pdf.py`, `apps/documents/canevas.py`, `apps/carnet/canevas.py` |
 | E2 | **`StatutCopie.EN_COURS`**, 4ᵉ valeur | La conception ne nomme que `soumise`, `corrigee`, `validee`, mais RG23 exige une sauvegarde périodique **avant** la soumission : il faut un état pour la copie en cours. | `apps/evaluations/models.py` |
 | E3 | **Reprise du lot 1 par export/réimport** | Le changement d'`AUTH_USER_MODEL` et le déplacement de 17 modèles ne s'expriment pas par une migration automatique sans détruire les tables. Écart de **technique**, pas de modèle : les données sont intégralement conservées. | `transferer_donnees.py` |
 | E4 | **Refus de deux questions actives au même énoncé** | Garde-fou ajouté après une anomalie constatée au lot 3 ; la spécification ne l'exige pas. Les versions inactives (RG11) en sont exemptées. | `apps/evaluations/serializers.py` |
@@ -1087,10 +1087,301 @@ donne la forme courte du nom — « Agence pour la Sécurité de la Navigation
 Aérienne » — là où la banque donne le nom complet. Elle n'a pas été modifiée :
 c'est une donnée de l'utilisatrice (§10.4, point 6).
 
+### 10.10 Mise en page des documents officiels (9 décembre 2026)
+
+Demande : « pour les fichiers PDF tu peux utiliser des modèles classiques que
+l'on peut retrouver sur Google. » Les canevas de l'unité restant indisponibles,
+la présentation cesse d'être une invention et reprend les **conventions de la
+rédaction administrative**, celles qu'un agent reconnaît sur toute pièce de
+service.
+
+**Ce qu'il manquait.** Le document ressemblait à une page web imprimée : pas
+de timbre, pas de référence, pas de lieu ni de date, pas d'objet, pas de
+destinataire, pas de pagination, et un bloc de signature en forme de grille.
+Le bordereau d'envoi n'avait pas la forme réglementaire.
+
+**Ce qui a été posé**, en briques réutilisables dans `core/pdf.py` :
+
+| Bloc | Forme retenue |
+|---|---|
+| **Timbre** | Logo de l'ASECNA, puis organisme, représentation, service, unité — du plus général au plus précis, en haut à gauche |
+| **Lieu et date** | « Ouagadougou, le 18 novembre 2026 », en toutes lettres, en haut à droite ; le premier du mois prend son rang |
+| **Référence** | « N° ______/ASECNA/RBF/MIRE-I/QIP », sous le timbre, le numéro laissé à remplir — il est attribué au registre, pas par l'application |
+| **Titre** | En capitales, centré entre deux filets marine |
+| **Objet** | « Objet : … », en gras près de la marge gauche |
+| **Suscription** | « À Monsieur le Représentant de l'ASECNA au Burkina Faso », alignée à droite — sur le bordereau seulement, un rapport versé au dossier n'en porte pas |
+| **Signature** | La qualité du signataire annoncée, le blanc, puis le trait ; **insécable** |
+| **Ampliations** | En bas à gauche, après la signature |
+| **Pied de page** | Filet, timbre abrégé à gauche, « Page x / y » à droite |
+
+Le **bordereau d'envoi** reçoit en outre son tableau réglementaire à trois
+colonnes — *Nombre de pièces*, *Désignation des pièces*, *Observations* — la
+dernière portant la mention d'acheminement (« Pour attribution »).
+
+**Trois défauts corrigés en chemin**, tous vus en rendant les PDF en image
+plutôt qu'en relisant le code :
+
+1. **Le bloc de signature se coupait entre deux pages** : « Le Chef de l'unité
+   QIP » restait seul en bas d'une page, le trait seul en haut de la suivante.
+   Il est désormais insécable (`KeepTogether`).
+2. **Les cellules de tableau débordaient la marge** : une chaîne brute ne se
+   replie pas dans un tableau ReportLab. « MIRE-RSI-MTO — RSI/MTO (Réseaux et
+   Systèmes d'Information / Météorologie) » sortait de la page. Toutes les
+   cellules passent par un `Paragraph`.
+3. **Les durées du carnet sortaient en « 4.5 »** — séparateur décimal anglais,
+   le même défaut que les écrans avaient connu. Elles donnent « 4,5 h ».
+
+La mise en page a été resserrée jusqu'à ce que les rapports d'une page le
+restent : le rapport de période d'essai et le rapport de mentorat tiennent sur
+une page, signature comprise. Le bordereau et le carnet en prennent deux, ce
+qui est normal — l'un porte un tableau de pièces, l'autre la liste des
+activités.
+
+**La mention « mise en page provisoire » a été retirée du pied des documents.**
+Elle n'avait plus lieu d'être sur une pièce destinée à être signée, dès lors
+que la présentation suit une convention reconnue. L'écart E1 reste ouvert au
+dossier.
+
+**Une synthèse sur l'agent ouvre les deux rapports.** Un rapport n'est pas un
+formulaire : après l'identification de l'agent, une section « Synthèse » dit
+en clair ce qu'il en est — durée de la période d'essai, renouvellement,
+note obtenue, issue ; ou pour le mentorat, l'accompagnant, la période, la note
+rapportée au seuil de 70 sur 100 (RG5). Le texte est **tiré des données**, il
+n'est pas rédigé : l'appréciation personnelle reste aux avis du chef d'unité
+et du mentor, qui suivent. Aucune formulation ne s'accorde en genre —
+l'application n'enregistre pas le genre de l'agent, et « affecté(e) » n'a pas
+sa place sur une pièce officielle.
+
+Deux conséquences assumées : chaque paragraphe est devenu **insécable** (son
+intitulé en gras restait orphelin en bas de page), et les deux rapports
+prennent maintenant **deux pages** — la synthèse coûte une vingtaine de
+millimètres.
+
+Autre défaut corrigé au passage : les notes sortaient « 85.00 / 100 ».
+`core/pdf.nombre()` les rend en français — « 85 / 100 » — et `ligne()` traite
+désormais les décimaux, comme il traitait déjà les dates.
+
+**La copie corrigée (UC18) a suivi le même chemin.** Elle passait déjà par
+`core/pdf.py` et a donc hérité du timbre et du pied de page ; il lui manquait
+l'objet, la synthèse, et surtout un bloc de signature honnête — « Visa de
+l'évaluateur et accusé de réception de l'agent » tenait sur deux lignes
+au-dessus d'un **seul** espace, alors que deux personnes signent. Un bloc à
+deux colonnes a été ajouté (`espace_signature_double`) : « L'évaluateur » et
+« L'agent (accusé de réception) », chacun avec son trait. Son formatage de
+note local a été remplacé par `core/pdf.nombre()`.
+
+**Les intertitres ne restent plus seuls en bas de page.** `TitreSection` porte
+`keepWithNext` : « Détail des réponses » se retrouvait sans son tableau, et
+« Avis » sans son texte.
+
+Verrouillé par `core/tests_pdf.py` : 17 tests sur les blocs — timbre, lieu et
+date, référence, objet, suscription, ampliations, caractère insécable de la
+signature, repli des cellules, colonnes du bordereau.
+
+### 10.11 Les repères du dossier sortent de l'application (10 décembre 2026)
+
+Demande : « les intitulés comme RG ne doivent pas être visibles sur l'app. »
+RG1, UC14, DS08, ENF5 sont des **repères du dossier de conception**. Ils
+servent à la traçabilité — chaque règle, chaque cas d'utilisation, chaque
+exigence porte son numéro — mais ils n'ont aucun sens pour un agent qui ouvre
+l'écran de son carnet.
+
+**Ce qui a été retiré :**
+
+| Où | Avant | Après |
+|---|---|---|
+| Écrans | 116 références visibles — sous-titres, messages, états vides, confirmations | 0 |
+| Messages du serveur | 40 chaînes renvoyées à l'écran | 0 |
+| Documents PDF | la synthèse et la copie citaient leurs règles | 0 |
+| Banque de questions | 108 questions portaient sur des numéros | 0 |
+
+**Ce qui n'a pas été touché**, et pourquoi : les **commentaires de code** et
+les **docstrings** gardent leurs repères — c'est là qu'ils servent, et un
+relecteur du mémoire doit pouvoir remonter de la ligne de code à la règle du
+dossier. Les `help_text` et `verbose_name` des modèles aussi : les modifier
+engendrerait une migration sans rien changer à ce que voit l'agent. Enfin les
+sorties console des commandes d'exploitation (`donnees_demo`,
+`mesurer_temps_reponse`) s'adressent au développeur, pas à l'utilisateur.
+
+**La banque de questions a dû être refondue.** Elle comptait 54 questions sur
+les numéros de règle et 52 sur ceux des cas d'utilisation : interroger un
+agent dessus ne mesurait que sa mémoire d'une numérotation qu'il ne voit nulle
+part. Les règles sont désormais évaluées **par leur substance** — « Que
+prévoit le règlement de l'unité sur la durée de la période d'essai ? » — et
+les questions sur les cas d'utilisation ont disparu. Pour tenir le millier,
+deux référentiels ont pris leur place : le **vocabulaire du document
+administratif** (timbre, objet, suscription, ampliations — ce que les PDF
+portent désormais) et **la qualification et son maintien**. La banque compte
+1 003 questions engendrées, 1 008 actives en base.
+
+**Trois pièges rencontrés, qui valent d'être notés :**
+
+1. **Une règle de remise en capitale automatique a fait des dégâts.** En
+   retirant « RG1 — » d'un début de phrase, j'ai voulu remettre la capitale :
+   la règle a capitalisé une classe CSS (`className="Form-hint"`), une valeur
+   de comparaison (`=== 'ContratRompu'`, qui cassait l'affichage de l'étape)
+   et des élisions (« le chef d'Unité »). Puis la réparation a elle-même
+   débordé sur `=== 'Escape'` et `=== 'INPUT'`. Les deux séries ont été
+   reprises à la main, ligne par ligne.
+2. **Le semis ignore les énoncés déjà en banque** : une question dont seules
+   les *réponses* changeaient gardait ses anciennes propositions. Le semis
+   sait maintenant les **resynchroniser** à énoncé inchangé.
+3. **L'ordre comptait** pour nettoyer la base : retirer le tirage d'une
+   évaluation *avant* de supprimer les questions périmées, sinon le nouveau
+   tirage les repêche et les protège de la suppression.
+
+Verrouillé par `TestAucunRepereInterne` dans `apps/evaluations/tests_banque_demo.py`.
+
+### 10.12 La copie corrigée se lit d'un coup d'œil (10 décembre 2026)
+
+Demande : « il doit y avoir les numéros des questions et les réponses et un
+signe devant chaque question qui prouve si c'est vrai ou non ; chaque épreuve
+a 100 questions. »
+
+**Le tableau des réponses** porte désormais, dans cet ordre : le **numéro**, un
+**signe** — ✓ vert ou ✗ rouge —, la **question**, la **réponse donnée** et la
+**réponse attendue**. La colonne « Juste : Oui / Non » placée en fin de ligne
+obligeait à parcourir toute la largeur de la page pour savoir ce qu'il en
+était ; le signe se lit en face du numéro. Le titre de section annonce le
+compte — « Détail des réponses — 85 justes sur 100 » — et une légende suit le
+tableau.
+
+*Note technique* : ZapfDingbats, la police à symboles des PDF, ne rendait ces
+deux caractères qu'en carrés noirs. Helvetica les rend correctement ; c'est
+elle qui les porte. Vérifié en rendant une page d'essai en image.
+
+**Une seule épreuve, au format de l'unité.** Le jeu de démonstration portait
+deux évaluations d'essai : l'ancienne à six questions, qui tenait les copies
+corrigée et validée, et celle de cent questions ouverte le 7 décembre. Le
+semis converge maintenant vers **une seule** épreuve de cent questions :
+l'évaluation de référence est portée au format, ses copies sont **refaites sur
+le nouveau sujet** — des copies ayant répondu à six questions sur cent
+rendraient l'écran de correction incompréhensible — et les évaluations
+surnuméraires sans copie sont retirées. Les proportions de bonnes réponses
+suivent le format : 85 % pour la copie validée, 67 % pour celle en attente.
+
+Le traitement est **confiné au jeu de démonstration** : seules les évaluations
+de son concepteur et les copies des comptes `QIP-DEMO` y entrent. Les
+évaluations reprises de l'ancienne base ne sont pas touchées — elles comptent
+trois ou quatre questions, ce sont vos données (§10.4).
+
+**Un piège d'édition, pour mémoire.** Remplacer une méthode en découpant le
+fichier entre deux repères suppose que le second vienne après le premier. Ici
+`_creer_copies` précède `_ouvrir_evaluation_essai` : les bornes étaient
+inversées et six cents lignes se sont retrouvées en double. Le fichier a été
+tronqué du bloc dupliqué, et l'absence de doublon vérifiée méthode par
+méthode avant de poursuivre.
+
+### 10.13 Paramétrage, confidentialité de la copie, encre noire (11 décembre 2026)
+
+#### Un écran de paramétrage
+
+Question posée : « le paramétrage côté admin est géré comment ? peut-on
+paramétrer l'app ? » Réponse d'alors : non. Les valeurs métier — seuil de
+réussite, durée de période d'essai, périodicité du maintien — étaient en dur
+dans `core/constantes.py`, et leur révision demandait un redéploiement.
+
+**Six valeurs se règlent désormais depuis l'écran « Paramétrage »**, réservé
+à l'administrateur : seuil de réussite, durée de la période d'essai, délai
+d'évaluation avant la fin d'essai, périodicité du maintien, alerte avant
+échéance, taille maximale des fichiers.
+
+| Pièce | Rôle |
+|---|---|
+| `core/parametres.py` | le catalogue : libellé, aide, bornes, valeur par défaut |
+| `comptes.Parametre` | la valeur réglée, son auteur et sa date |
+| `VueParametres` | lecture, réglage par lot, remise à la valeur par défaut |
+| `PageParametres.tsx` | l'écran, sous la rubrique Administration |
+
+Ce qui le rend sûr : les bornes sont contrôlées par le serveur ; **un lot est
+validé en entier avant d'écrire quoi que ce soit**, sinon le paramétrage
+resterait à moitié posé sans le dire ; tant qu'un paramètre n'a pas été
+réglé, **aucune ligne n'existe en base** et l'application se comporte comme
+avant ; chaque appel est tracé au journal avec son auteur.
+
+**Une exclusion assumée.** `RENOUVELLEMENTS_MAX` reste une constante : il est
+inscrit dans une `CheckConstraint` et dans un validateur de champ, donc dans
+une migration. Le régler en base laisserait la contrainte PostgreSQL
+inchangée, et l'application refuserait une valeur que son propre écran vient
+d'autoriser. Un paramètre qui ment est pire qu'une constante ; l'écran le dit
+en toutes lettres.
+
+Les vingt et un tests portent moins sur l'écran que sur **l'effet** du
+réglage : un seuil à 60 rend réussie une note de 65, une durée à 6 mois
+repousse la fin d'essai, une taille à 1 Mo fait refuser un fichier de 2 Mo.
+
+#### La copie n'emporte plus le corrigé
+
+Demande : « l'agent n'a pas besoin de savoir qui a corrigé sa copie, on doit
+juste voir le numéro des questions et si c'est ok ou non, sans les énoncés
+des questions et leur réponses justes. »
+
+Le même PDF était servi à tous : l'agent repartait avec cent énoncés, cent
+réponses attendues et le nom de son correcteur — un corrigé complet de la
+banque, à chaque téléchargement.
+
+**Le détail est désormais une grille de numéros et de marques**, pour toutes
+les éditions : cent questions en vingt lignes, lues **en colonnes** (1 à 20,
+21 à 40, et ainsi de suite) pour suivre l'ordre de l'épreuve sans zigzag. La
+copie est passée de huit pages à trois. Le correcteur garde le détail
+question par question **à l'écran** : il en a besoin, mais il ne quitte plus
+l'application sous forme de fichier.
+
+`pour_agent` ne commande plus que l'identité : l'agent ne voit ni le nom du
+correcteur, ni l'avis signé de son approbateur. Le sérialiseur des avis
+remplace l'approbateur par `null` quand l'appelant n'est ni évaluateur, ni
+approbateur, ni administrateur ; l'écran « Mes notes » affiche le commentaire
+sans sa signature.
+
+Dix-neuf tests verrouillent l'ensemble, dont quatre passant par l'API réelle :
+un canevas correct ne sert à rien si la vue oublie de lui passer le drapeau.
+
+#### Les pièces sont en noir
+
+Demande : « il ne faut pas mettre la couleur bleu, laisse en noir. »
+
+| | Avant | Maintenant |
+|---|---|---|
+| Titre, intitulés de section, en-têtes de tableau | bleu marine `#1e3a8a` | **noir** |
+| Timbre, lieu et date, libellés de gauche | ardoise `#475569` | gris `#3f3f3f` |
+| Filets, fonds d'en-tête | bleutés | gris neutres |
+
+Les gris bleutés ont été neutralisés avec le bleu franc : une pièce de
+service se tire au noir, s'imprime au noir et se photocopie au noir. Il ne
+reste qu'une hiérarchie de gris, qui survit à la photocopie.
+
+**Les marques ✓ et ✗ gardent le vert et le rouge**, sur votre décision du
+11 décembre : elles ne sont pas bleues, et la couleur y renforce le signal.
+
+#### Vérifié au téléchargement des cours, déjà en place
+
+Demande : « les cours déposés par les instructeurs doivent pouvoir être
+téléchargés par les agents. » C'était déjà le cas et six tests le
+couvrent : un agent télécharge tout support **publié**, un brouillon lui
+répond 404, l'instructeur atteint ses propres brouillons. Le fichier ne passe
+pas par `MEDIA_URL` — non exposé en exploitation — mais par une vue qui
+contrôle l'accès.
+
+#### Deux fautes de méthode, pour mémoire
+
+1. **Un `tsc` qui mentait.** `npx tsc --noEmit | tail -15; echo $?` lit le code
+   de sortie de `tail`, pas celui du compilateur : une erreur de syntaxe JSX
+   est passée pour un succès. Ne jamais lire `$?` après un tube.
+2. **Collision de base de test.** Une suite lancée pendant qu'une autre
+   tournait : la première à finir détruit `test_asecna_qip` sous les pieds de
+   l'autre, et soixante et une erreurs « la base n'existe pas » font croire à
+   une régression. Une suite à la fois.
+
+État après ces travaux : **379 tests, OK** ; `tsc --noEmit` sans erreur ;
+contrastes de l'écran de paramétrage mesurés au navigateur, conformes AA en
+clair comme en sombre.
+
 ### 10.4 Ce qui reste ouvert
 
 1. **Les canevas PDF** (point 10 du §9) — le seul écart qui demande une
-   livraison de votre part.
+   livraison de votre part. En attendant, la mise en page suit les usages de
+   la rédaction administrative (§10.10) : timbre, lieu et date, référence,
+   objet, suscription, signature, ampliations, pagination.
 2. **`ProfilAgent` et `Specialite`** — conservés, hors diagramme de classes :
    à supprimer sur votre accord.
 3. **`django-cors-headers`** — inutile depuis que React et l'API partagent

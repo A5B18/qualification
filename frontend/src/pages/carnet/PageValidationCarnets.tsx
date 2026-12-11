@@ -111,7 +111,7 @@ export default function PageValidationCarnets() {
             <PageHeader
                 titre="Carnets ARCEP de l'unité"
                 icone={BookCheck}
-                sousTitre="UC24 — visa du chef d'unité ; tout ajout postérieur relance la validation (RG10)"
+                sousTitre="Visa du chef d'unité ; tout ajout postérieur relance la validation"
                 fil={[{ label: 'Suivi' }, { label: "Carnets ARCEP de l'unité" }]}
             />
 
@@ -330,7 +330,7 @@ export default function PageValidationCarnets() {
 
                             <p className="text-xs text-[var(--text-muted)]">
                                 Si l'agent consigne une activité après votre visa, le carnet
-                                repasse « non validé » et vous est présenté de nouveau (RG10).
+                                repasse « non validé » et vous est présenté de nouveau.
                             </p>
                         </div>
                     )}

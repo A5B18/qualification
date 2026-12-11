@@ -16,6 +16,7 @@ from .views import (
     VueJetonCsrf,
     VueJournalConnexion,
     VueMoi,
+    VueParametres,
     VueRoles,
     VueTableauDeBord,
     VueUnites,
@@ -35,6 +36,9 @@ urlpatterns = [
     path('moi/', VueMoi.as_view(), name='moi'),
     path('moi/mot-de-passe/', VueChangementMotDePasse.as_view(), name='changer-mot-de-passe'),
     path('tableau-de-bord/', VueTableauDeBord.as_view(), name='tableau-de-bord'),
+
+    # Paramétrage de l'application, réservé à l'administrateur
+    path('parametres/', VueParametres.as_view(), name='parametres'),
 
     # UC2 à UC5
     path('', include(routeur.urls)),

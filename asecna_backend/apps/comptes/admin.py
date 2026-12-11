@@ -8,6 +8,7 @@ from .models import (
     AttributionRole,
     JournalAction,
     JournalConnexion,
+    Parametre,
     Role,
     Unite,
     Utilisateur,
@@ -95,3 +96,15 @@ class JournalActionAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(Parametre)
+class AdminParametre(admin.ModelAdmin):
+    """
+    Secours technique. Le réglage ordinaire passe par l'écran de paramétrage,
+    qui contrôle les bornes ; ici, rien ne les vérifie.
+    """
+
+    list_display = ['cle', 'valeur', 'modifiePar', 'dateModification']
+    search_fields = ['cle']
+    readonly_fields = ['dateModification']

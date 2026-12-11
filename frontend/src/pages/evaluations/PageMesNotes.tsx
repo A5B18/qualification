@@ -85,7 +85,7 @@ export default function PageMesNotes() {
             <PageHeader
                 titre="Mes notes"
                 icone={Medal}
-                sousTitre="UC18 — une note n'est communiquée qu'après validation de la correction (RG16)"
+                sousTitre="Une note n'est communiquée qu'après validation de la correction"
                 fil={[{ label: 'Évaluations' }, { label: "Mes notes" }]}
             />
 
@@ -109,7 +109,7 @@ export default function PageMesNotes() {
                         {copies.length === 0 ? (
                             <EtatVide
                                 titre="Aucune note"
-                                message="Une note n'apparaît qu'une fois la correction validée par l'évaluateur (RG16)."
+                                message="Une note n'apparaît qu'une fois la correction validée par l'évaluateur."
                                 icone={Medal}
                             encadre
                             />
@@ -163,10 +163,12 @@ export default function PageMesNotes() {
                                             <h3 className="text-sm font-medium text-[var(--text)]">
                                                 Avis sur la correction
                                             </h3>
+                                            {/* L'avis éclaire la note ; il ne désigne pas
+                                                qui l'a portée. Le serveur ne renvoie
+                                                d'ailleurs plus l'approbateur à l'agent. */}
                                             {avis[copie.id].map((unAvis) => (
                                                 <p key={unAvis.id} className="text-sm text-[var(--text-muted)]">
-                                                    « {unAvis.commentaire} » —{' '}
-                                                    {unAvis.approbateurDetail?.nomComplet}
+                                                    « {unAvis.commentaire} »
                                                 </p>
                                             ))}
                                         </div>
@@ -206,7 +208,7 @@ export default function PageMesNotes() {
                                                 </td>
                                                 <td>{copie.libelleStatut}</td>
                                                 <td className="text-[var(--text-muted)]">
-                                                    non communiquée (RG16)
+                                                    non communiquée
                                                 </td>
                                             </tr>
                                         ))}

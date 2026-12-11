@@ -111,7 +111,7 @@ class EstProprietaireOuHabilite(BasePermission):
     Les administrateurs et les approbateurs ne sont pas restreints.
     """
 
-    message = "Vous ne pouvez consulter que vos propres données (RG15)."
+    message = "Vous ne pouvez consulter que vos propres données."
 
     def has_object_permission(self, request, view, obj):
         utilisateur = getattr(request, 'user', None)

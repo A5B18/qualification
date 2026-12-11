@@ -405,7 +405,7 @@ class VueComposition(APIView):
         if copie.statut != StatutCopie.EN_COURS:
             return erreur(
                 'deja_soumise',
-                "Cette évaluation a déjà été composée (RG18).",
+                "Cette évaluation a déjà été composée.",
             )
 
         # Les dernières réponses accompagnent souvent la soumission.
@@ -423,7 +423,7 @@ class VueComposition(APIView):
             'copie': CopieSerializer(copie).data,
             # RG16 — la note provisoire n'est pas communiquée à l'agent.
             'message': "Copie soumise. Votre note vous sera communiquée "
-                       "après validation par l'évaluateur (RG16).",
+                       "après validation par l'évaluateur.",
         })
 
     # ── Utilitaires ─────────────────────────────────────────────────────────
@@ -439,14 +439,14 @@ class VueComposition(APIView):
             return erreur(
                 'hors_horaire',
                 f"L'évaluation n'est pas accessible : elle est "
-                f"{evaluation.libelleEtat.lower()} (RG23).",
+                f"{evaluation.libelleEtat.lower()}.",
                 http=status.HTTP_403_FORBIDDEN,
             )
         copie = Copie.objects.filter(evaluation=evaluation, agent=agent).first()
         if copie is not None and copie.statut != StatutCopie.EN_COURS:
             return erreur(
                 'deja_composee',
-                "Vous avez déjà composé cette évaluation (RG18).",
+                "Vous avez déjà composé cette évaluation.",
                 http=status.HTTP_403_FORBIDDEN,
             )
         return None
@@ -530,7 +530,7 @@ class VueCopie(viewsets.ReadOnlyModelViewSet):
         if not self._voit_toutes_les_copies(request.user):
             return erreur(
                 'acces_refuse',
-                "Le détail d'une copie est réservé au correcteur (RG16).",
+                "Le détail d'une copie est réservé au correcteur.",
                 http=status.HTTP_403_FORBIDDEN,
             )
         return Response(copie.getDetails())
@@ -584,9 +584,14 @@ class VueCopie(viewsets.ReadOnlyModelViewSet):
         copie = self.get_object()
 
         if request.method == 'GET':
-            # L'agent peut lire les avis portés sur sa propre copie.
+            # L'agent peut lire les avis portés sur sa propre copie, mais le
+            # sérialiseur en retire le nom de l'approbateur : l'avis éclaire la
+            # note, il ne désigne pas qui l'a portée.
             return Response(
-                AvisCorrectionSerializer(copie.avis.all(), many=True).data
+                AvisCorrectionSerializer(
+                    copie.avis.all(), many=True,
+                    context={'request': request, 'view': self},
+                ).data
             )
 
         if not (request.user.estApprobateur or request.user.estAdministrateur):
@@ -607,7 +612,10 @@ class VueCopie(viewsets.ReadOnlyModelViewSet):
             commentaire=formulaire.validated_data['commentaire'],
         )
         return Response(
-            AvisCorrectionSerializer(avis).data, status=status.HTTP_201_CREATED,
+            AvisCorrectionSerializer(
+                avis, context={'request': request, 'view': self},
+            ).data,
+            status=status.HTTP_201_CREATED,
         )
 
     # ── UC18 — Consulter ses notes ──────────────────────────────────────────
@@ -641,6 +649,12 @@ class VueCopie(viewsets.ReadOnlyModelViewSet):
 
         RG15 — `get_queryset()` limite déjà l'agent à ses propres copies :
         une copie qui n'est pas la sienne répond 404.
+
+        **Deux éditions.** L'agent reçoit sa note et, question par question, le
+        numéro et la marque disant si sa réponse était juste — sans les
+        énoncés, sans les réponses attendues et sans le nom de qui a corrigé.
+        Le correcteur, l'approbateur et l'administrateur reçoivent l'édition
+        complète, celle qui va au dossier.
         """
         from .canevas import engendrer_pdf
 
@@ -651,11 +665,13 @@ class VueCopie(viewsets.ReadOnlyModelViewSet):
                 'copie_non_validee',
                 f"Cette copie est « {copie.get_statut_display().lower()} » : "
                 f"seule une copie dont la correction est validée peut être "
-                f"téléchargée (RG16).",
+                f"téléchargée.",
                 http=status.HTTP_403_FORBIDDEN,
             )
 
-        nom, contenu = engendrer_pdf(copie)
+        nom, contenu = engendrer_pdf(
+            copie, pour_agent=not self._voit_toutes_les_copies(request.user),
+        )
         return FileResponse(
             contenu.open('rb'), as_attachment=True,
             filename=nom, content_type='application/pdf',

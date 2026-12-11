@@ -97,7 +97,7 @@ class QuestionEcritureSerializer(serializers.ModelSerializer):
         # pour renvoyer un message clair en 400 plutôt qu'une erreur de modèle.
         if not 1 <= valeur <= 5:
             raise serializers.ValidationError(
-                "La difficulté doit être comprise entre 1 et 5 (RG11)."
+                "La difficulté doit être comprise entre 1 et 5."
             )
         return valeur
 
@@ -262,7 +262,7 @@ class GenerationEvaluationSerializer(serializers.Serializer):
                 and donnees['nombreQuestions'] < len(TypeQuestion.values)):
             raise serializers.ValidationError(
                 "Une évaluation d'essai comporte trois parties : "
-                "demandez au moins 3 questions (RG4)."
+                "demandez au moins 3 questions."
             )
         return donnees
 
@@ -433,6 +433,15 @@ class ValidationCorrectionSerializer(serializers.Serializer):
 # =============================================================================
 
 class AvisCorrectionSerializer(serializers.ModelSerializer):
+    """
+    Avis porté sur une correction (UC17).
+
+    L'agent lit les avis portés sur sa propre copie, mais **pas le nom de qui
+    les a portés** : l'avis éclaire la note, il ne désigne pas son auteur à
+    celui qu'il note. Le correcteur, l'approbateur et l'administrateur voient
+    la signature.
+    """
+
     approbateurDetail = serializers.SerializerMethodField()
 
     class Meta:
@@ -443,6 +452,25 @@ class AvisCorrectionSerializer(serializers.ModelSerializer):
 
     def get_approbateurDetail(self, obj) -> dict | None:
         return agent_resume(obj.approbateur)
+
+    def to_representation(self, instance):
+        donnees = super().to_representation(instance)
+        if not self._signature_visible():
+            donnees['approbateur'] = None
+            donnees['approbateurDetail'] = None
+        return donnees
+
+    def _signature_visible(self) -> bool:
+        utilisateur = getattr(self.context.get('request'), 'user', None)
+        if not getattr(utilisateur, 'is_authenticated', False):
+            # Hors requête (schéma OpenAPI) : on retient le cas le plus
+            # restreint, comme ailleurs dans le module.
+            return False
+        return (
+            utilisateur.estAdministrateur
+            or utilisateur.estApprobateur
+            or utilisateur.aRole('evaluateur')
+        )
 
 
 # =============================================================================

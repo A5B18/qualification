@@ -62,3 +62,6 @@ htmlcov/
 Thumbs.db
 desktop.ini
 *.local
+
+# Aperçus de PDF engendrés pour relecture — non versionnés.
+/apercus-pdf/

@@ -486,7 +486,9 @@ class Command(BaseCommand):
         # ── Copie validée : note définitive, donc téléchargeable (UC18) ─────
         if not Copie.objects.filter(evaluation=evaluation, agent=agentNote).exists():
             copie = Copie.objects.create(evaluation=evaluation, agent=agentNote)
-            copie.enregistrerReponses(self._reponses(evaluation, justes=5))
+            copie.enregistrerReponses(self._reponses(
+                evaluation, justes=round(evaluation.nombreQuestions * 0.85),
+            ))
             copie.soumettre()
             # UC16 — l'évaluateur **ajuste** la note provisoire avant de la
             # rendre définitive : c'est tout l'objet de l'écran.
@@ -507,7 +509,9 @@ class Command(BaseCommand):
         # ── Copie corrigée en attente de validation (UC16) ──────────────────
         if not Copie.objects.filter(evaluation=evaluation, agent=agentCorrigee).exists():
             copie = Copie.objects.create(evaluation=evaluation, agent=agentCorrigee)
-            copie.enregistrerReponses(self._reponses(evaluation, justes=3))
+            copie.enregistrerReponses(self._reponses(
+                evaluation, justes=round(evaluation.nombreQuestions * 0.67),
+            ))
             copie.soumettre()
             copie.refresh_from_db()
             lignes.append(
@@ -899,7 +903,8 @@ class Command(BaseCommand):
         )
 
         a_creer, propositions_par_enonce, ignorees = [], {}, 0
-        for type_question, difficulte, enonce, propositions in banque_demo.construire():
+        source = banque_demo.construire()
+        for type_question, difficulte, enonce, propositions in source:
             if enonce in deja_en_banque:
                 ignorees += 1
                 continue
@@ -926,6 +931,9 @@ class Command(BaseCommand):
             batch_size=1000,
         )
 
+        self._resynchroniser_propositions(evaluateur, source)
+        self._desactiver_questions_perimees(evaluateur, source)
+
         # Le compte des questions créées et celui de la banque entière sont
         # deux choses différentes : au deuxième passage, la commande n'en crée
         # aucune et la banque en compte pourtant mille.
@@ -942,23 +950,81 @@ class Command(BaseCommand):
             )
         self.stdout.write(
             f'  banque : {active} questions actives ; la source en fournit '
-            f'{detail} (RG4)'
+            f'{detail}'
         )
 
-        self._ouvrir_evaluation_essai(evaluateur)
+        self._ouvrir_evaluation_essai(evaluateur, source)
 
-    def _ouvrir_evaluation_essai(self, evaluateur):
+    @staticmethod
+    def _desactiver_questions_perimees(evaluateur, banque):
         """
-        Une évaluation d'essai ouverte, pour la composition du lot 4.
+        Retire du tirage les questions de démonstration que la source ne
+        porte plus — un énoncé reformulé, par exemple.
 
-        L'étape est additive, comme le reste du semis. Trois cas :
+        Elles sont **désactivées, jamais supprimées** : c'est déjà la façon
+        dont le modèle traite une question retirée de la banque, et les
+        copies déjà composées continuent de pointer dessus. Sans cela, le
+        tirage suivant les repêchait et la formulation corrigée ne prenait
+        jamais effet.
+        """
+        from apps.evaluations.models import Question
 
-          - aucune évaluation : on en ouvre une, au format complet ;
-          - une évaluation trop courte et **sans aucune copie** : on la
-            complète, puisque rien ne s'y rattache encore ;
-          - une évaluation trop courte **qui porte déjà des copies** : on n'y
-            touche pas — en ajouter des questions rendrait incomplètes des
-            copies déjà corrigées et notées — et on en ouvre une seconde.
+        enonces = {enonce for _t, _d, enonce, _p in banque}
+        perimees = (Question.objects
+                    .filter(concepteur=evaluateur, active=True)
+                    .exclude(enonce__in=enonces))
+        nombre = perimees.update(active=False)
+        if nombre:
+            print(f'  {nombre} question(s) retirée(s) du tirage : la source '
+                  f'ne les porte plus')
+
+    @staticmethod
+    def _resynchroniser_propositions(evaluateur, banque):
+        """
+        Remet les propositions en accord avec la source, à énoncé inchangé.
+
+        Le semis écarte tout énoncé déjà en banque : une question dont **les
+        réponses** ont été reformulées gardait donc ses anciennes
+        propositions. C'est arrivé en retirant les repères du dossier des
+        textes — l'énoncé n'avait pas bougé, la bonne réponse citait encore
+        une règle par son numéro.
+        """
+        from apps.evaluations.models import Proposition, Question
+
+        attendues = {enonce: propositions for _t, _d, enonce, propositions in banque}
+        questions = (Question.objects
+                     .filter(concepteur=evaluateur, enonce__in=list(attendues))
+                     .prefetch_related('propositions'))
+
+        reprises = 0
+        for question in questions:
+            actuelles = [(p.texte, p.estCorrecte) for p in question.propositions.all()]
+            if actuelles == attendues[question.enonce]:
+                continue
+            question.propositions.all().delete()
+            Proposition.objects.bulk_create([
+                Proposition(question=question, texte=texte, estCorrecte=correcte)
+                for texte, correcte in attendues[question.enonce]
+            ])
+            reprises += 1
+        if reprises:
+            print(f'  {reprises} question(s) dont les propositions ont été remises '
+                  f'en accord avec la source')
+
+    def _ouvrir_evaluation_essai(self, evaluateur, source):
+        """
+        Une seule évaluation d'essai de démonstration, **au format de
+        l'unité** : cent questions réparties sur les trois parties.
+
+        Le semis converge vers une épreuve unique. Une évaluation trop courte
+        est portée au format, et ses copies sont refaites : des copies qui
+        n'auraient répondu qu'à six questions sur cent rendraient l'écran de
+        correction incompréhensible. Les évaluations de démonstration
+        surnuméraires, qui ne portent aucune copie, sont retirées.
+
+        Rien n'est touché hors du jeu de démonstration : seules les
+        évaluations de ce concepteur et les copies des comptes de
+        démonstration entrent dans ce traitement.
         """
         import datetime
 
@@ -969,45 +1035,74 @@ class Command(BaseCommand):
         )
 
         attendu = self.QUESTIONS_PAR_EVALUATION
-        existantes = Evaluation.objects.filter(
-            concepteur=evaluateur, type=TypeEvaluation.ESSAI,
-        ).order_by('pk')
-
-        if existantes.filter(nombreQuestions__gte=attendu).exists():
-            return
-
-        a_completer = next(
-            (evaluation for evaluation in existantes
-             if not Copie.objects.filter(evaluation=evaluation).exists()),
-            None,
+        existantes = list(
+            Evaluation.objects.filter(
+                concepteur=evaluateur, type=TypeEvaluation.ESSAI,
+            ).order_by('pk')
         )
-        if a_completer is not None:
-            a_completer.ajouterQuestions(
-                Question.selectionner(TypeEvaluation.ESSAI, attendu)
-            )
-            a_completer.dureeMinutes = 120
-            a_completer.save(update_fields=['dureeMinutes'])
+
+        # L'épreuve de référence est la plus ancienne : c'est à elle que les
+        # copies de démonstration se rattachent.
+        reference = existantes[0] if existantes else None
+
+        for evaluation in existantes[1:]:
+            if Copie.objects.filter(evaluation=evaluation).exists():
+                continue
             self.stdout.write(
-                f"  évaluation d'essai portée à {a_completer.nombreQuestions} "
-                f'questions, réparties {a_completer.repartitionParType} (RG4)'
+                f'  évaluation surnuméraire retirée '
+                f'({evaluation.nombreQuestions} questions, aucune copie)'
             )
-            return
+            evaluation.delete()
 
         maintenant = timezone.now()
-        evaluation = Evaluation.objects.create(
-            type=TypeEvaluation.ESSAI,
-            intitule="Évaluation de fin de période d'essai — démonstration",
-            dateHeureDebut=maintenant - datetime.timedelta(hours=1),
-            dateHeureFin=maintenant + datetime.timedelta(days=7),
-            # Cent questions demandent plus d'une heure : la durée indicative
-            # et le créneau suivent.
-            dureeMinutes=120,
-            concepteur=evaluateur,
+        if reference is None:
+            reference = Evaluation.objects.create(
+                type=TypeEvaluation.ESSAI,
+                intitule="Évaluation de fin de période d'essai — démonstration",
+                dateHeureDebut=maintenant - datetime.timedelta(hours=1),
+                dateHeureFin=maintenant + datetime.timedelta(days=7),
+                dureeMinutes=120,
+                concepteur=evaluateur,
+            )
+
+        # Une question dont l'énoncé a été reformulé n'est plus dans la
+        # source : la garder au sujet laisserait une formulation corrigée
+        # ailleurs mais figée ici. L'épreuve est alors refaite, copies
+        # comprises.
+        enonces_source = {enonce for _t, _d, enonce, _p in source}
+        perimees = [
+            question for question in reference.questions.all()
+            if question.enonce not in enonces_source
+        ]
+        if reference.nombreQuestions == attendu and not perimees:
+            return
+        if perimees:
+            self.stdout.write(
+                f'  {len(perimees)} question(s) périmée(s) au sujet : '
+                f"l'épreuve est refaite"
+            )
+
+        copies = Copie.objects.filter(
+            evaluation=reference, agent__matricule__startswith=PREFIXE_DEMO,
         )
-        evaluation.ajouterQuestions(
+        nombre_copies = copies.count()
+        copies.delete()
+
+        reference.ajouterQuestions(
             Question.selectionner(TypeEvaluation.ESSAI, attendu)
         )
+        # Cent questions demandent plus d'une heure.
+        reference.dureeMinutes = 120
+        reference.dateHeureFin = maintenant + datetime.timedelta(days=7)
+        reference.save(update_fields=['dureeMinutes', 'dateHeureFin'])
+
         self.stdout.write(
-            f"  évaluation d'essai ouverte, {evaluation.nombreQuestions} questions "
-            f'réparties {evaluation.repartitionParType} (RG4, RG23)'
+            f"  évaluation d'essai au format de l'unité : "
+            f'{reference.nombreQuestions} questions, réparties '
+            f'{reference.repartitionParType}'
         )
+        if nombre_copies:
+            self.stdout.write(
+                f'  {nombre_copies} copie(s) de démonstration refaite(s) sur '
+                f'le nouveau sujet'
+            )

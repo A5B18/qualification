@@ -45,7 +45,7 @@ export default function PageResultatEamac() {
             <PageHeader
                 titre="Résultats de qualification EAMAC"
                 icone={BadgeCheck}
-                sousTitre="UC11 — si l'agent est admis, la qualification est créée et son échéance de maintien calculée (RG20)"
+                sousTitre="Si l'agent est admis, la qualification est créée et son échéance de maintien calculée"
                 fil={[{ label: 'Parcours' }, { label: "Résultats de qualification EAMAC" }]}
             />
 
@@ -159,7 +159,7 @@ function FicheResultat({
                 + `${formation.intitule}.`,
             consequence: admis
                 ? 'La qualification sera créée, avec une échéance de maintien à '
-                  + 'deux ans (RG20).'
+                  + 'deux ans.'
                 : "Aucune qualification ne sera créée pour cette formation.",
             libelleAction: 'Enregistrer le résultat',
             gravite: admis ? 'normal' : 'avertissement',
@@ -174,7 +174,7 @@ function FicheResultat({
             const qualification = reponse.data.qualification
             surSucces(
                 qualification
-                    ? `Agent admis. Qualification créée : maintien dû le ${formaterDate(qualification.dateEcheanceMaintien)} (RG20).`
+                    ? `Agent admis. Qualification créée : maintien dû le ${formaterDate(qualification.dateEcheanceMaintien)}.`
                     : 'Résultat « non admis » enregistré.',
             )
         } catch (exception) {

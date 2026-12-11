@@ -59,7 +59,7 @@ export default function PagePiecesDossier() {
         if (fichier && fichier.size > TAILLE_MAX_FICHIER) {
             setErreur(
                 `Le fichier fait ${(fichier.size / 1024 / 1024).toFixed(1)} Mo : ` +
-                `la taille maximale autorisée est de 5 Mo (RG24).`,
+                `la taille maximale autorisée est de 5 Mo.`,
             )
             return
         }
@@ -101,7 +101,7 @@ export default function PagePiecesDossier() {
             <PageHeader
                 titre="Pièces de mon dossier"
                 icone={Paperclip}
-                sousTitre="UC26 — téléversement de 5 Mo au plus par fichier"
+                sousTitre="Téléversement de 5 Mo au plus par fichier"
                 fil={[{ label: 'Parcours' }, { label: "Pièces de mon dossier" }]}
             />
 
@@ -153,7 +153,7 @@ export default function PagePiecesDossier() {
                 {/* La mention est sortie de la grille : dans une colonne, elle
                     décalait le champ fichier d'une ligne par rapport aux deux
                     autres, que `items-end` alignait sur leur bas. */}
-                <p className="form-hint">RG24 — 5 Mo au maximum par fichier.</p>
+                <p className="form-hint">5 Mo au maximum par fichier.</p>
             </form>
 
             <section className="card card-flush overflow-x-auto">
@@ -162,7 +162,7 @@ export default function PagePiecesDossier() {
                 ) : pieces.length === 0 ? (
                     <EtatVide
                         titre="Aucune pièce"
-                        message="Déposez vos pièces justificatives ci-dessus : 5 Mo au plus par fichier (RG24)."
+                        message="Déposez vos pièces justificatives ci-dessus : 5 Mo au plus par fichier."
                         icone={Paperclip}
                     />
                 ) : (

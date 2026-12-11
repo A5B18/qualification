@@ -191,6 +191,38 @@ Les PDF du jeu (pièces, supports) sont **réellement engendrés** par
 porte aucun fichier binaire de démonstration, et le fichier téléchargé
 s'ouvre vraiment.
 
+### Mise en page des documents officiels
+
+Les canevas de l'unité QIP n'ayant pas été communiqués, la présentation suit
+les **conventions de la rédaction administrative** :
+
+- le **timbre** en haut à gauche — logo de l'ASECNA, organisme,
+  représentation, service, unité ;
+- le **lieu et la date** en haut à droite, en toutes lettres
+  (« Ouagadougou, le 18 novembre 2026 ») ;
+- la **référence** sous le timbre — « N° ______/ASECNA/RBF/MIRE-I/QIP », le
+  numéro restant à porter à la main : il est attribué au registre, pas par
+  l'application ;
+- le **titre** en capitales entre deux filets, puis l'**objet** ;
+- la **suscription** — « À Monsieur le Représentant de l'ASECNA au Burkina
+  Faso » — sur le bordereau d'envoi, qui est une pièce adressée ;
+- le **bloc de signature** : qualité du signataire, blanc, trait (EF27) ;
+- les **ampliations**, et la **pagination** en pied de page.
+
+Le bordereau d'envoi porte en outre son tableau réglementaire à trois
+colonnes : *Nombre de pièces*, *Désignation des pièces*, *Observations*.
+
+Les **deux rapports et la copie corrigée** s'ouvrent en outre sur une section
+**« Synthèse »** : un commentaire de quelques lignes sur l'agent, **tiré des
+données** et sans jugement — l'appréciation reste aux avis qui suivent. La
+copie corrigée porte **deux signatures**, celle de l'évaluateur et celle de
+l'agent qui en accuse réception.
+
+Tout cela vit dans `core/pdf.py` sous forme de briques ; les trois canevas
+(`apps/documents/canevas.py`, `apps/carnet/canevas.py`,
+`apps/evaluations/canevas.py`) ne font que les assembler. Dès que les canevas officiels seront fournis, ces trois fichiers
+suffisent à la reprise. Verrouillé par `core/tests_pdf.py`.
+
 ### Où va chaque rôle
 
 | Rôle | Écrans accessibles |

@@ -63,12 +63,24 @@ def engendrer_pdf(carnet):
     contenu = contenu_carnet(carnet)
     feuille = mise_en_page.styles()
     maintenant = timezone.localtime()
+    agent = contenu['agent']
 
     elements = mise_en_page.en_tete(
-        feuille, TITRE, f"Édité le {maintenant:%d/%m/%Y à %H:%M}",
+        feuille, TITRE,
+        sous_titre=f"Édité le {maintenant:%d/%m/%Y à %H:%M}",
+        lieu_date=mise_en_page.date_en_toutes_lettres(maintenant),
     )
 
-    agent = contenu['agent']
+    # L'objet, comme sur toute pièce administrative : de quel carnet il s'agit.
+    if agent is not None:
+        elements += mise_en_page.objet(
+            feuille,
+            'Carnet ARCEP '
+            + mise_en_page.de_(
+                f"{agent['nomComplet']} (matricule {agent['matricule']})"
+            ),
+        )
+
     if agent is not None:
         elements += [
             Paragraph("Agent", feuille['TitreSection']),
@@ -104,14 +116,15 @@ def engendrer_pdf(carnet):
                 _date(element['date']),
                 Paragraph(element['nature'], feuille['Normal']),
                 Paragraph(element['description'] or '—', feuille['Normal']),
-                f"{element['dureeHeures']:g}",
+                _heures(element['dureeHeures']),
             ]
             for element in contenu['elements']
         ]
         elements.append(mise_en_page.tableau_colonnes(
-            ['Date', 'Nature', 'Description', 'Heures'],
+            ['Date', 'Nature', 'Description', 'Durée'],
             lignes,
-            largeurs=(22 * mm, 45 * mm, 85 * mm, 13 * mm),
+            largeurs=(22 * mm, 45 * mm, 86 * mm, 17 * mm),
+            feuille=feuille,
         ))
     else:
         elements.append(Paragraph('Aucun élément consigné.', feuille['Normal']))
@@ -123,11 +136,19 @@ def engendrer_pdf(carnet):
     ))
     elements += mise_en_page.espace_signature(
         feuille, intitule="Visa du chef d'unité",
+        qualite="Le Chef de l'unité QIP",
     )
 
     fichier = mise_en_page.construire(elements, TITRE, feuille=feuille)
     nom = f"carnetARCEP-{(agent or {}).get('matricule', 'agent')}-{maintenant:%Y%m%d-%H%M}.pdf"
     return nom, fichier
+
+
+def _heures(valeur) -> str:
+    """« 4.5 » → « 4,5 h ». Le point décimal anglais sortait tel quel."""
+    nombre = float(valeur or 0)
+    texte = f'{nombre:g}'.replace('.', ',')
+    return f'{texte} h'
 
 
 def _date(valeur):

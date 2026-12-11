@@ -20,6 +20,7 @@
 import type {
     BlocTableauDeBord,
     PageApi,
+    Parametre,
     Role,
     TableauDeBord,
     TraceConnexion,
@@ -119,6 +120,21 @@ export interface FiltresJournal {
 export const journalApi = {
     lister: (filtres: FiltresJournal = {}) =>
         api.get<PageApi<TraceConnexion>>('/comptes/journal-connexions/', { params: filtres }),
+}
+
+// ─── Paramétrage de l'application ─────────────────────────────────────
+
+/**
+ * Réservé à l'administrateur : le serveur refuse ces appels à tout autre
+ * rôle. Les valeurs circulent en chaîne de caractères — le seuil de réussite
+ * est décimal, et un nombre flottant JavaScript l'arrondirait.
+ */
+export const parametresApi = {
+    lister: () => api.get<{ resultats: Parametre[] }>('/comptes/parametres/'),
+    regler: (parametres: Record<string, string>) =>
+        api.put<{ resultats: Parametre[] }>('/comptes/parametres/', { parametres }),
+    reinitialiser: (cle: string) =>
+        api.delete<{ resultats: Parametre[] }>('/comptes/parametres/', { params: { cle } }),
 }
 
 export default api

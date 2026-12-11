@@ -41,6 +41,6 @@ class CoursSerializer(serializers.ModelSerializer):
         valeur = (valeur or '').strip()
         if not valeur:
             raise serializers.ValidationError(
-                "Le thème est obligatoire : il sert au regroupement des cours (UC20)."
+                "Le thème est obligatoire : il sert au regroupement des cours."
             )
         return valeur

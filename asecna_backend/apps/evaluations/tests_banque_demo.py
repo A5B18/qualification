@@ -143,6 +143,29 @@ class TestLangue(SimpleTestCase):
         )
 
 
+class TestAucunRepereInterne(SimpleTestCase):
+    """
+    Les repères du dossier de conception — RG1, UC14, DS08, ENF5 — ne sont
+    affichés nulle part dans l'application. Les évoquer dans une question
+    reviendrait à mesurer la mémoire d'une numérotation interne, que l'agent
+    n'a aucun moyen de connaître.
+    """
+
+    REPERE = re.compile(r'(?:RG|UC|DS|ENF|EF)\d+')
+
+    def test_aucune_question_ne_cite_un_repere_du_dossier(self):
+        releves = []
+        for _type, _difficulte, enonce, propositions in banque_demo.construire():
+            for texte in [enonce] + [t for t, _c in propositions]:
+                trouve = self.REPERE.search(texte)
+                if trouve:
+                    releves.append(f'{trouve.group(0)} : {texte}')
+        self.assertEqual(
+            releves[:5], [],
+            f'{len(releves)} texte(s) citent un repère interne.',
+        )
+
+
 class TestDeterminisme(SimpleTestCase):
     """
     Deux exécutions rendent la même banque : sans cela, une capture d'écran du

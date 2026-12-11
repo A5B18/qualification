@@ -14,6 +14,7 @@ Authentification par session Django + jeton CSRF : aucun jeton JWT.
 """
 
 from django.contrib.auth import authenticate, login, logout
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Q
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
@@ -24,6 +25,8 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from core import parametres as parametrage
 
 from .models import (
     JournalConnexion,
@@ -503,3 +506,71 @@ class VueJournalConnexion(viewsets.ReadOnlyModelViewSet):
         if parametres.get('jusqua'):
             qs = qs.filter(dateHeure__date__lte=parametres['jusqua'])
         return qs.order_by('-dateHeure')
+
+
+# =============================================================================
+# Paramétrage de l'application (hors cas d'utilisation du dossier)
+# =============================================================================
+
+@extend_schema(responses={200: OpenApiTypes.OBJECT})
+class VueParametres(APIView):
+    """
+    Lecture et réglage des valeurs métier paramétrables.
+
+    Réservé à l'administrateur (ENF2) : un seuil de réussite ou une durée de
+    période d'essai engagent le parcours de tous les agents.
+
+    `GET` renvoie l'état complet — valeur en vigueur, valeur par défaut,
+    bornes, et qui a réglé quoi. `PUT` applique un ou plusieurs réglages en
+    une fois ; `DELETE` rend un paramètre à sa valeur par défaut.
+
+    Le middleware de journalisation trace déjà l'appel et son corps (RG12) ;
+    la ligne enregistrée porte en plus l'auteur du dernier réglage, qui
+    survit à la purge du journal.
+    """
+
+    permission_classes = [AdministrateurRequis]
+
+    def get(self, request):
+        return Response({'resultats': parametrage.tous()})
+
+    def put(self, request):
+        reglages = request.data.get('parametres')
+        if not isinstance(reglages, dict) or not reglages:
+            return erreur(
+                'donnees_invalides',
+                "Indiquez au moins un paramètre à régler, sous la forme "
+                "{ « parametres »: { « cle »: valeur } }.",
+            )
+
+        # Tout est contrôlé avant d'écrire quoi que ce soit : un lot
+        # partiellement appliqué laisserait un paramétrage incohérent.
+        details = {}
+        for cle, brute in reglages.items():
+            try:
+                description = parametrage.CATALOGUE[cle]
+            except KeyError:
+                details[cle] = "Ce paramètre n'existe pas."
+                continue
+            try:
+                description.convertir(brute)
+            except DjangoValidationError as exception:
+                details[cle] = ' '.join(exception.messages)
+
+        if details:
+            return erreur(
+                'donnees_invalides', 'Paramétrage invalide.', details=details,
+            )
+
+        for cle, brute in reglages.items():
+            parametrage.definir(cle, brute, utilisateur=request.user)
+
+        return Response({'resultats': parametrage.tous()})
+
+    def delete(self, request):
+        cle = request.query_params.get('cle')
+        try:
+            parametrage.reinitialiser(cle)
+        except DjangoValidationError as exception:
+            return erreur('donnees_invalides', ' '.join(exception.messages))
+        return Response({'resultats': parametrage.tous()})

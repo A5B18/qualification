@@ -57,7 +57,7 @@ export default function PageEcheancesMaintien() {
             <PageHeader
                 titre="Échéances de maintien de qualification"
                 icone={CalendarClock}
-                sousTitre="UC12 — RG20 : maintien tous les 2 ans, alerte 3 mois avant"
+                sousTitre="Maintien tous les 2 ans, alerte 3 mois avant"
                 fil={[{ label: 'Parcours' }, { label: "Échéances de maintien de qualification" }]}
             />
 

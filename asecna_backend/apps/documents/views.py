@@ -189,7 +189,7 @@ class VueDocument(viewsets.ReadOnlyModelViewSet):
             return erreur(
                 'document_non_valide',
                 f"Ce document est « {document.get_statut_display().lower()} » : "
-                f"seul un document validé peut être téléchargé pour signature (RG17).",
+                f"seul un document validé peut être téléchargé pour signature.",
                 http=status.HTTP_403_FORBIDDEN,
             )
         if not document.fichier:

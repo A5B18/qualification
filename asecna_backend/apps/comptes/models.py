@@ -503,3 +503,45 @@ class JournalAction(models.Model):
 
     def __str__(self) -> str:
         return f"[{self.methode}] {self.chemin} — {self.utilisateur} ({self.codeReponse})"
+
+
+# =============================================================================
+# Parametre — le paramétrage de l'application (UC5)
+# =============================================================================
+
+class Parametre(models.Model):
+    """
+    Valeur métier réglée par l'administrateur, qui prime sur la constante.
+
+    Hors diagramme de classes : la conception fixait ces nombres dans le code.
+    Les régler en base évite de redéployer à chaque révision du règlement de
+    l'unité, sans toucher aux règles elles-mêmes — seul leur paramètre change.
+
+    **Une ligne n'existe que si le paramètre a été réglé.** Tant que la table
+    est vide, l'application se comporte exactement comme avant : `core.parametres`
+    retombe sur `core.constantes`. Réinitialiser un paramètre, c'est effacer sa
+    ligne. Le catalogue des clés admises, leurs bornes et leurs libellés vivent
+    dans `core/parametres.py` : la base ne porte que la valeur.
+    """
+
+    cle = models.CharField(
+        max_length=60, unique=True, verbose_name=_('Clé'),
+        help_text=_('Clé du catalogue des paramètres réglables.'),
+    )
+    valeur = models.CharField(max_length=40, verbose_name=_('Valeur'))
+    modifiePar = models.ForeignKey(
+        'comptes.Utilisateur', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='parametresRegles', verbose_name=_('Réglé par'),
+    )
+    dateModification = models.DateTimeField(
+        auto_now=True, verbose_name=_('Dernière modification'),
+    )
+
+    class Meta:
+        db_table = 'comptes_parametre'
+        verbose_name = _('Paramètre')
+        verbose_name_plural = _('Paramètres')
+        ordering = ['cle']
+
+    def __str__(self) -> str:
+        return f'{self.cle} = {self.valeur}'

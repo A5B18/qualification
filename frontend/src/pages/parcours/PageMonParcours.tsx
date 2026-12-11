@@ -132,8 +132,8 @@ function detailDuJalon(
 
     switch (cle) {
         case 'essai':
-            if (resume.etape === 'contratRompu') return 'Contrat rompu (RG7)'
-            if (resume.etape === 'essaiNonConcluant') return 'Non concluante (RG5)'
+            if (resume.etape === 'contratRompu') return 'Contrat rompu'
+            if (resume.etape === 'essaiNonConcluant') return 'Non concluante'
             if (periode?.note) return `${formaterNote(String(periode.note))}/100`
             if (periode?.dateFin) return `Jusqu'au ${formaterDateLongue(String(periode.dateFin))}`
             return undefined
@@ -229,7 +229,7 @@ export default function PageMonParcours() {
             <PageHeader
                 titre="Mon parcours"
                 icone={Route}
-                sousTitre="L'étape est déduite de vos données, jamais de votre rôle (RG14)."
+                sousTitre="L'étape est déduite de vos données, jamais de votre rôle."
                 fil={[{ label: 'Parcours' }, { label: "Mon parcours" }]}
             />
 
@@ -277,7 +277,7 @@ export default function PageMonParcours() {
                     ) : (
                         <EtatVide
                             titre="Aucun mentorat"
-                            message="Un mentor vous sera affecté si votre période d'essai est concluante (RG8)."
+                            message="Un mentor vous sera affecté si votre période d'essai est concluante."
                             icone={HeartHandshake}
                             compact
                         />
@@ -307,7 +307,7 @@ export default function PageMonParcours() {
                                 </p>
                             ) : resume.qualification.enAlerte ? (
                                 <p className="text-attente-700 font-medium pt-1">
-                                    Maintien à prévoir dans {resume.qualification.joursAvantEcheance} jours (RG20).
+                                    Maintien à prévoir dans {resume.qualification.joursAvantEcheance} jours.
                                 </p>
                             ) : null}
                         </dl>

@@ -3,7 +3,7 @@ Banque de questions de démonstration.
 
 **Pourquoi un paquet, et non une liste dans `donnees_demo`.** La banque
 demandée compte plus d'un millier de questions, réparties sur les trois
-parties de l'évaluation d'essai (RG4). Écrite en dur dans la commande de
+parties de l'évaluation d'essai. Écrite en dur dans la commande de
 semis, elle en aurait triplé la longueur et noyé les autres étapes du jeu de
 démonstration. Chaque partie a donc son module, et la commande ne fait plus
 qu'appeler `construire()`.

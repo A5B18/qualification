@@ -75,7 +75,7 @@ export default function PageCours() {
             <PageHeader
                 titre="Cours et supports"
                 icone={BookOpen}
-                sousTitre="UC20 — supports déposés par les instructeurs, regroupés par thème"
+                sousTitre="Supports déposés par les instructeurs, regroupés par thème"
                 fil={[{ label: 'Suivi' }, { label: "Cours et supports" }]}
             />
 

@@ -98,7 +98,7 @@ export default function PageUnites() {
             <PageHeader
                 titre="Unités"
                 icone={Building2}
-                sousTitre="UC4 — gestion des unités d'affectation"
+                sousTitre="Gestion des unités d'affectation"
                 fil={[{ label: 'Administration' }, { label: "Unités" }]}
             />
 
@@ -161,7 +161,7 @@ export default function PageUnites() {
                 ) : unites.length === 0 ? (
                     <EtatVide
                         titre="Aucune unité"
-                        message="Créez la première unité : chaque agent doit être rattaché à une unité, et une seule (RG13)."
+                        message="Créez la première unité : chaque agent doit être rattaché à une unité, et une seule."
                         icone={Building2}
                     />
                 ) : (

@@ -125,10 +125,12 @@ def essais_a_evaluer(unite=None):
 
     Alimente le bloc « Chef d'unité » du tableau de bord.
     """
-    from core.constantes import DELAI_EVALUATION_ESSAI_JOURS
+    from core.parametres import valeur as parametre
     import datetime
 
-    limite = timezone.localdate() + datetime.timedelta(days=DELAI_EVALUATION_ESSAI_JOURS)
+    limite = timezone.localdate() + datetime.timedelta(
+        days=int(parametre('delaiEvaluationEssaiJours')),
+    )
     qs = PeriodeEssai.objects.select_related('agent', 'agent__unite').filter(
         concluante__isnull=True,
         contratRompu=False,

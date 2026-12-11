@@ -81,7 +81,7 @@ export default function PageValidationDocuments() {
                 + `${selection.sourceLibelle}`,
             consequence: decision === 'valider'
                 ? 'Le document deviendra téléchargeable pour signature, et ne '
-                  + 'pourra plus être régénéré (RG17).'
+                  + 'pourra plus être régénéré.'
                 : 'Un document rejeté ne se corrige pas : il faudra corriger les '
                   + 'données source puis en produire un nouveau.',
             libelleAction: decision === 'valider' ? 'Valider' : 'Rejeter',
@@ -96,7 +96,7 @@ export default function PageValidationDocuments() {
             const reponse = await documentsApi.decider(selection.id, decision, motif)
             setMessage(
                 decision === 'valider'
-                    ? `${reponse.data.libelleType} validé : il est téléchargeable pour signature (RG17).`
+                    ? `${reponse.data.libelleType} validé : il est téléchargeable pour signature.`
                     : `${reponse.data.libelleType} rejeté. Corrigez les données source puis produisez un nouveau document.`,
             )
             setSelection(null)
@@ -115,7 +115,7 @@ export default function PageValidationDocuments() {
             <PageHeader
                 titre="Documents à valider"
                 icone={Stamp}
-                sousTitre="UC22 — un rejet exige un motif ; un document validé devient téléchargeable"
+                sousTitre="Un rejet exige un motif ; un document validé devient téléchargeable"
                 fil={[{ label: 'Suivi' }, { label: "Documents à valider" }]}
             />
 
@@ -255,11 +255,16 @@ export default function PageValidationDocuments() {
                                             ))}
                                         </dl>
                                     )}
-                                    {section.paragraphes?.map(([intitule, texte]) => (
-                                        <div key={intitule} className="mt-2 text-sm">
-                                            <span className="font-medium text-[var(--text)]">
-                                                {intitule}
-                                            </span>
+                                    {section.paragraphes?.map(([intitule, texte], rang) => (
+                                        <div key={intitule || rang} className="mt-2 text-sm">
+                                            {/* La synthèse n'a pas d'intitulé :
+                                                le titre de section suffit, une
+                                                ligne en gras vide ne dirait rien. */}
+                                            {intitule && (
+                                                <span className="font-medium text-[var(--text)]">
+                                                    {intitule}
+                                                </span>
+                                            )}
                                             <p className="text-[var(--text)] whitespace-pre-line">
                                                 {texte}
                                             </p>

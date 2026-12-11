@@ -195,7 +195,7 @@ export default function PageReglages() {
                             />
                         </div>
                         <p className="form-hint">
-                            Laissez vide pour conserver la photo actuelle. 5 Mo au plus (RG24).
+                            Laissez vide pour conserver la photo actuelle. 5 Mo au plus.
                         </p>
                     </div>
 
@@ -337,7 +337,7 @@ export default function PageReglages() {
                         Mon compte
                     </h2>
                     <p className="text-sm text-[var(--admin-muted)] mb-5">
-                        Ces informations relèvent de l'administrateur (UC2, UC3) : vous ne
+                        Ces informations relèvent de l'administrateur : vous ne
                         pouvez pas les modifier vous-même.
                     </p>
 
@@ -369,7 +369,7 @@ export default function PageReglages() {
                         </div>
                         {utilisateur.roles.length > 1 && (
                             <p className="form-hint">
-                                Un compte peut cumuler plusieurs rôles (RG22).
+                                Un compte peut cumuler plusieurs rôles.
                             </p>
                         )}
                     </div>

@@ -1,5 +1,5 @@
 """
-Partie « Unité d'affectation » de la banque de démonstration (RG4).
+Partie « Unité d'affectation » de la banque de démonstration.
 
 Elle porte sur le **service MIRE** et ses unités, telles que l'application les
 enregistre : CNS, ELB, QIP et RSI/MTO — plus le travail quotidien de l'unité
@@ -136,8 +136,9 @@ def _carnet() -> list:
             ["Il reste validé, la nouvelle activité étant ajoutée au visa précédent",
              "Il est clos et un second carnet est ouvert",
              "La nouvelle activité est refusée tant que le carnet est visé"]),
-        qcm(UNITE, 3, "Quelle règle impose qu'un ajout après le visa relance la validation ?",
-            "La règle RG10", ["La règle RG1", "La règle RG17", "La règle RG23"]),
+        qcm(UNITE, 3, "Qui doit viser de nouveau un carnet complété après son visa ?",
+            "Le chef d'unité", ["L'agent lui-même", "L'évaluateur",
+                                "Le responsable de la formation"]),
         vrai_faux(UNITE, 2,
                   "Le carnet ARCEP d'un agent peut être téléchargé une fois visé."),
         vrai_faux(UNITE, 3,
@@ -546,6 +547,101 @@ def _reflexes() -> list:
 
 
 # =============================================================================
+# 8. La qualification et son maintien
+#
+# C'est le terme du parcours que l'unité QIP conduit : l'agent qualifié, puis
+# maintenu. Un agent doit savoir ce qui l'y mène et ce qui l'y garde.
+# =============================================================================
+
+# (étape, ce qu'elle apporte)
+ETAPES_QUALIFICATION = [
+    ("la pré-qualification",
+     "préparer l'agent avant le stage qualifiant proprement dit"),
+    ("le stage qualifiant",
+     "conduire à la qualification lorsque son résultat est favorable"),
+    ("le stage non qualifiant",
+     "compléter les compétences sans ouvrir de qualification"),
+    ("la formation de maintien",
+     "entretenir une qualification déjà obtenue et repousser son échéance"),
+]
+
+# (notion, définition)
+NOTIONS_QUALIFICATION = [
+    ("la date d'obtention",
+     "le jour où la qualification est acquise, à partir duquel court son échéance"),
+    ("l'échéance de maintien",
+     "la date à laquelle la qualification doit être entretenue, deux ans après son obtention"),
+    ("l'alerte de maintien",
+     "le signalement adressé à l'encadrement trois mois avant l'échéance"),
+    ("le résultat du stage",
+     "la mention d'admission qui ouvre, ou non, la qualification"),
+]
+
+
+def _qualification() -> list:
+    questions = []
+
+    apports = colonne(ETAPES_QUALIFICATION, 1)
+    etapes = colonne(ETAPES_QUALIFICATION, 0)
+    for etape, apport in ETAPES_QUALIFICATION:
+        questions.append(qcm(
+            UNITE, 3,
+            f"À quoi sert {etape} ?",
+            majuscule(de_(apport)), [majuscule(de_(a)) for a in apports], maximum=3,
+        ))
+        questions.append(qcm(
+            UNITE, 3,
+            f"Quelle étape du parcours permet {de_(apport)} ?",
+            majuscule(etape), [majuscule(e) for e in etapes], maximum=3,
+        ))
+
+    definitions = colonne(NOTIONS_QUALIFICATION, 1)
+    notions = colonne(NOTIONS_QUALIFICATION, 0)
+    for notion, definition in NOTIONS_QUALIFICATION:
+        questions.append(qcm(
+            UNITE, 3,
+            f"Que désigne {notion} ?",
+            majuscule(definition), [majuscule(d) for d in definitions], maximum=3,
+        ))
+        questions.append(qcm(
+            UNITE, 4,
+            f"Comment nomme-t-on {definition} ?",
+            majuscule(notion), [majuscule(n) for n in notions], maximum=3,
+        ))
+
+    questions += [
+        qcm(UNITE, 2, "Qui enregistre le résultat d'un stage qualifiant ?",
+            "L'évaluateur", ["L'agent lui-même", "Le mentor", "L'instructeur"]),
+        qcm(UNITE, 3, "Que se passe-t-il lorsqu'un agent est admis à son stage qualifiant ?",
+            "Sa qualification est créée, et son échéance de maintien calculée",
+            ["Son mentorat est clos automatiquement",
+             "Sa période d'essai est rouverte",
+             "Son carnet ARCEP est archivé"]),
+        qcm(UNITE, 3, "Combien de temps une qualification court-elle avant son maintien ?",
+            "Deux ans", ["Un an", "Trois ans", "Cinq ans"]),
+        qcm(UNITE, 4, "Combien de temps avant l'échéance l'alerte de maintien est-elle donnée ?",
+            "Trois mois", ["Un mois", "Six mois", "Un an"]),
+        qcm(UNITE, 3, "Que transmet-on au représentant de l'ASECNA à l'issue d'une formation ?",
+            "Le dossier de l'agent, accompagné d'un bordereau d'envoi",
+            ["Le carnet ARCEP de l'agent",
+             "La copie corrigée de son évaluation",
+             "Le rapport de fin de mentorat"]),
+        vrai_faux(UNITE, 2,
+                  "Un stage non qualifiant n'ouvre aucune qualification."),
+        vrai_faux(UNITE, 3,
+                  "Une qualification dont le maintien n'est pas assuré reste "
+                  "valable indéfiniment.", vrai=False),
+        vrai_faux(UNITE, 2,
+                  "La date d'échéance du maintien se calcule, elle ne se "
+                  "saisit pas."),
+        vrai_faux(UNITE, 3,
+                  "Un stage dont le résultat n'est pas encore enregistré "
+                  "apparaît dans les stages en attente."),
+    ]
+    return questions
+
+
+# =============================================================================
 # Assemblage
 # =============================================================================
 
@@ -559,4 +655,5 @@ def construire() -> list:
         + _evaluations()
         + _qui_fait_quoi()
         + _reflexes()
+        + _qualification()
     )

@@ -71,7 +71,7 @@ export default function PageJournal() {
             <PageHeader
                 titre="Journal des connexions"
                 icone={FileClock}
-                sousTitre={<>UC5 — RG12 : toute connexion est journalisée ({total} enregistrement{total > 1 ? 's' : ''})</>}
+                sousTitre={<>Toute connexion est journalisée ({total} enregistrement{total > 1 ? 's' : ''})</>}
                 fil={[{ label: 'Administration' }, { label: "Journal des connexions" }]}
             />
 
@@ -159,7 +159,7 @@ export default function PageJournal() {
                 ) : traces.length === 0 ? (
                     <EtatVide
                         titre="Aucune connexion trouvée"
-                        message="Élargissez la période ou retirez un filtre : toute tentative, réussie ou non, est pourtant journalisée (RG12)."
+                        message="Élargissez la période ou retirez un filtre : toute tentative, réussie ou non, est pourtant journalisée."
                         icone={FileClock}
                     />
                 ) : (

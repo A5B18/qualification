@@ -75,7 +75,7 @@ export default function PagePeriodeEssai() {
             () => periodesEssaiApi.creer(
                 Number(donnees.get('agent')), String(donnees.get('dateDebut')),
             ),
-            "Période d'essai enregistrée. La date de fin a été calculée (RG1).",
+            "Période d'essai enregistrée. La date de fin a été calculée.",
         )
     }
 
@@ -84,7 +84,7 @@ export default function PagePeriodeEssai() {
             <PageHeader
                 titre="Périodes d'essai"
                 icone={Hourglass}
-                sousTitre="UC6 · UC7 — durée de 3 mois, renouvelable une seule fois"
+                sousTitre="Durée de 3 mois, renouvelable une seule fois"
                 fil={[{ label: 'Parcours' }, { label: "Périodes d'essai" }]}
             />
 
@@ -130,7 +130,7 @@ export default function PagePeriodeEssai() {
                                 className="w-full form-control"
                             />
                             <p className="text-xs text-[var(--text-muted)] mt-1">
-                                RG1 — la fin est calculée : début + 3 mois.
+                                La fin est calculée : début + 3 mois.
                             </p>
                         </div>
                         <button
@@ -148,7 +148,7 @@ export default function PagePeriodeEssai() {
             ) : periodes.length === 0 ? (
                 <EtatVide
                     titre="Aucune période d'essai"
-                    message="Ouvrez-en une avec le formulaire ci-dessus : la date de fin est calculée à trois mois, jamais saisie (RG1)."
+                    message="Ouvrez-en une avec le formulaire ci-dessus : la date de fin est calculée à trois mois, jamais saisie."
                     icone={Hourglass}
                 encadre
                 />
@@ -207,11 +207,11 @@ function FichePeriode({
         const accepte = await confirmer({
             titre: "Enregistrer le résultat de la période d'essai ?",
             message: `Note retenue : ${note}/100 — la période sera `
-                + `${Number(note) >= 70 ? 'concluante' : 'non concluante'} (RG5).`,
+                + `${Number(note) >= 70 ? 'concluante' : 'non concluante'}.`,
             consequence: Number(note) >= 70
-                ? "L'agent pourra se voir affecter un mentor (RG8)."
-                : 'La période devra être renouvelée, une seule fois (RG2), ou le '
-                  + 'contrat rompu (RG7).',
+                ? "L'Agent pourra se voir affecter un mentor."
+                : 'La période devra être renouvelée, une seule fois, ou le '
+                  + 'contrat rompu.',
             libelleAction: 'Enregistrer le résultat',
             gravite: Number(note) >= 70 ? 'normal' : 'avertissement',
         })
@@ -247,7 +247,7 @@ function FichePeriode({
             {/* RG3 — alerte à J-14 */}
             {periode.evaluationAFaire && (
                 <p className="alerte alerte-alerte mt-3">
-                    RG3 — l'évaluation de fin de période est à lancer
+                    L'évaluation de fin de période est à lancer
                     {periode.joursAvantEvaluation >= 0
                         ? ` (dans ${periode.joursAvantEvaluation} jour${periode.joursAvantEvaluation > 1 ? 's' : ''})`
                         : ` (en retard de ${-periode.joursAvantEvaluation} jour${-periode.joursAvantEvaluation > 1 ? 's' : ''})`}.
@@ -297,14 +297,14 @@ function FichePeriode({
                                     message: `La date de fin sera repoussée de trois mois `
                                         + `pour ${periode.agentDetail?.nomComplet ?? "l'agent"}.`,
                                     consequence: "Une période d'essai ne se renouvelle "
-                                        + "qu'une seule fois (RG2) : en cas de nouvel échec, "
+                                        + "qu'une seule fois : en cas de nouvel échec, "
                                         + 'il ne restera que la rupture de contrat.',
                                     libelleAction: 'Renouveler (+3 mois)',
                                     gravite: 'avertissement',
                                 }))) return
                                 await surAction(
                                     () => periodesEssaiApi.renouveler(periode.id),
-                                    'Période renouvelée : fin repoussée de 3 mois (RG2).',
+                                    'Période renouvelée : fin repoussée de 3 mois.',
                                 )
                             }}
                             className="btn btn-primary"
@@ -333,14 +333,14 @@ function FichePeriode({
                                             + `— matricule ${periode.agentDetail?.matricule ?? ''}.`,
                                         consequence: 'La rupture est définitive. La période '
                                             + 'ne sera plus renouvelable et le parcours de '
-                                            + "l'agent s'arrête ici (RG7).",
+                                            + "l'agent s'arrête ici.",
                                         libelleAction: 'Rompre le contrat',
                                         gravite: 'danger',
                                         saisieAttendue: 'ROMPRE',
                                     }))) return
                                     await surAction(
                                         () => periodesEssaiApi.rompre(periode.id),
-                                        'Rupture de contrat enregistrée (RG7).',
+                                        'Rupture de contrat enregistrée.',
                                     )
                                 }}
                                 className="btn btn-danger"
@@ -365,7 +365,7 @@ function FichePeriode({
                                 className="w-full form-control"
                             />
                             <p className="text-xs text-[var(--text-muted)] mt-1">
-                                RG5 — concluante à partir de 70/100.
+                                Concluante à partir de 70/100.
                             </p>
                         </div>
                         <div className="sm:col-span-2 grid gap-3">

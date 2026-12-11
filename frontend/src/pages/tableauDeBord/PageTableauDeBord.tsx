@@ -332,7 +332,7 @@ export default function PageTableauDeBord() {
                         titre="Aucun rôle ne vous est attribué"
                         message="Sans rôle, aucun écran ne vous est ouvert. Demandez à
                                  l'administrateur de vous en attribuer un : un compte peut
-                                 en cumuler plusieurs (RG22)."
+                                 en cumuler plusieurs."
                         icone={ShieldAlert}
                     />
                 </div>

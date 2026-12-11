@@ -1,5 +1,5 @@
 """
-Partie « Généralités ASECNA » de la banque de démonstration (RG4).
+Partie « Généralités ASECNA » de la banque de démonstration.
 
 Deux ensembles :
 
@@ -202,48 +202,67 @@ def _institution() -> list:
 # 2. Les règles de gestion du suivi des agents
 # =============================================================================
 
-# (règle, énoncé de la règle)
+# (thème, ce que le règlement prévoit)
+#
+# Les numéros de règle — RG1, RG2… — sont des repères du dossier de
+# conception. L'application ne les affiche nulle part : interroger un agent
+# dessus ne mesurerait que sa mémoire d'une numérotation interne. Seule la
+# substance de la règle est évaluée.
 REGLES = [
-    ("RG1", "la période d'essai dure trois mois"),
-    ("RG2", "la période d'essai n'est renouvelable qu'une seule fois"),
-    ("RG3", "l'évaluation de fin de période d'essai est lancée avant le terme de la période"),
-    ("RG4", "l'évaluation d'essai comporte trois parties : généralités, technique et unité"),
-    ("RG5", "le mentorat est réussi à partir de 70 sur 100"),
-    ("RG8", "un agent n'a qu'un seul mentorat en cours"),
-    ("RG10", "toute activité consignée après le visa relance la validation du carnet"),
-    ("RG11", "la difficulté d'une question va de 1 à 5, et une question déjà utilisée n'est pas modifiée sur place"),
-    ("RG15", "un agent ne voit que ses propres données"),
-    ("RG16", "la note n'est communiquée à l'agent qu'après validation de la correction"),
-    ("RG17", "seul un document validé peut être téléchargé"),
-    ("RG18", "un agent ne compose une évaluation qu'une seule fois"),
-    ("RG19", "un mentor ne suit qu'un seul mentoré à la fois"),
-    ("RG20", "le maintien de qualification est dû tous les deux ans"),
-    ("RG21", "le tirage des questions se fait sans remise"),
-    ("RG22", "un agent peut cumuler plusieurs rôles"),
-    ("RG23", "une évaluation n'est accessible qu'entre son heure d'ouverture et son heure de fermeture"),
-    ("RG24", "un fichier déposé ne dépasse pas 5 Mo"),
+    ("la durée de la période d'essai",
+     "la période d'essai dure trois mois"),
+    ("le renouvellement de la période d'essai",
+     "la période d'essai n'est renouvelable qu'une seule fois"),
+    ("le lancement de l'évaluation de fin d'essai",
+     "l'évaluation de fin de période d'essai est lancée avant le terme de la période"),
+    ("la composition de l'évaluation d'essai",
+     "l'évaluation d'essai comporte trois parties : généralités, technique et unité"),
+    ("le seuil de réussite du mentorat",
+     "le mentorat est réussi à partir de 70 sur 100"),
+    ("le nombre de mentorats par agent",
+     "un agent n'a qu'un seul mentorat en cours"),
+    ("l'effet d'une consignation postérieure au visa",
+     "toute activité consignée après le visa relance la validation du carnet"),
+    ("la difficulté et les versions des questions",
+     "la difficulté d'une question va de 1 à 5, et une question déjà utilisée "
+     "n'est pas modifiée sur place"),
+    ("le cloisonnement des données",
+     "un agent ne voit que ses propres données"),
+    ("la communication de la note",
+     "la note n'est communiquée à l'agent qu'après validation de la correction"),
+    ("le téléchargement des documents",
+     "seul un document validé peut être téléchargé"),
+    ("le nombre de compositions par évaluation",
+     "un agent ne compose une évaluation qu'une seule fois"),
+    ("le nombre de mentorés par mentor",
+     "un mentor ne suit qu'un seul mentoré à la fois"),
+    ("la périodicité du maintien de qualification",
+     "le maintien de qualification est dû tous les deux ans"),
+    ("le mode de tirage des questions",
+     "le tirage des questions se fait sans remise"),
+    ("le cumul des rôles",
+     "un agent peut cumuler plusieurs rôles"),
+    ("le créneau d'accès à une évaluation",
+     "une évaluation n'est accessible qu'entre son heure d'ouverture et son "
+     "heure de fermeture"),
+    ("la taille des fichiers déposés",
+     "un fichier déposé ne dépasse pas 5 Mo"),
 ]
 
 
 def _regles_de_gestion() -> list:
     questions = []
     enonces = colonne(REGLES, 1)
-    codes = colonne(REGLES, 0)
-    for code, enonce in REGLES:
+    for theme, enonce in REGLES:
         questions.append(qcm(
             GENERALITES, 3,
-            f"Que dit la règle de gestion {code} ?",
+            f"Que prévoit le règlement de l'unité sur {theme} ?",
             majuscule(que(enonce)),
             [majuscule(que(autre)) for autre in enonces],
         ))
-        questions.append(qcm(
-            GENERALITES, 4,
-            f"Quelle règle de gestion prévoit {que(enonce)} ?",
-            code, codes,
-        ))
         questions.append(vrai_faux(
             GENERALITES, 2,
-            f"La règle {code} prévoit {que(enonce)}.",
+            f"Dans l'unité, {enonce}.",
         ))
 
     questions += [
@@ -292,7 +311,7 @@ def _regles_de_gestion() -> list:
              "Un document rejeté, pour le corriger",
              "Un document en attente, pour le relire"]),
         qcm(GENERALITES, 4, "Pourquoi une évaluation n'est-elle pas accessible en dehors de son créneau ?",
-            "Parce que la règle RG23 limite l'accès à l'intervalle entre l'ouverture et la fermeture",
+            "Parce que le règlement limite l'accès à l'intervalle entre l'ouverture et la fermeture",
             ["Parce que le serveur est arrêté hors des heures ouvrables",
              "Parce que l'évaluateur doit être connecté en même temps",
              "Parce que la banque de questions est vidée après usage"]),
@@ -403,36 +422,6 @@ SIGLES_AERONAUTIQUES = [
     ("UTC", "le temps universel coordonné"),
 ]
 
-# (code, intitulé du cas d'utilisation)
-CAS_UTILISATION = [
-    ("UC1", "consulter le tableau de bord"),
-    ("UC2", "gérer les comptes et les dossiers des agents"),
-    ("UC3", "attribuer les rôles d'un compte"),
-    ("UC4", "gérer les unités"),
-    ("UC5", "consulter le journal des connexions"),
-    ("UC6", "gérer la période d'essai d'un agent"),
-    ("UC7", "renouveler ou clore une période d'essai"),
-    ("UC8", "affecter un mentor à un agent"),
-    ("UC9", "évaluer un mentorat"),
-    ("UC10", "enregistrer une formation ou un stage"),
-    ("UC11", "enregistrer un résultat EAMAC"),
-    ("UC12", "suivre les échéances de maintien de qualification"),
-    ("UC13", "gérer la banque de questions"),
-    ("UC14", "générer une évaluation"),
-    ("UC15", "composer une évaluation"),
-    ("UC16", "corriger une copie et valider la correction"),
-    ("UC17", "donner un avis sur une correction"),
-    ("UC18", "consulter les notes communiquées"),
-    ("UC19", "déposer un support de cours"),
-    ("UC20", "consulter les cours regroupés par thème"),
-    ("UC21", "produire un document"),
-    ("UC22", "valider ou rejeter un document"),
-    ("UC23", "consigner une activité au carnet ARCEP"),
-    ("UC24", "viser le carnet ARCEP"),
-    ("UC25", "télécharger un document validé"),
-    ("UC26", "déposer les pièces de son dossier"),
-]
-
 # (rôle, ce qu'il fait dans l'application)
 ROLES = [
     ("l'agent", "suivre son parcours, composer ses évaluations et tenir son carnet"),
@@ -467,20 +456,6 @@ def _etats_sigles_et_application() -> list:
             sigle, sigles,
         ))
 
-    intitules = colonne(CAS_UTILISATION, 1)
-    codes = colonne(CAS_UTILISATION, 0)
-    for code, intitule in CAS_UTILISATION:
-        questions.append(qcm(
-            GENERALITES, 4,
-            f"Quel est l'objet du cas d'utilisation {code} ?",
-            majuscule(intitule), [majuscule(i) for i in intitules],
-        ))
-        questions.append(qcm(
-            GENERALITES, 5,
-            f"Quel cas d'utilisation permet {de_(intitule)} ?",
-            code, codes,
-        ))
-
     activites = colonne(ROLES, 1)
     titres = colonne(ROLES, 0)
     for role, activite in ROLES:
@@ -513,6 +488,105 @@ def _etats_sigles_et_application() -> list:
 
 
 # =============================================================================
+# 5. Le document administratif, et les métiers de la navigation aérienne
+#
+# Les pièces que l'unité produit — rapports, bordereau, carnet — suivent les
+# usages de la rédaction administrative. Un agent qui les signe ou les
+# transmet doit en connaître les parties.
+# =============================================================================
+
+# (partie du document, ce qu'elle porte)
+PARTIES_DOCUMENT = [
+    ("le timbre", "l'identité de l'organisme, du service et de l'unité, en haut à gauche"),
+    ("la mention du lieu et de la date", "le lieu d'établissement et la date, en toutes lettres"),
+    ("la référence", "le numéro sous lequel la pièce est enregistrée"),
+    ("l'objet", "la raison d'être de la pièce, en une phrase"),
+    ("la suscription", "le destinataire auquel la pièce est adressée"),
+    ("le corps", "le fond de la pièce, tableaux et paragraphes"),
+    ("le bloc de signature", "la qualité du signataire et l'espace où il signe"),
+    ("les ampliations", "la liste de ceux qui en reçoivent copie"),
+]
+
+# (métier, ce qu'il fait)
+METIERS = [
+    ("le contrôleur de la circulation aérienne",
+     "assurer l'écoulement sûr et ordonné du trafic depuis une position de travail"),
+    ("le technicien CNS",
+     "entretenir les moyens de communication, de radionavigation et de surveillance"),
+    ("le technicien énergie et balisage",
+     "garantir l'alimentation électrique des installations et le balisage lumineux"),
+    ("le prévisionniste",
+     "élaborer les prévisions remises aux équipages"),
+    ("l'agent d'information aéronautique",
+     "publier et tenir à jour les données nécessaires aux vols"),
+    ("le pompier d'aérodrome",
+     "assurer le sauvetage et la lutte contre l'incendie sur la plate-forme"),
+    ("l'instructeur",
+     "former les agents et entretenir leurs compétences"),
+]
+
+
+def _document_et_metiers() -> list:
+    questions = []
+
+    contenus = colonne(PARTIES_DOCUMENT, 1)
+    parties = colonne(PARTIES_DOCUMENT, 0)
+    for partie, contenu in PARTIES_DOCUMENT:
+        questions.append(qcm(
+            GENERALITES, 3,
+            f"Que porte {partie} d'une pièce administrative ?",
+            majuscule(contenu), [majuscule(c) for c in contenus],
+        ))
+        questions.append(qcm(
+            GENERALITES, 4,
+            f"Quelle partie d'une pièce administrative porte {contenu} ?",
+            majuscule(partie), [majuscule(p) for p in parties],
+        ))
+
+    roles = colonne(METIERS, 1)
+    metiers = colonne(METIERS, 0)
+    for metier, role in METIERS:
+        questions.append(qcm(
+            GENERALITES, 2,
+            f"En quoi consiste le métier {du(metier)} ?",
+            majuscule(de_(role)), [majuscule(de_(autre)) for autre in roles],
+        ))
+        questions.append(qcm(
+            GENERALITES, 3,
+            f"Quel métier consiste à {role} ?",
+            majuscule(metier), [majuscule(m) for m in metiers],
+        ))
+
+    questions += [
+        qcm(GENERALITES, 2, "Sur quelle pièce porte-t-on une suscription ?",
+            "Sur une pièce adressée à un destinataire, comme un bordereau d'envoi",
+            ["Sur toute pièce, adressée ou non",
+             "Sur les seuls rapports versés au dossier",
+             "Sur les registres tenus au quotidien"]),
+        qcm(GENERALITES, 3, "À quoi sert le numéro de référence d'une pièce ?",
+            "À la retrouver au registre où elle a été enregistrée",
+            ["À classer les pièces par ordre d'importance",
+             "À indiquer le nombre de pages",
+             "À désigner le service destinataire"]),
+        vrai_faux(GENERALITES, 2,
+                  "Une pièce administrative porte toujours la date et le lieu "
+                  "où elle a été établie."),
+        vrai_faux(GENERALITES, 3,
+                  "Les ampliations désignent les pages supplémentaires d'un "
+                  "document.", vrai=False),
+        vrai_faux(GENERALITES, 2,
+                  "Le bloc de signature annonce la qualité du signataire avant "
+                  "son nom."),
+        qcm(GENERALITES, 3, "Que signifie « pour attribution » dans la colonne d'observations d'un bordereau ?",
+            "Que la pièce est transmise au destinataire pour qu'il la traite",
+            ["Que la pièce est transmise à titre de simple information",
+             "Que la pièce doit être retournée après lecture",
+             "Que la pièce est confidentielle"]),
+    ]
+    return questions
+
+
+# =============================================================================
 # Assemblage
 # =============================================================================
 
@@ -523,4 +597,5 @@ def construire() -> list:
         + _regles_de_gestion()
         + _culture()
         + _etats_sigles_et_application()
+        + _document_et_metiers()
     )

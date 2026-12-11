@@ -1,5 +1,5 @@
 """
-Partie « Connaissances techniques » de la banque de démonstration (RG4).
+Partie « Connaissances techniques » de la banque de démonstration.
 
 Trois domaines, demandés pour l'unité QIP :
 

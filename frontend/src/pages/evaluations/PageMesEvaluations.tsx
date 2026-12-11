@@ -70,7 +70,7 @@ export default function PageMesEvaluations() {
             <PageHeader
                 titre="Mes évaluations"
                 icone={PencilLine}
-                sousTitre="UC15 — une évaluation n'est accessible qu'entre son heure d'ouverture et son heure de fermeture (RG23)"
+                sousTitre="Une évaluation n'est accessible qu'entre son heure d'ouverture et son heure de fermeture"
                 fil={[{ label: 'Évaluations' }, { label: "Mes évaluations" }]}
             />
 
@@ -91,7 +91,7 @@ export default function PageMesEvaluations() {
                         {ouvertes.length === 0 ? (
                             <EtatVide
                                 titre="Aucune évaluation ouverte"
-                                message="Une évaluation ne se compose que pendant son créneau (RG23). Vous verrez ici celles qui vous sont ouvertes."
+                                message="Une évaluation ne se compose que pendant son créneau. Vous verrez ici celles qui vous sont ouvertes."
                                 icone={PencilLine}
                             encadre
                             />
@@ -114,7 +114,7 @@ export default function PageMesEvaluations() {
                                     </div>
                                     {rendues.has(evaluation.id) ? (
                                         <span className="badge badge-success">
-                                            Déjà composée (RG18)
+                                            Déjà composée
                                         </span>
                                     ) : (
                                         <Link

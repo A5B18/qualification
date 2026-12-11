@@ -103,14 +103,22 @@ class TestProductionDocuments(BaseDocuments):
         EF27 — chaque PDF se termine par un espace de signature.
 
         Le cadre est construit par `canevas._espace_signature()` ; on vérifie
-        ici qu'il est bien ajouté à chaque document produit.
+        ici qu'il est bien ajouté à chaque document produit. Le bloc est
+        **insécable** — qualité du signataire, blanc et trait sur la même
+        page — donc rendu dans un `KeepTogether`.
         """
         from .canevas import _espace_signature, _styles
 
-        elements = _espace_signature(_styles())
-        self.assertTrue(elements)
-        # Le dernier élément est le cadre de signature.
-        self.assertEqual(len(elements[-1]._cellvalues), 4)
+        elements = _espace_signature(_styles(), qualite="Le Chef de l'unité QIP")
+        self.assertEqual(len(elements), 1, 'le bloc doit être insécable')
+
+        cadres = [
+            element for element in elements[0]._content
+            if hasattr(element, '_cellvalues')
+        ]
+        self.assertEqual(len(cadres), 1)
+        # Trois lignes : la qualité, le blanc à signer, le trait.
+        self.assertEqual(len(cadres[0]._cellvalues), 3)
 
     def test_le_contenu_vient_des_methodes_du_modele(self):
         document = self.creer_document(TypeDocument.RAPPORT_PERIODE_ESSAI)

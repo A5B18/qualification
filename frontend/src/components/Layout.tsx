@@ -27,6 +27,7 @@ import {
     Route,
     Search,
     Settings,
+    SlidersHorizontal,
     Stamp,
     Sun,
     UserRoundPlus,
@@ -143,6 +144,7 @@ const RUBRIQUES: Rubrique[] = [
             { chemin: '/comptes/utilisateurs', libelle: 'Comptes et dossiers', icone: Users, roles: ['administrateur'] },
             { chemin: '/comptes/unites', libelle: 'Unités', icone: Building2, roles: ['administrateur'] },
             { chemin: '/comptes/journal', libelle: 'Journal des connexions', icone: FileClock, roles: ['administrateur'] },
+            { chemin: '/comptes/parametres', libelle: 'Paramétrage', icone: SlidersHorizontal, roles: ['administrateur'] },
         ],
     },
 ]

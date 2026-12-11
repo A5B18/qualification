@@ -434,18 +434,33 @@ class TelechargementCarnetTest(BaseCarnet):
         self.assertGreater(len(contenu), 1000)
 
     def test_pdf_comporte_un_espace_de_signature(self):
-        """EF27 — le carnet édité se termine par un espace de signature."""
+        """
+        EF27 — le carnet édité se termine par un espace de signature.
+
+        Le bloc est **insécable** : la qualité du signataire, le blanc et le
+        trait restent sur la même page. Il est donc rendu dans un
+        `KeepTogether`, et c'est son contenu qu'on inspecte.
+        """
         from core.pdf import espace_signature, styles
 
-        elements = espace_signature(styles(), intitule="Visa du chef d'unité")
-        textes = [
-            getattr(element, 'text', '') for element in elements
-        ]
-        self.assertTrue(any("Visa du chef d'unité" in texte for texte in textes))
-        # Le cadre de signature est un tableau de 4 lignes.
-        cadres = [element for element in elements if hasattr(element, '_cellvalues')]
+        elements = espace_signature(
+            styles(), intitule="Visa du chef d'unité",
+            qualite="Le Chef de l'unité QIP",
+        )
+        self.assertEqual(len(elements), 1, 'le bloc doit être insécable')
+
+        contenu = elements[0]._content
+        cadres = [element for element in contenu if hasattr(element, '_cellvalues')]
         self.assertEqual(len(cadres), 1)
-        self.assertEqual(len(cadres[0]._cellvalues), 4)
+
+        # Trois lignes : la qualité, le blanc à signer, le trait.
+        cellules = cadres[0]._cellvalues
+        self.assertEqual(len(cellules), 3)
+        textes = ' '.join(
+            getattr(cellule[0], 'text', str(cellule[0])) for cellule in cellules
+        )
+        self.assertIn("Le Chef de l'unité QIP", textes)
+        self.assertIn('Signature et cachet', textes)
 
     def test_pdf_cite_l_agent_et_le_chef_unite(self):
         from .canevas import contenu_carnet

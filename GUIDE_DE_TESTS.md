@@ -99,7 +99,7 @@ Mot de passe commun : **`password`**.
 | Stage qualifiant en attente de résultat | Fatoumata KABORÉ | UC11 |
 | Mentorat **terminé et noté 84/100** | Hamadou DIALLO | RG5 — source du rapport de fin de mentorat |
 | Banque de plus de 1 000 questions sur les 3 parties | — | RG4, RG11 |
-| Évaluation d'essai ouverte, 100 questions (34 / 33 / 33) | — | RG4, RG23 |
+| Une **seule** évaluation d'essai ouverte, 100 questions (34 / 33 / 33) | — | RG4, RG23 |
 | **Carnet ARCEP validé**, téléchargeable | Aminata SANKARA | RG10, UC24 |
 | **Carnet dont le visa a été relancé** par un ajout | Fatoumata KABORÉ | RG10 |
 | **Copie validée 85/100**, avec un avis de correction | Hamadou DIALLO | RG16, UC17, UC18 — copie corrigée téléchargeable |
@@ -257,6 +257,7 @@ l'évaluation ouverte, et RG18 interdit de recomposer.
 | 7 | `mariam.ouedraogo` | Produire un document | Produire un nouveau document après correction | Nouveau document en attente — un rejet ne se corrige pas, il se refait |
 | 8 | `salimata.compaore` | Documents à valider | Valider le nouveau document | Statut **Validé** |
 | 9 | `fatoumata.kabore` | Mes documents (UC25) | Télécharger | Le PDF se télécharge ; il comporte un **espace de signature** (EF27) |
+| 10 | `hamadou.diallo` | Mes notes → télécharger la copie corrigée | Ouvrir le PDF | Les 100 questions sont **numérotées**, chacune précédée d'un **✓ vert** ou d'un **✗ rouge**, avec la réponse donnée et la réponse attendue ; le titre annonce « 85 justes sur 100 » |
 
 ### 4.8 Carnet ARCEP — UC23, UC24
 

@@ -4,6 +4,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import PageFicheUtilisateur from './pages/comptes/PageFicheUtilisateur'
 import PageJournal from './pages/comptes/PageJournal'
+import PageParametres from './pages/comptes/PageParametres'
 import PageReglages from './pages/comptes/PageReglages'
 import PageUnites from './pages/comptes/PageUnites'
 import PageUtilisateurs from './pages/comptes/PageUtilisateurs'
@@ -87,7 +88,7 @@ function RouteProtegee({
                 message={
                     "Votre rôle ne vous autorise pas à consulter cet écran. "
                     + "Si vous pensez devoir y accéder, demandez à "
-                    + "l'administrateur de compléter vos rôles (UC3)."
+                    + "l'administrateur de compléter vos rôles."
                 }
             />
         )
@@ -277,6 +278,18 @@ function Routage() {
                     Ouverte à tout utilisateur connecté : chacun n'y modifie
                     que ses propres champs. */}
                 <Route path="/mes-reglages" element={<PageReglages />} />
+
+                {/* Paramétrage de l'application — réservé à l'administrateur.
+                    Les valeurs métier étaient en dur dans le code : les régler
+                    ici évite un redéploiement à chaque révision du règlement. */}
+                <Route
+                    path="/comptes/parametres"
+                    element={
+                        <RouteProtegee roles={['administrateur']}>
+                            <PageParametres />
+                        </RouteProtegee>
+                    }
+                />
 
                 {/* UC5 — journal des connexions */}
                 <Route

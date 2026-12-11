@@ -47,7 +47,7 @@ export default function PageEvaluationMentorat() {
             <PageHeader
                 titre="Mes mentorés"
                 icone={HeartHandshake}
-                sousTitre="UC9 — note et appréciation ; le résultat est calculé (RG5 : 70/100)"
+                sousTitre="Note et appréciation ; le résultat est calculé à partir de 70/100"
                 fil={[{ label: 'Parcours' }, { label: "Mes mentorés" }]}
             />
 
@@ -67,7 +67,7 @@ export default function PageEvaluationMentorat() {
             ) : mentorats.length === 0 ? (
                 <EtatVide
                     titre="Aucun mentoré"
-                    message="C'est le chef d'unité qui affecte les mentors. Vous ne suivez qu'un mentoré à la fois (RG19)."
+                    message="C'Est le chef d'unité qui affecte les mentors. Vous ne suivez qu'un mentoré à la fois."
                     icone={HeartHandshake}
                 encadre
                 />
@@ -116,7 +116,7 @@ function FicheMentorat({
         if (!(await confirmer({
             titre: 'Enregistrer votre évaluation du mentorat ?',
             message: `Note retenue : ${note}/100 — le mentorat sera `
-                + `${Number(note) >= 70 ? 'réussi' : 'non réussi'} (RG5).`,
+                + `${Number(note) >= 70 ? 'réussi' : 'non réussi'}.`,
             consequence: "Votre appréciation sera jointe au dossier de l'agent, "
                 + 'avec votre nom et la date.',
             libelleAction: "Enregistrer l'évaluation",
@@ -200,7 +200,7 @@ function FicheMentorat({
                                 className="w-full form-control"
                             />
                             <p className="text-xs text-[var(--text-muted)] mt-1">
-                                RG5 — réussi à partir de 70/100.
+                                Réussi à partir de 70/100.
                             </p>
                         </div>
                         <div className="sm:col-span-2">

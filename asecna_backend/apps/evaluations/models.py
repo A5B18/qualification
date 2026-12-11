@@ -36,7 +36,7 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from core.constantes import SEUIL_REUSSITE, est_reussi
+from core.constantes import est_reussi
 
 
 # =============================================================================
@@ -190,7 +190,7 @@ class Question(models.Model):
         if nombreQuestions < len(types):
             raise ValidationError(
                 _("Une évaluation d'essai comporte trois parties : "
-                  "demandez au moins %(n)d questions (RG4).") % {'n': len(types)}
+                  "demandez au moins %(n)d questions.") % {'n': len(types)}
             )
 
         base, reste = divmod(nombreQuestions, len(types))
@@ -210,7 +210,7 @@ class Question(models.Model):
         if manquants:
             raise BanqueInsuffisante(
                 _("La banque de questions est insuffisante pour couvrir les trois "
-                  "parties de l'évaluation d'essai (RG4) — %(details)s.")
+                  "parties de l'évaluation d'essai — %(details)s.")
                 % {'details': ' ; '.join(manquants)}
             )
 
@@ -583,7 +583,7 @@ class Copie(models.Model):
     def _interdire_si_validee(self):
         if self.statut == StatutCopie.VALIDEE:
             raise ValidationError(
-                _("Cette copie est validée : elle ne peut plus être modifiée (ENF4).")
+                _("Cette copie est validée : elle ne peut plus être modifiée.")
             )
 
     # ── Composition (RG23) ──────────────────────────────────────────────────

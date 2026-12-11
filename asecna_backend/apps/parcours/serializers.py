@@ -92,7 +92,7 @@ class CreationPeriodeEssaiSerializer(serializers.ModelSerializer):
         requete = PeriodeEssai.objects.filter(agent=agent)
         if requete.exists():
             raise serializers.ValidationError(
-                "Cet agent a déjà une période d'essai. Utilisez le renouvellement (RG2)."
+                "Cet agent a déjà une période d'essai. Utilisez le renouvellement."
             )
         return donnees
 

@@ -104,7 +104,7 @@ export default function PageCorrections() {
                 ? `La note retenue sera ${note}/100.`
                 : 'La note provisoire calculée automatiquement sera retenue.',
             consequence: "La note deviendra visible par l'agent, et la copie ne "
-                + 'sera plus modifiable (RG16).',
+                + 'sera plus modifiable.',
             libelleAction: 'Valider la correction',
         })
         if (!accepte) return
@@ -115,7 +115,7 @@ export default function PageCorrections() {
             const reponse = await copiesApi.valider(copieId, note)
             setMessage(
                 `Correction validée : ${formaterNote(reponse.data.noteFinale)}/100 — `
-                + `${reponse.data.reussi ? 'réussi' : 'non réussi'} (RG5).`,
+                + `${reponse.data.reussi ? 'réussi' : 'non réussi'}.`,
             )
             setOuverte(null)
             await charger()
@@ -166,7 +166,7 @@ export default function PageCorrections() {
             <PageHeader
                 titre="Corrections"
                 icone={CheckCheck}
-                sousTitre="UC16 · UC17 — vérifier la note provisoire, ajuster, valider"
+                sousTitre="Vérifier la note provisoire, ajuster, valider"
                 fil={[{ label: 'Évaluations' }, { label: "Corrections" }]}
             />
 
@@ -340,7 +340,7 @@ export default function PageCorrections() {
                         <div className="border-t border-[var(--border)] pt-3 flex flex-wrap
  items-center justify-between gap-3">
                             <p className="text-sm text-[var(--text-muted)]">
-                                Copie validée : elle n'est plus modifiable (ENF4).
+                                Copie validée : elle n'est plus modifiable.
                             </p>
                             <button
                                 type="button"
@@ -360,7 +360,7 @@ export default function PageCorrections() {
                         {avis.length === 0 ? (
                             <EtatVide
                                 titre="Aucun avis déposé"
-                                message="Un approbateur peut joindre son avis à cette correction (UC17)."
+                                message="Un approbateur peut joindre son avis à cette correction."
                                 icone={MessageSquare}
                                 compact
                             />
@@ -426,7 +426,7 @@ function FormulaireValidation({
                     Valider définitivement
                 </button>
                 <p className="text-xs text-[var(--text-muted)] mt-1">
-                    RG16 — l'agent ne verra sa note qu'après cette validation.
+                    L'agent ne verra sa note qu'après cette validation.
                 </p>
             </div>
         </form>

@@ -87,7 +87,7 @@ export default function PageFicheUtilisateur() {
                 titre: `Désactiver le compte de ${utilisateur.nomComplet} ?`,
                 consequence: "L'agent ne pourra plus se connecter, et perdra "
                     + "l'accès à ses évaluations, ses documents et son carnet "
-                    + '(ENF1). Ses données sont conservées.',
+                    + '. Ses données sont conservées.',
                 libelleAction: 'Désactiver le compte',
                 gravite: 'danger',
                 saisieAttendue: utilisateur.matricule,
@@ -254,7 +254,7 @@ export default function PageFicheUtilisateur() {
             <section className="card">
                 <h2 className="text-lg font-semibold text-[var(--text-strong)] mb-1">Rôles</h2>
                 <p className="text-xs text-[var(--text-muted)] mb-3">
-                    RG22 — plusieurs rôles peuvent être cumulés ; au moins un est obligatoire.
+                    Plusieurs rôles peuvent être cumulés ; au moins un est obligatoire.
                 </p>
                 <div className="flex flex-wrap gap-3 mb-4">
                     {roles.map((role) => (
@@ -297,7 +297,7 @@ export default function PageFicheUtilisateur() {
                     </button>
                 </div>
                 <p className="text-xs text-[var(--text-muted)] mt-3">
-                    Un compte ne se supprime pas : la désactivation préserve l'historique (ENF3).
+                    Un compte ne se supprime pas : la désactivation préserve l'historique.
                 </p>
             </section>
         </div>

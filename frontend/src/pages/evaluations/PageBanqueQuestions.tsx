@@ -118,7 +118,7 @@ export default function PageBanqueQuestions() {
                 : question.enonce,
             consequence: question.active
                 ? 'Elle ne sera plus tirée dans les nouvelles évaluations, mais '
-                  + 'reste attachée aux copies déjà composées (RG11).'
+                  + 'reste attachée aux copies déjà composées.'
                 : 'Elle redeviendra tirable dans les nouvelles évaluations.',
             libelleAction: question.active ? 'Retirer' : 'Remettre',
             gravite: question.active ? 'avertissement' : 'normal',
@@ -145,7 +145,7 @@ export default function PageBanqueQuestions() {
             <PageHeader
                 titre="Banque de questions"
                 icone={Library}
-                sousTitre="UC13 — trois parties (RG4), difficulté de 1 à 5, versions (RG11)"
+                sousTitre="Trois parties, difficulté de 1 à 5, versions"
                 fil={[{ label: 'Évaluations' }, { label: 'Banque de questions' }]}
                 actions={
                     <button
@@ -205,7 +205,7 @@ export default function PageBanqueQuestions() {
                                     manque={
                                         `Il en manque ${CIBLE_PAR_PARTIE - valeur.total} `
                                         + `pour tirer ${CIBLE_PAR_PARTIE * 3} questions `
-                                        + `sur les trois parties (RG4).`
+                                        + `sur les trois parties.`
                                     }
                                 />
                             )
@@ -215,7 +215,7 @@ export default function PageBanqueQuestions() {
                     <p className="text-xs text-[var(--admin-muted)] mt-4">
                         Le tirage se répartit en parts égales sur les trois parties :
                         c'est la partie la moins fournie qui limite la taille des
-                        évaluations d'essai (RG4, RG21).
+                        évaluations d'essai.
                     </p>
                 </section>
             )}
@@ -287,7 +287,7 @@ export default function PageBanqueQuestions() {
             ) : questions.length === 0 ? (
                 <EtatVide
                     titre="Aucune question trouvée"
-                    message="Retirez un filtre, ou saisissez une nouvelle question : le tirage ne puise que dans les questions actives (RG11)."
+                    message="Retirez un filtre, ou saisissez une nouvelle question : le tirage ne puise que dans les questions actives."
                     icone={Library}
                 encadre
                 />
@@ -466,7 +466,7 @@ function FormulaireQuestion({
                 message: 'Cette question a déjà servi dans une évaluation.',
                 consequence: "L'ancienne version sera désactivée mais conservée, "
                     + 'et les copies déjà composées ne changeront pas : une note '
-                    + 'ancienne reste explicable (RG11).',
+                    + 'ancienne reste explicable.',
                 libelleAction: 'Créer une nouvelle version',
                 gravite: 'avertissement',
             })
@@ -487,7 +487,7 @@ function FormulaireQuestion({
                 const reponse = await questionsApi.modifier(question.id, corps)
                 surSucces(
                     reponse.data.nouvelleVersionCreee
-                        ? `Nouvelle version créée (v${reponse.data.version}) ; l'ancienne est désactivée (RG11).`
+                        ? `Nouvelle version créée (v${reponse.data.version}) ; l'ancienne est désactivée.`
                         : 'Question modifiée.',
                 )
             } else {
@@ -510,7 +510,7 @@ function FormulaireQuestion({
             {question?.estUtilisee && (
                 <p className="alerte alerte-alerte">
                     Cette question a déjà servi : l'enregistrement créera une
-                    version {question.version + 1} et désactivera l'actuelle (RG11).
+                    version {question.version + 1} et désactivera l'actuelle.
                 </p>
             )}
 
@@ -540,7 +540,7 @@ function FormulaireQuestion({
                         ))}
                     </select>
                     <p className="text-xs text-[var(--text-muted)] mt-1">
-                        RG4 — les trois parties de l'évaluation d'essai.
+                        Les trois parties de l'évaluation d'essai.
                     </p>
                 </div>
                 <div>
@@ -556,7 +556,7 @@ function FormulaireQuestion({
                             <option key={niveau} value={niveau}>{niveau}</option>
                         ))}
                     </select>
-                    <p className="text-xs text-[var(--text-muted)] mt-1">RG11 — de 1 à 5.</p>
+                    <p className="text-xs text-[var(--text-muted)] mt-1">de 1 à 5.</p>
                 </div>
                 <div>
                     <label htmlFor="points" className="block text-sm font-medium text-[var(--text)] mb-1">

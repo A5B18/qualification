@@ -512,7 +512,7 @@ class VueResumeParcours(APIView):
                               http=status.HTTP_404_NOT_FOUND)
             # RG15 — un agent ne consulte que son propre parcours.
             if agent.pk != request.user.pk and not peut_tout_voir(request.user):
-                return erreur('acces_refuse', "Accès refusé (RG15).",
+                return erreur('acces_refuse', "Accès refusé.",
                               http=status.HTTP_403_FORBIDDEN)
         return Response(services.resume_parcours(agent))
 

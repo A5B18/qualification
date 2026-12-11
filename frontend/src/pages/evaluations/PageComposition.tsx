@@ -92,7 +92,7 @@ export default function PageComposition() {
                 setSoumise(true)
                 setMessage(
                     automatique
-                        ?"Le temps est écoulé : votre copie a été soumise automatiquement (RG23)."
+                        ?"Le temps est écoulé : votre copie a été soumise automatiquement."
                           + reponse.data.message
                         : reponse.data.message,
                 )
@@ -205,7 +205,7 @@ export default function PageComposition() {
                   + 'sans réponse.'
                 : 'Toutes les questions ont une réponse.',
             consequence: "Une évaluation ne se compose qu'une seule fois : "
-                + 'vous ne pourrez plus y revenir ni modifier vos réponses (RG18).',
+                + 'vous ne pourrez plus y revenir ni modifier vos réponses.',
             libelleAction: 'Soumettre définitivement',
             gravite: manquantes > 0 ? 'danger' : 'avertissement',
         })
@@ -243,7 +243,7 @@ export default function PageComposition() {
             {urgent && (
                 <p role="alert" className="alerte alerte-alerte">
                     Moins de cinq minutes. À l'heure de fin, votre copie sera soumise
-                    automatiquement avec les réponses enregistrées (RG23).
+                    automatiquement avec les réponses enregistrées.
                 </p>
             )}
             {erreur && (
@@ -325,7 +325,7 @@ export default function PageComposition() {
                     {enCoursDEnvoi ? 'Envoi…' : 'Soumettre la copie'}
                 </button>
                 <p className="text-xs text-[var(--text-muted)]">
-                    Une évaluation ne se compose qu'une seule fois (RG18).
+                    Une évaluation ne se compose qu'une seule fois.
                 </p>
             </div>
         </div>

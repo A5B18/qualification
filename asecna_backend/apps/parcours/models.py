@@ -29,14 +29,10 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from core.constantes import (
-    ALERTE_MAINTIEN_MOIS,
-    DELAI_EVALUATION_ESSAI_JOURS,
-    DUREE_PERIODE_ESSAI_MOIS,
-    PERIODICITE_MAINTIEN_ANNEES,
     RENOUVELLEMENTS_MAX,
-    SEUIL_REUSSITE,
     est_reussi,
 )
+from core.parametres import valeur as parametre
 from core.validators import ajouter_annees, ajouter_mois, valider_taille_fichier
 
 
@@ -217,7 +213,8 @@ class PeriodeEssai(models.Model):
         3 mois par renouvellement déjà accordé (RG2).
         """
         if self.dateDebut:
-            mois = DUREE_PERIODE_ESSAI_MOIS * (1 + (self.nombreRenouvellements or 0))
+            mois = (int(parametre('dureePeriodeEssaiMois'))
+                    * (1 + (self.nombreRenouvellements or 0)))
             self.dateFin = ajouter_mois(self.dateDebut, mois)
         super().save(*args, **kwargs)
 
@@ -226,7 +223,7 @@ class PeriodeEssai(models.Model):
         # RG7 — une période rompue ne peut pas être déclarée concluante.
         if self.contratRompu and self.concluante:
             raise ValidationError(
-                _("Une période dont le contrat a été rompu ne peut pas être concluante (RG7).")
+                _("Une période dont le contrat a été rompu ne peut pas être concluante.")
             )
 
     # ── État (figure D5), déduit des champs ─────────────────────────────────
@@ -267,16 +264,16 @@ class PeriodeEssai(models.Model):
         """
         if self.contratRompu:
             raise ValidationError(
-                _("Le contrat a été rompu : la période d'essai n'est plus renouvelable (RG7).")
+                _("Le contrat a été rompu : la période d'essai n'est plus renouvelable.")
             )
         if self.concluante is True:
             raise ValidationError(
-                _("Une période d'essai concluante ne se renouvelle pas (RG2).")
+                _("Une période d'essai concluante ne se renouvelle pas.")
             )
         if (self.nombreRenouvellements or 0) >= RENOUVELLEMENTS_MAX:
             raise ValidationError(
                 _("La période d'essai a déjà été renouvelée une fois : "
-                  "elle ne peut pas l'être à nouveau (RG2).")
+                  "elle ne peut pas l'être à nouveau.")
             )
 
         self.nombreRenouvellements = (self.nombreRenouvellements or 0) + 1
@@ -287,7 +284,7 @@ class PeriodeEssai(models.Model):
 
     def calculerNouvelleFin(self) -> datetime.date:
         """DS02 — date de fin après un renouvellement, sans l'appliquer."""
-        return ajouter_mois(self.dateFin, DUREE_PERIODE_ESSAI_MOIS)
+        return ajouter_mois(self.dateFin, int(parametre('dureePeriodeEssaiMois')))
 
     # ── RG7 — rupture du contrat ────────────────────────────────────────────
 
@@ -307,11 +304,12 @@ class PeriodeEssai(models.Model):
         """
         Clôture la période d'essai (figure D5 : [note ≥ 70/100] → Concluante).
 
-        RG5 — le seuil de réussite est la constante unique SEUIL_REUSSITE.
+        RG5 — le seuil de réussite est celui en vigueur : la constante du
+        projet, ou la valeur réglée par l'administrateur.
         """
         if self.contratRompu:
             raise ValidationError(
-                _("Le contrat a été rompu : la période d'essai ne peut plus être évaluée (RG7).")
+                _("Le contrat a été rompu : la période d'essai ne peut plus être évaluée.")
             )
         self.note = note
         self.concluante = est_reussi(note)
@@ -329,7 +327,9 @@ class PeriodeEssai(models.Model):
     @property
     def dateEvaluationPrevue(self) -> datetime.date:
         """RG3 — date à laquelle l'évaluation de fin d'essai doit être lancée."""
-        return self.dateFin - datetime.timedelta(days=DELAI_EVALUATION_ESSAI_JOURS)
+        return self.dateFin - datetime.timedelta(
+            days=int(parametre('delaiEvaluationEssaiJours')),
+        )
 
     @property
     def evaluationAFaire(self) -> bool:
@@ -462,7 +462,7 @@ class Mentorat(models.Model):
         if self.mentore_id and not PeriodeEssai.aEssaiConcluant(self.mentore):
             raise ValidationError(
                 _("Un mentor ne peut être affecté qu'après une période d'essai "
-                  "concluante (RG8).")
+                  "concluante.")
             )
 
         # RG19 — un seul mentorat en cours à la fois.
@@ -471,7 +471,7 @@ class Mentorat(models.Model):
             if any(autre.enCours for autre in autres):
                 raise ValidationError(
                     _("Cet agent a déjà un mentorat en cours : un seul mentor "
-                      "à la fois (RG19).")
+                      "à la fois.")
                 )
 
         if self.dateFin and self.dateDebut and self.dateFin < self.dateDebut:
@@ -669,7 +669,9 @@ class Qualification(models.Model):
         RG20 — échéance = date d'obtention (ou dernier maintien réussi) + 2 ans.
         """
         reference = depuis or self.dateObtention
-        self.dateEcheanceMaintien = ajouter_annees(reference, PERIODICITE_MAINTIEN_ANNEES)
+        self.dateEcheanceMaintien = ajouter_annees(
+            reference, int(parametre('periodiciteMaintienAnnees')),
+        )
         return self.dateEcheanceMaintien
 
     def save(self, *args, **kwargs):
@@ -690,7 +692,9 @@ class Qualification(models.Model):
     @property
     def dateDebutAlerte(self) -> datetime.date:
         """RG20 — l'alerte commence 3 mois avant l'échéance."""
-        return ajouter_mois(self.dateEcheanceMaintien, -ALERTE_MAINTIEN_MOIS)
+        return ajouter_mois(
+            self.dateEcheanceMaintien, -int(parametre('alerteMaintienMois')),
+        )
 
     @property
     def enAlerte(self) -> bool:
@@ -723,7 +727,9 @@ class Qualification(models.Model):
     @classmethod
     def echeancesProches(cls, unite=None):
         """RG20 — qualifications dont l'échéance est à moins de 3 mois."""
-        limite = ajouter_mois(timezone.localdate(), ALERTE_MAINTIEN_MOIS)
+        limite = ajouter_mois(
+            timezone.localdate(), int(parametre('alerteMaintienMois')),
+        )
         return cls.listerParUnite(unite).filter(dateEcheanceMaintien__lte=limite)
 
 

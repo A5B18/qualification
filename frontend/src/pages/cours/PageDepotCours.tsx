@@ -59,7 +59,7 @@ export default function PageDepotCours() {
         if (fichier && fichier.size > TAILLE_MAX_FICHIER) {
             setErreur(
                 `Le fichier fait ${(fichier.size / 1024 / 1024).toFixed(1)} Mo : ` +
-                `la taille maximale autorisée est de 5 Mo (RG24).`,
+                `la taille maximale autorisée est de 5 Mo.`,
             )
             return
         }
@@ -123,7 +123,7 @@ export default function PageDepotCours() {
             <PageHeader
                 titre="Dépôt des cours"
                 icone={CloudUpload}
-                sousTitre="UC19 — supports mis à disposition des agents, regroupés par thème"
+                sousTitre="Supports mis à disposition des agents, regroupés par thème"
                 fil={[{ label: 'Suivi' }, { label: "Dépôt des cours" }]}
             />
 
@@ -209,7 +209,7 @@ export default function PageDepotCours() {
                 {/* Sortie de la grille : dans une colonne, la mention décalait
                     le champ fichier par rapport aux deux autres, alignés sur
                     leur bas par `items-end`. */}
-                <p className="form-hint">RG24 — 5 Mo au maximum par fichier.</p>
+                <p className="form-hint">5 Mo au maximum par fichier.</p>
             </form>
 
             <section className="card card-flush overflow-x-auto">

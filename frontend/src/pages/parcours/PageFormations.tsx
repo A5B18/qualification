@@ -93,7 +93,7 @@ export default function PageFormations() {
             <PageHeader
                 titre="Formations et stages"
                 icone={GraduationCap}
-                sousTitre="UC10 — pré-qualification, stages qualifiants ou non, et maintien"
+                sousTitre="Pré-qualification, stages qualifiants ou non, et maintien"
                 fil={[{ label: 'Parcours' }, { label: "Formations et stages" }]}
             />
 
@@ -226,7 +226,7 @@ export default function PageFormations() {
                 ) : formations.length === 0 ? (
                     <EtatVide
                         titre="Aucune formation"
-                        message="Enregistrez une formation ou un stage : la qualification en découlera une fois le résultat saisi (UC11)."
+                        message="Enregistrez une formation ou un stage : la qualification en découlera une fois le résultat saisi."
                         icone={GraduationCap}
                     />
                 ) : (

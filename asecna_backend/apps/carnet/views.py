@@ -151,7 +151,7 @@ class VueCarnet(viewsets.ReadOnlyModelViewSet):
         if not habilite:
             return None, erreur(
                 'carnet_etranger',
-                "Vous ne pouvez consigner que dans votre propre carnet (RG15).",
+                "Vous ne pouvez consigner que dans votre propre carnet.",
                 http=status.HTTP_403_FORBIDDEN,
             )
 
@@ -277,14 +277,14 @@ class VueElementCarnet(viewsets.ModelViewSet):
                 'carnet_valide',
                 "Ce carnet est validé : un élément visé par le chef d'unité "
                 "n'est plus modifiable. Ajoutez un nouvel élément, ce qui "
-                "relancera la validation (RG10).",
+                "relancera la validation.",
                 http=status.HTTP_403_FORBIDDEN,
             )
         if not (self.request.user.estAdministrateur
                 or element.carnet.agent == self.request.user):
             return erreur(
                 'carnet_etranger',
-                "Vous ne modifiez que les éléments de votre propre carnet (RG15).",
+                "Vous ne modifiez que les éléments de votre propre carnet.",
                 http=status.HTTP_403_FORBIDDEN,
             )
         return None

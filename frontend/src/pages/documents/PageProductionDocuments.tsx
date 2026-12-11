@@ -166,7 +166,7 @@ export default function PageProductionDocuments() {
             <PageHeader
                 titre="Produire un document"
                 icone={FilePlus2}
-                sousTitre="UC21 — rapport de période d'essai, bordereau d'envoi, rapport de mentorat"
+                sousTitre="Rapport de période d'essai, bordereau d'envoi, rapport de mentorat"
                 fil={[{ label: 'Suivi' }, { label: "Produire un document" }]}
             />
 

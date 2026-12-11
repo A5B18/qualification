@@ -602,3 +602,30 @@ export interface ResultatAjoutElement {
     carnet: CarnetARCEP
     validationRelancee: boolean
 }
+
+
+// =============================================================================
+// Paramétrage de l'application
+// =============================================================================
+
+/**
+ * Une valeur métier réglable par l'administrateur.
+ *
+ * Les nombres voyagent en chaîne : le seuil de réussite est décimal, et le
+ * convertir en `number` lui ferait perdre sa précision au passage.
+ */
+export interface Parametre {
+    cle: string
+    libelle: string
+    aide: string
+    unite: string
+    valeur: string
+    defaut: string
+    minimum: string
+    maximum: string
+    decimal: boolean
+    /** Vrai si la valeur a été réglée, et s'écarte donc peut-être du défaut. */
+    personnalise: boolean
+    dateModification: string | null
+    modifiePar: string | null
+}
