@@ -167,8 +167,7 @@ export default function PageValidationDocuments() {
                                             {document.libelleType}
                                         </span>
                                         <span className="block text-sm text-[var(--text-muted)]">
-                                            {document.agentDetail?.matricule ?? '—'} ·{' '}
-                                            {document.agentDetail?.nomComplet ?? ''}
+                                            {document.agentDetail?.nomComplet ?? '—'}
                                         </span>
                                         <span className="block text-xs text-[var(--text-muted)]">
                                             Produit le{' '}

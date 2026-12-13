@@ -343,7 +343,6 @@ export default function PageReglages() {
 
                     <dl className="text-sm">
                         <Ligne libelle="Nom complet" valeur={utilisateur.nomComplet} />
-                        <Ligne libelle="Matricule" valeur={utilisateur.matricule} mono />
                         <Ligne libelle="Identifiant" valeur={utilisateur.identifiant} mono />
                         <Ligne
                             libelle="Unité"

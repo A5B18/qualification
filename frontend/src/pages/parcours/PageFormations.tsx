@@ -125,7 +125,7 @@ export default function PageFormations() {
                                 <option value="">Choisir…</option>
                                 {agents.map((agent) => (
                                     <option key={agent.id} value={agent.id}>
-                                        {agent.matricule} — {agent.nomComplet}
+                                        {agent.nomComplet}
                                     </option>
                                 ))}
                             </select>
@@ -246,9 +246,6 @@ export default function PageFormations() {
                                 <tr key={formation.id} className="hover:bg-[var(--surface-muted)]">
                                     <td>
                                         <div>{formation.agentDetail?.nomComplet}</div>
-                                        <div className="text-xs font-mono text-[var(--text-muted)]">
-                                            {formation.agentDetail?.matricule}
-                                        </div>
                                     </td>
                                     <td>{formation.libelleType}</td>
                                     <td>{formation.intitule}</td>

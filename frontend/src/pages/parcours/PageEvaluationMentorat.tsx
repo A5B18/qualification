@@ -148,9 +148,6 @@ function FicheMentorat({
                     <h2 className="font-semibold text-[var(--text-strong)]">
                         {mentorat.mentoreDetail?.nomComplet}
                     </h2>
-                    <p className="text-xs font-mono text-[var(--text-muted)]">
-                        {mentorat.mentoreDetail?.matricule}
-                    </p>
                 </div>
                 {dejaEvalue && (
                     <span

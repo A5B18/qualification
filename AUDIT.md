@@ -1376,6 +1376,111 @@ contrôle l'accès.
 contrastes de l'écran de paramétrage mesurés au navigateur, conformes AA en
 clair comme en sombre.
 
+### 10.14 Le matricule sort des écrans, le créneau devient lisible (13 décembre 2026)
+
+#### Ce que la page de connexion annonçait
+
+Trois mentions sont tombées. La page disait « Votre identifiant est de la
+forme **prénom.nom** », le champ répétait `prenom.nom` en indication, et une
+ligne sous le panneau annonçait « Application interne — réseau local, non
+publiée sur Internet ». La première et la deuxième donnaient la moitié d'un
+couple d'accès à qui n'a pas de compte ; la troisième décrit
+l'infrastructure à qui n'a pas à la connaître. Le pied de page commun
+portait la même mention de réseau : il se lit désormais « ASECNA · service
+MIRE-I · application interne ».
+
+Le commentaire de code en tête de `PageConnexion.tsx` garde la description
+du format : c'est de la documentation pour qui reprend le fichier, pas un
+texte d'écran.
+
+#### Le matricule ne s'affiche plus
+
+Les neuf comptes de démonstration portent des matricules `QIP-DEMO-xxxx`.
+Ce préfixe n'est pas décoratif : `donnees_demo.py` s'en sert pour
+reconnaître ses propres données, ne pas les créer deux fois et les purger
+sans toucher au reste. Il reste donc tel quel — **la syntaxe des matricules
+n'a pas changé**. C'est leur affichage qui s'arrête.
+
+Quatorze emplacements sont concernés, tous dans l'interface :
+
+| Écran | Ce qui s'affichait | Ce qui s'affiche |
+|---|---|---|
+| Barre du haut, menu du compte | matricule · identifiant | identifiant |
+| Cellule d'agent des listes | nom, matricule dessous | le nom seul |
+| Tableau de bord | matricule · unité | l'unité |
+| Fiche d'un compte | matricule · identifiant, puis le matricule sous la photo | l'identifiant |
+| Journal, production de documents, affectation, formations, périodes d'essai | `matricule — nom` dans les listes déroulantes | le nom |
+| Réglages personnels | ligne « Matricule » | retirée |
+| Validation des carnets, des documents, mentorats, formations, périodes d'essai | matricule sous le nom | retiré |
+
+La confirmation de désactivation d'un compte demandait de recopier le
+matricule ; elle demande l'identifiant, qui lui reste visible au-dessus du
+bouton. Le formulaire de création d'un compte garde son champ
+« Matricule » : c'est une saisie, pas un affichage, et sans elle on ne crée
+plus de compte.
+
+Deux sources échappaient au code d'affichage, et c'est la vérification
+automatique qui les a trouvées, pas la relecture :
+
+1. **Les libellés des documents** venaient des `__str__` des modèles, que le
+   sérialiseur expose sous `sourceLibelle`. « Mentorat de QIP-DEMO-0009 par
+   QIP-DEMO-0003 » se lit maintenant « Mentorat de Hamadou DIALLO par Issa
+   SAWADOGO ». Trois `__str__` touchés — `PeriodeEssai`, `Mentorat`,
+   `Formation` : les seuls qui remontent à l'écran. Les autres gardent le
+   matricule, car ils ne paraissent que dans l'administration Django, où il
+   est le bon repère.
+2. **Les noms de fichiers des pièces du dossier** — `cv-QIP-DEMO-0002.pdf`
+   — s'affichent dans « Pièces de mon dossier ». Le semis les nomme
+   désormais sur l'identifiant, et les trois pièces déjà déposées ont été
+   renommées sur place, contenu inchangé.
+
+Au passage, `de_` (l'élision de « de » devant une voyelle) quittait
+`core/pdf.py` pour `core/texte.py` : un `__str__` de modèle n'a pas à faire
+entrer ReportLab pour écrire « Essai d'Aminata SANKARA ». `core.pdf` la
+réexporte, donc rien de ce qui l'importait ne change.
+
+**Les pièces de service gardent le matricule** : il figure dans le corps des
+PDF et dans leur nom de fichier. Un rapport de fin de période d'essai
+identifie son agent par son matricule — c'est la convention administrative,
+et le bloc « Agent concerné » de l'écran de validation la reflète, puisqu'il
+donne à lire la pièce soumise au visa.
+
+Vérification : un parcours piloté des vingt-sept routes, sous six comptes
+(administrateur, agent, agent cumulant mentor, mentor, évaluateur,
+responsable), cherche « QIP-DEMO » dans le texte visible de chaque page.
+Aucune occurrence.
+
+#### Le créneau est la durée de l'épreuve
+
+L'évaluateur réglait déjà l'ouverture et la fermeture au tirage, et RG23 ne
+dépend que de ces deux heures : l'écran de composition décompte jusqu'à la
+fermeture, et `soumettre_copies_expirees` soumet d'office les copies qui la
+dépassent. Mais `dureeMinutes` était envoyé **figé à soixante** par un champ
+caché du formulaire, et personne ne le lisait. Un champ qui ment est pire
+qu'un champ absent : il vaut désormais la durée du créneau, calculée au
+serveur, et le champ caché a disparu. Le modèle garde la colonne — elle
+résume les deux heures, elle ne les commande pas, et son libellé le dit.
+
+L'écran y gagne ce qui lui manquait : sous la fermeture, une ligne annonce
+« Les agents disposeront de 2 h 30 », recalculée à chaque frappe, et passe
+au rouge si la fermeture précède l'ouverture. L'usage écrit « 2 h 30 », pas
+« 2 h 30 min » ; au-delà d'un jour, la durée s'annonce en jours.
+
+Ce qui n'a **pas** été fait, faute de l'avoir demandé : une durée propre à
+chaque agent, décomptée depuis le moment où il ouvre le sujet. Aujourd'hui,
+celui qui ouvre trois heures avant la fermeture dispose de trois heures.
+
+#### Erreur de méthode
+
+Un remplacement de texte cherchait `\u00a0` écrit en Python non brut : la
+chaîne contenait l'espace insécable réel, le fichier contenait les six
+caractères de l'échappement, et rien ne correspondait. Le script l'a dit
+plutôt que d'écrire à côté — un remplacement qui ne trouve pas sa cible doit
+échouer, jamais passer son tour.
+
+État après ces travaux : **385 tests, OK** ; `tsc --noEmit` sans erreur ;
+vingt-sept routes parcourues sous six profils, sans trace de matricule.
+
 ### 10.4 Ce qui reste ouvert
 
 1. **Les canevas PDF** (point 10 du §9) — le seul écart qui demande une

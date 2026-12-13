@@ -171,7 +171,6 @@ export default function PageValidationCarnets() {
                                                     {carnet.agentDetail?.nomComplet ?? '—'}
                                                 </span>
                                                 <span className="block text-xs text-[var(--text-muted)]">
-                                                    {carnet.agentDetail?.matricule ?? ''} ·{' '}
                                                     {carnet.nombreElements} activité
                                                     {carnet.nombreElements > 1 ? 's' : ''}
                                                 </span>
@@ -207,9 +206,6 @@ export default function PageValidationCarnets() {
                                     <dt className="text-[var(--text-muted)]">Agent</dt>
                                     <dd className="font-medium text-[var(--text-strong)]">
                                         {selection.agentDetail?.nomComplet ?? '—'}
-                                        <span className="block text-xs text-[var(--text-muted)] font-normal">
-                                            {selection.agentDetail?.matricule ?? ''}
-                                        </span>
                                     </dd>
                                 </div>
                                 <div>

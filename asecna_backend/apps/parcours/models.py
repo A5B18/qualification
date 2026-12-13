@@ -33,6 +33,7 @@ from core.constantes import (
     est_reussi,
 )
 from core.parametres import valeur as parametre
+from core.texte import de_
 from core.validators import ajouter_annees, ajouter_mois, valider_taille_fichier
 
 
@@ -201,7 +202,7 @@ class PeriodeEssai(models.Model):
 
     def __str__(self) -> str:
         return (
-            f"Essai de {self.agent.matricule} — "
+            f"Essai {de_(self.agent.nomComplet)} — "
             f"{self.dateDebut} → {self.dateFin} [{self.get_etat_display()}]"
         )
 
@@ -450,7 +451,7 @@ class Mentorat(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"Mentorat de {self.mentore.matricule} par {self.mentor.matricule}"
+        return f"Mentorat {de_(self.mentore.nomComplet)} par {self.mentor.nomComplet}"
 
     def clean(self):
         super().clean()
@@ -586,7 +587,7 @@ class Formation(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"{self.get_type_display()} — {self.intitule} ({self.agent.matricule})"
+        return f"{self.get_type_display()} — {self.intitule} ({self.agent.nomComplet})"
 
     def clean(self):
         super().clean()

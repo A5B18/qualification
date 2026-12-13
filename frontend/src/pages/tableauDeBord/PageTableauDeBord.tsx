@@ -321,8 +321,7 @@ export default function PageTableauDeBord() {
                     Bonjour {utilisateur?.prenom}
                 </h1>
                 <p className="text-sm text-[var(--text-muted)] mt-1">
-                    {utilisateur?.matricule}
-                    {utilisateur?.unite && ` · ${utilisateur.unite.libelle}`}
+                    {utilisateur?.unite?.libelle}
                 </p>
             </header>
 

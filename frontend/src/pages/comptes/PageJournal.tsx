@@ -98,7 +98,7 @@ export default function PageJournal() {
                         <option value="">Tous</option>
                         {utilisateurs.map((utilisateur) => (
                             <option key={utilisateur.id} value={utilisateur.id}>
-                                {utilisateur.matricule} — {utilisateur.nomComplet}
+                                {utilisateur.nomComplet}
                             </option>
                         ))}
                     </select>

@@ -634,3 +634,88 @@ class TestAccesEvaluations(BaseEvaluations):
         self.assertEqual(reponse.status_code, status.HTTP_200_OK)
         self.assertEqual(reponse.data['totalActives'], 9)
         self.assertEqual(reponse.data['parType']['generalites']['total'], 3)
+
+
+# =============================================================================
+# RG23 — le créneau réglé par l'évaluateur est la durée de l'épreuve
+# =============================================================================
+
+class TestCreneauReglableParLEvaluateur(BaseEvaluations):
+    """
+    L'évaluateur fixe l'ouverture et la fermeture au moment du tirage.
+
+    Ces deux heures ne décorent pas la fiche : l'écran de composition
+    décompte jusqu'à la fermeture et le serveur soumet d'office les copies
+    qui la dépassent. `dureeMinutes` ne fait que les résumer — il valait
+    soixante quoi qu'il arrive, et personne ne le lisait.
+    """
+
+    def generer(self, duree_heures=2, **extra):
+        self.remplir_banque(par_type=4)
+        debut, fin = self.creneau(dans_heures=1, duree_heures=duree_heures)
+        self.connecter(self.evaluateur)
+        corps = {
+            'type': TypeEvaluation.QUALIFICATION, 'nombreQuestions': 3,
+            'dateHeureDebut': debut.isoformat(), 'dateHeureFin': fin.isoformat(),
+        }
+        corps.update(extra)
+        reponse = self.client.post(
+            reverse('evaluation-generer'), corps, format='json',
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_201_CREATED)
+        return debut, fin, Evaluation.objects.get(pk=reponse.data['id'])
+
+    def test_les_deux_heures_sont_celles_demandees(self):
+        debut, fin, evaluation = self.generer()
+        self.assertEqual(evaluation.dateHeureDebut, debut)
+        self.assertEqual(evaluation.dateHeureFin, fin)
+
+    def test_la_duree_enregistree_est_celle_du_creneau(self):
+        _, _, evaluation = self.generer(duree_heures=2)
+        self.assertEqual(evaluation.dureeMinutes, 120)
+
+    def test_un_creneau_plus_long_donne_une_duree_plus_longue(self):
+        """Le verrou qui manquait : la valeur n'est plus figée à soixante."""
+        _, _, evaluation = self.generer(duree_heures=7)
+        self.assertEqual(evaluation.dureeMinutes, 420)
+
+    def test_une_duree_envoyee_par_le_client_est_ignoree(self):
+        """Le créneau fait foi ; le client ne peut pas annoncer autre chose."""
+        _, _, evaluation = self.generer(duree_heures=3, dureeMinutes=60)
+        self.assertEqual(evaluation.dureeMinutes, 180)
+
+    def test_un_creneau_de_quelques_secondes_vaut_une_minute(self):
+        """`PositiveIntegerField` n'admet pas zéro ; on plancher à la minute."""
+        self.remplir_banque(par_type=4)
+        debut = timezone.now() + datetime.timedelta(hours=1)
+        fin = debut + datetime.timedelta(seconds=30)
+        self.connecter(self.evaluateur)
+        reponse = self.client.post(
+            reverse('evaluation-generer'),
+            {
+                'type': TypeEvaluation.QUALIFICATION, 'nombreQuestions': 3,
+                'dateHeureDebut': debut.isoformat(), 'dateHeureFin': fin.isoformat(),
+            },
+            format='json',
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(
+            Evaluation.objects.get(pk=reponse.data['id']).dureeMinutes, 1,
+        )
+
+    def test_une_fermeture_avant_louverture_est_refusee(self):
+        self.remplir_banque(par_type=4)
+        debut = timezone.now() + datetime.timedelta(hours=2)
+        self.connecter(self.evaluateur)
+        reponse = self.client.post(
+            reverse('evaluation-generer'),
+            {
+                'type': TypeEvaluation.QUALIFICATION, 'nombreQuestions': 3,
+                'dateHeureDebut': debut.isoformat(),
+                'dateHeureFin': (debut - datetime.timedelta(hours=1)).isoformat(),
+            },
+            format='json',
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(Evaluation.objects.count(), 0)
+

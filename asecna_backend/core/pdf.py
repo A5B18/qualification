@@ -43,6 +43,8 @@ from reportlab.platypus import (
     Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
 )
 
+from core.texte import VOYELLES, de_   # réexportés : voir core/texte.py
+
 # ── Identité portée par le timbre ───────────────────────────────────────────
 ORGANISME = "ASECNA"
 ORGANISME_LONG = (
@@ -134,19 +136,6 @@ def oui_non(valeur):
     if valeur is None:
         return 'Non renseigné'
     return 'Oui' if valeur else 'Non'
-
-
-VOYELLES = 'aàâeéèêëiîïoôuùûüAÀÂEÉÈÊËIÎÏOÔUÙÛÜ'
-
-
-def de_(texte: str) -> str:
-    """
-    « de » élidé devant une voyelle : de_('Oumar CAMARA') → « d'Oumar CAMARA ».
-
-    Les objets des documents sont composés à partir du nom de l'agent :
-    « Carnet ARCEP de Amadou DIALLO » se lisait mal sur une pièce officielle.
-    """
-    return f"d'{texte}" if texte[:1] in VOYELLES else f'de {texte}'
 
 
 def date_en_toutes_lettres(valeur=None) -> str:

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 
 import { Dices } from 'lucide-react'
 
@@ -50,6 +50,12 @@ export default function PageGenerationEvaluation() {
     const [message, setMessage] = useState<string | null>(null)
     const [enCours, setEnCours] = useState(false)
     const [typeChoisi, setTypeChoisi] = useState<TypeEvaluation>('qualification')
+    // RG23 — le créneau *est* la durée de l'épreuve : l'écran de composition
+    // décompte jusqu'à l'heure de fermeture, et le serveur soumet d'office les
+    // copies qui la dépassent. L'évaluateur règle donc ici le temps dont
+    // disposeront les agents, et il doit le voir pendant qu'il le règle.
+    const [debut, setDebut] = useState('')
+    const [fin, setFin] = useState('')
 
     const charger = useCallback(async () => {
         setChargement(true)
@@ -92,7 +98,6 @@ export default function PageGenerationEvaluation() {
                 dateHeureDebut: new Date(String(donnees.get('dateHeureDebut'))).toISOString(),
                 dateHeureFin: new Date(String(donnees.get('dateHeureFin'))).toISOString(),
                 intitule: String(donnees.get('intitule') ?? ''),
-                dureeMinutes: Number(donnees.get('dureeMinutes') || 60),
             })
             setApercu(reponse.data)
             setMessage(
@@ -106,6 +111,14 @@ export default function PageGenerationEvaluation() {
             setEnCours(false)
         }
     }
+
+    const dureeCreneau = useMemo(() => {
+        if (!debut || !fin) return null
+        const minutes = Math.round(
+            (new Date(fin).getTime() - new Date(debut).getTime()) / 60_000,
+        )
+        return Number.isFinite(minutes) ? minutes : null
+    }, [debut, fin])
 
     const minimumEssai = typeChoisi === 'essai'
 
@@ -214,8 +227,13 @@ export default function PageGenerationEvaluation() {
                         <input
                             id="dateHeureDebut" name="dateHeureDebut"
                             type="datetime-local" required
+                            value={debut}
+                            onChange={(evenement) => setDebut(evenement.target.value)}
                             className="w-full form-control"
                         />
+                        <p className="text-xs text-[var(--text-muted)] mt-1">
+                            Avant cette heure, le sujet reste fermé.
+                        </p>
                     </div>
                     <div>
                         <label
@@ -227,10 +245,26 @@ export default function PageGenerationEvaluation() {
                         <input
                             id="dateHeureFin" name="dateHeureFin"
                             type="datetime-local" required
+                            min={debut || undefined}
+                            value={fin}
+                            onChange={(evenement) => setFin(evenement.target.value)}
                             className="w-full form-control"
+                            aria-describedby="duree-creneau"
                         />
-                        <p className="text-xs text-[var(--text-muted)] mt-1">
-                            L'évaluation n'est accessible qu'entre ces deux heures.
+                        <p
+                            id="duree-creneau"
+                            className={`text-xs mt-1 ${
+                                dureeCreneau !== null && dureeCreneau <= 0
+                                    ? 'text-refus-700'
+                                    : 'text-[var(--text-muted)]'
+                            }`}
+                        >
+                            {dureeCreneau === null
+                                ? "L'évaluation n'est accessible qu'entre ces deux heures."
+                                : dureeCreneau <= 0
+                                    ? 'La fermeture doit être postérieure à '
+                                      + "l'ouverture."
+                                    : `Les agents disposeront de ${formaterDureeCreneau(dureeCreneau)}.`}
                         </p>
                     </div>
                     <div>
@@ -243,8 +277,6 @@ export default function PageGenerationEvaluation() {
                         />
                     </div>
                 </div>
-
-                <input type="hidden" name="dureeMinutes" value={60} />
 
                 <button
                     type="submit"
@@ -343,4 +375,26 @@ export default function PageGenerationEvaluation() {
             </section>
         </div>
     )
+}
+
+/**
+ * Une durée de créneau, en clair.
+ *
+ * « 90 » ne dit rien à l'œil ; « 1 h 30 » se lit. Au-delà d'un jour, les
+ * heures seules deviendraient illisibles — un créneau ouvert une semaine se
+ * règle, et s'annonce, en jours.
+ */
+function formaterDureeCreneau(minutes: number): string {
+    const jours = Math.floor(minutes / 1440)
+    const heures = Math.floor((minutes % 1440) / 60)
+    const reste = minutes % 60
+
+    const morceaux: string[] = []
+    if (jours) morceaux.push(`${jours}\u00a0j`)
+    if (heures) morceaux.push(`${heures}\u00a0h`)
+    // Après des heures, les minutes se lisent nues : l'usage écrit
+    // « 2 h 30 », jamais « 2 h 30 min ». Seules, elles gardent leur unité.
+    if (reste) morceaux.push(heures ? String(reste).padStart(2, '0') : `${reste}\u00a0min`)
+    if (morceaux.length === 0) morceaux.push('0\u00a0min')
+    return morceaux.join('\u00a0')
 }

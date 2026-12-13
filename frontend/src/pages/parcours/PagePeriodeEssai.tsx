@@ -116,7 +116,7 @@ export default function PagePeriodeEssai() {
                                 <option value="">Choisir un agent…</option>
                                 {agents.map((agent) => (
                                     <option key={agent.id} value={agent.id}>
-                                        {agent.matricule} — {agent.nomComplet}
+                                        {agent.nomComplet}
                                     </option>
                                 ))}
                             </select>
@@ -235,9 +235,6 @@ function FichePeriode({
                     <h3 className="font-semibold text-[var(--text-strong)]">
                         {periode.agentDetail?.nomComplet}
                     </h3>
-                    <p className="text-xs font-mono text-[var(--text-muted)]">
-                        {periode.agentDetail?.matricule}
-                    </p>
                 </div>
                 <span className={`badge ${COULEURS_ETAT[periode.etat] ?? 'badge-gray'}`}>
                     {periode.libelleEtat}
@@ -329,8 +326,7 @@ function FichePeriode({
                                     // décision la plus lourde de l'application.
                                     if (!(await confirmer({
                                         titre: 'Rompre le contrat ?',
-                                        message: `${periode.agentDetail?.nomComplet ?? "L'agent"} `
-                                            + `— matricule ${periode.agentDetail?.matricule ?? ''}.`,
+                                        message: `${periode.agentDetail?.nomComplet ?? "L'agent"}.`,
                                         consequence: 'La rupture est définitive. La période '
                                             + 'ne sera plus renouvelable et le parcours de '
                                             + "l'agent s'arrête ici.",

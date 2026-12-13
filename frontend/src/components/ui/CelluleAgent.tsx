@@ -1,12 +1,16 @@
 import { Link } from 'react-router-dom'
 
 /**
- * Un agent dans une cellule de tableau — pastille, nom, matricule.
+ * Un agent dans une cellule de tableau — pastille et nom.
  *
  * Reprise du `table-media` du template. Les listes d'agents consacraient
  * jusqu'ici deux colonnes à la même personne — « Agent » puis « Matricule » —
  * ou empilaient les deux lignes sans repère visuel. Une pastille d'initiales
  * donne le point d'accroche qui manquait pour suivre une ligne de l'œil.
+ *
+ * Le matricule ne s'affiche plus : il identifie l'agent dans les pièces de
+ * service, pas à l'écran, où le nom suffit. `sousTitre` reste ouvert aux
+ * appelants qui ont autre chose à mettre sous le nom.
  */
 
 export interface AgentResumeAffiche {
@@ -37,7 +41,7 @@ export default function CelluleAgent({
     taille = 'sm',
 }: {
     agent: AgentResumeAffiche | null | undefined
-    /** Remplace le matricule sous le nom. */
+    /** Ligne secondaire sous le nom. Sans elle, le nom tient seul. */
     sousTitre?: string
     /** Rend le nom cliquable vers la fiche de l'agent (administrateur). */
     lien?: boolean
@@ -48,7 +52,7 @@ export default function CelluleAgent({
     }
 
     const nom = agent.nomComplet ?? '—'
-    const dessous = sousTitre ?? agent.matricule ?? ''
+    const dessous = sousTitre ?? ''
 
     return (
         <div className="cellule-agent">

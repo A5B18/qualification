@@ -130,7 +130,7 @@ export default function PageAffectationMentor() {
                             <option value="">Choisir un agent…</option>
                             {agents.map((agent) => (
                                 <option key={agent.id} value={agent.id}>
-                                    {agent.matricule} — {agent.nomComplet}
+                                    {agent.nomComplet}
                                 </option>
                             ))}
                         </select>
@@ -150,7 +150,7 @@ export default function PageAffectationMentor() {
                             <option value="">Choisir un mentor…</option>
                             {mentors.map((mentor) => (
                                 <option key={mentor.id} value={mentor.id}>
-                                    {mentor.matricule} — {mentor.nomComplet}
+                                    {mentor.nomComplet}
                                 </option>
                             ))}
                         </select>

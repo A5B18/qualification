@@ -83,8 +83,7 @@ export default function PageProductionDocuments() {
             return periodes.map((periode) => ({
                 valeur: periode.id,
                 libelle:
-                    `${periode.agentDetail?.matricule ?? '—'} — ` +
-                    `${periode.agentDetail?.nomComplet ?? ''} ` +
+                    `${periode.agentDetail?.nomComplet ?? '—'} ` +
                     `(du ${formaterDate(periode.dateDebut)})`,
             }))
         }
@@ -92,15 +91,14 @@ export default function PageProductionDocuments() {
             return mentorats.map((mentorat) => ({
                 valeur: mentorat.id,
                 libelle:
-                    `${mentorat.mentoreDetail?.matricule ?? '—'} — ` +
-                    `${mentorat.mentoreDetail?.nomComplet ?? ''} ` +
+                    `${mentorat.mentoreDetail?.nomComplet ?? '—'} ` +
                     `(mentor : ${mentorat.mentorDetail?.nomComplet ?? '—'})`,
             }))
         }
         return formations.map((formation) => ({
             valeur: formation.id,
             libelle:
-                `${formation.agentDetail?.matricule ?? '—'} — ${formation.intitule} ` +
+                `${formation.agentDetail?.nomComplet ?? '—'} — ${formation.intitule} ` +
                 `(${formation.libelleType})`,
         }))
     }

@@ -88,10 +88,7 @@ export default function PageConnexion() {
                     className="bg-white/10 backdrop-blur-xl rounded-2xl p-6 sm:p-7
                                border border-white/20 shadow-admin-lg"
                 >
-                    <h2 className="text-lg font-bold text-white mb-1">Connexion</h2>
-                    <p className="text-white/60 text-sm mb-5">
-                        Votre identifiant est de la forme <strong>prénom.nom</strong>.
-                    </p>
+                    <h2 className="text-lg font-bold text-white mb-5">Connexion</h2>
 
                     {erreur && (
                         <p
@@ -119,7 +116,6 @@ export default function PageConnexion() {
                             autoFocus
                             value={identifiant}
                             onChange={(evenement) => setIdentifiant(evenement.target.value)}
-                            placeholder="prenom.nom"
                             className="w-full bg-white/10 border border-white/25 rounded-lg
                                        px-3.5 py-2.5 text-white placeholder-white/35 text-sm
                                        focus:outline-none focus:border-ciel-400
@@ -187,10 +183,6 @@ export default function PageConnexion() {
                         En cas de difficulté, contactez votre administrateur.
                     </p>
                 </form>
-
-                <p className="text-center text-white/35 text-xs mt-4">
-                    Application interne — réseau local, non publiée sur Internet.
-                </p>
             </div>
         </div>
     )

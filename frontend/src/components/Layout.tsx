@@ -464,7 +464,7 @@ export default function Layout() {
                             }
                         >
                             <DropdownHeader>
-                                {utilisateur?.matricule} · {utilisateur?.identifiant}
+                                {utilisateur?.identifiant}
                             </DropdownHeader>
                             <DropdownItem to="/tableau-de-bord">
                                 <LayoutDashboard size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
@@ -487,7 +487,7 @@ export default function Layout() {
                 </main>
 
                 <footer className="no-print text-center text-xs text-[var(--text-faint)] py-4">
-                    ASECNA · service MIRE-I · application interne, réseau local
+                    ASECNA · service MIRE-I · application interne
                 </footer>
             </div>
         </div>

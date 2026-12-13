@@ -361,7 +361,10 @@ class Evaluation(models.Model):
     # ── Champs hors spécification, conservés ────────────────────────────────
     intitule = models.CharField(max_length=200, blank=True, verbose_name=_('Intitulé'))
     dureeMinutes = models.PositiveIntegerField(
-        default=60, verbose_name=_('Durée indicative (minutes)'),
+        default=60, verbose_name=_('Durée du créneau (minutes)'),
+        help_text=_("Déduite de l'ouverture et de la fermeture à la "
+                    "création. RG23 ne dépend que de ces deux heures : ce "
+                    "champ les résume, il ne les commande pas."),
     )
     statutHerite = models.CharField(
         max_length=20, blank=True,

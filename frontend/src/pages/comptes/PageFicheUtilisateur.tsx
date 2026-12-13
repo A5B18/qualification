@@ -90,7 +90,7 @@ export default function PageFicheUtilisateur() {
                     + '. Ses données sont conservées.',
                 libelleAction: 'Désactiver le compte',
                 gravite: 'danger',
-                saisieAttendue: utilisateur.matricule,
+                saisieAttendue: utilisateur.identifiant,
             })
             : await confirmer({
                 titre: `Réactiver le compte de ${utilisateur.nomComplet} ?`,
@@ -163,9 +163,7 @@ export default function PageFicheUtilisateur() {
                 titre={utilisateur.nomComplet}
                 icone={Users}
                 sousTitre={
-                    <span className="font-mono">
-                        {utilisateur.matricule} · {utilisateur.identifiant}
-                    </span>
+                    <span className="font-mono">{utilisateur.identifiant}</span>
                 }
                 fil={[
                     { label: 'Comptes et dossiers', to: '/comptes/utilisateurs' },
@@ -207,9 +205,6 @@ export default function PageFicheUtilisateur() {
                     <div className="min-w-0 flex-1">
                         <p className="text-lg font-bold text-[var(--admin-text)]">
                             {utilisateur.nomComplet}
-                        </p>
-                        <p className="text-sm text-[var(--admin-muted)] font-mono">
-                            {utilisateur.matricule}
                         </p>
                     </div>
 

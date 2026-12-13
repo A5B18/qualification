@@ -250,7 +250,15 @@ class VueEvaluation(viewsets.ModelViewSet):
             intitule=parametres.get('intitule', ''),
             dateHeureDebut=parametres['dateHeureDebut'],
             dateHeureFin=parametres['dateHeureFin'],
-            dureeMinutes=parametres.get('dureeMinutes', 60),
+            # RG23 — la durée de l'épreuve est celle du créneau que
+            # l'évaluateur vient de régler. Elle était fixée à soixante
+            # minutes quoi qu'il arrive, et personne ne la lisait : le
+            # décompte de l'écran de composition et la soumission d'office
+            # se règlent tous deux sur `dateHeureFin`. Un champ qui ment
+            # est pire qu'un champ absent.
+            dureeMinutes=max(1, int((
+                parametres['dateHeureFin'] - parametres['dateHeureDebut']
+            ).total_seconds() // 60)),
             concepteur=request.user,
         )
         evaluation.ajouterQuestions(questions)

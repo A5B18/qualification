@@ -432,7 +432,7 @@ class Command(BaseCommand):
                 continue
             piece = PieceDossier(agent=agent, typePiece=typePiece)
             piece.fichier.save(
-                f'{typePiece}-{agent.matricule}.pdf',
+                f'{typePiece}-{agent.identifiant}.pdf',
                 self._fichier_pdf(titre, paragraphes),
                 save=True,
             )
