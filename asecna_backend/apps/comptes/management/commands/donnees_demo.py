@@ -154,6 +154,7 @@ class Command(BaseCommand):
         if evaluateur is not None:
             self._creer_banque_questions(evaluateur)
             self._creer_copies(evaluateur)
+            self._ouvrir_evaluation_maintien(evaluateur)
         self._creer_carnets()
         self._creer_cours()
         self._creer_documents()
@@ -351,6 +352,28 @@ class Command(BaseCommand):
                 "  qualification dont l'échéance de maintien est dans 2 mois (RG20)"
             )
 
+        # ── RG9 — la formation de maintien, en attente de son résultat ─────
+        #
+        # RG9 adosse le maintien à deux pièces : une formation de type
+        # « maintien » et une évaluation du même type. La formation est ici
+        # **terminée mais non notée** : l'instructeur a encore quelque chose
+        # à faire, et surtout l'échéance d'Aminata reste en alerte à l'écran
+        # « Échéances de maintien ». L'enregistrer comme admise la
+        # repousserait de deux ans et viderait la seule alerte du jeu.
+        if not Formation.objects.filter(
+            agent=agentMentor, type=TypeFormation.MAINTIEN,
+        ).exists():
+            Formation.objects.create(
+                agent=agentMentor, type=TypeFormation.MAINTIEN,
+                intitule='Maintien de compétences CNS',
+                dateDebut=ajouter_mois(aujourdhui, -1),
+                dateFin=aujourdhui - datetime.timedelta(days=10),
+                lieu='Ouagadougou',
+            )
+            self.stdout.write(
+                '  formation de maintien terminée, résultat à enregistrer (RG9, UC11)'
+            )
+
         # ── Stage qualifiant en attente de résultat (UC11) ──────────────────
         if not Formation.objects.filter(agent=agent, type=TypeFormation.STAGE_QUALIFIANT).exists():
             Formation.objects.create(
@@ -526,6 +549,87 @@ class Command(BaseCommand):
             for ligne in lignes:
                 self.stdout.write(ligne)
 
+    def _ouvrir_evaluation_maintien(self, evaluateur):
+        """
+        RG9 et RG20 — la session de maintien de qualification, déjà passée.
+
+        Le maintien s'adosse à une formation de type « maintien » **et** à
+        une évaluation du même type : la seconde manquait au jeu, si bien
+        que le quatrième type d'évaluation n'apparaissait nulle part à
+        l'écran. La voici, au format de l'unité, avec la copie validée
+        d'Aminata SANKARA, seule titulaire d'une qualification.
+
+        **Rien n'est branché sur la `Qualification`** : réussir l'épreuve ne
+        repousse pas l'échéance, et c'est voulu. Aujourd'hui, seul
+        l'enregistrement du résultat de la formation de maintien la repousse
+        (`VueFormation.enregistrer_resultat`). L'échéance d'Aminata reste
+        donc en alerte, et l'écran « Échéances de maintien » garde la sienne.
+
+        Le créneau est **clos** : la session a eu lieu. La composition reste
+        démontrable par l'évaluation d'essai, qu'Aminata n'a pas passée
+        (RG18).
+        """
+        from decimal import Decimal
+
+        from django.utils import timezone
+
+        from apps.evaluations.models import (
+            Copie, Evaluation, Question, TypeEvaluation,
+        )
+
+        if Evaluation.objects.filter(type=TypeEvaluation.MAINTIEN).exists():
+            return
+
+        agent = self._compte('0008')        # Aminata SANKARA, qualifiée
+        if agent is None:
+            return
+
+        attendu = self.QUESTIONS_PAR_EVALUATION
+        if Question.objects.filter(active=True).count() < attendu:
+            return
+
+        # La session s'est tenue le dernier jour de la formation de maintien.
+        ouverture = (timezone.now() - datetime.timedelta(days=10)).replace(
+            minute=0, second=0, microsecond=0,
+        )
+        fermeture = ouverture + datetime.timedelta(hours=2)
+
+        evaluation = Evaluation.objects.create(
+            type=TypeEvaluation.MAINTIEN,
+            intitule='Maintien de qualification CNS — session de démonstration',
+            dateHeureDebut=ouverture,
+            dateHeureFin=fermeture,
+            dureeMinutes=int((fermeture - ouverture).total_seconds() // 60),
+            concepteur=evaluateur,
+        )
+        evaluation.ajouterQuestions(
+            Question.selectionner(TypeEvaluation.MAINTIEN, attendu)
+        )
+
+        copie = Copie.objects.create(evaluation=evaluation, agent=agent)
+        copie.enregistrerReponses(self._reponses(evaluation, justes=88))
+        copie.soumettre()
+        copie.valider(note=Decimal('88'), evaluateur=evaluateur)
+        # `soumettre()` horodate à l'instant présent ; la copie est rendue
+        # dans son créneau, pas dix jours après sa fermeture.
+        copie.dateSoumission = ouverture + datetime.timedelta(minutes=95)
+        copie.save(update_fields=['dateSoumission'])
+
+        self.stdout.write('')
+        self.stdout.write('Évaluation de maintien de démonstration :')
+        self.stdout.write(
+            f'  {evaluation.nombreQuestions} questions, créneau clos du '
+            f'{timezone.localtime(ouverture):%d/%m/%Y %H:%M} au '
+            f'{timezone.localtime(fermeture):%H:%M} (RG23)'
+        )
+        self.stdout.write(
+            f'  copie « {copie.get_statut_display()} » 88/100, réussie : '
+            f"l'agent y voit sa note et sa grille (UC18)"
+        )
+        self.stdout.write(
+            "  l'échéance de maintien n'en est pas repoussée : seul "
+            'le résultat de la formation la repousse (RG9)'
+        )
     @staticmethod
     def _reponses(evaluation, justes: int) -> dict:
         """

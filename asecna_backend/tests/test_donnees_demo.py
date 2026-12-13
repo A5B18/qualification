@@ -186,6 +186,102 @@ class TestJeuDeDemonstration(TestCase):
         self.assertEqual(reponse.status_code, status.HTTP_200_OK)
         self.assertTrue(b''.join(reponse.streaming_content).startswith(b'%PDF'))
 
+    # ── RG9 et RG20 — le maintien de qualification ──────────────────────────
+
+    def test_rg9_une_evaluation_de_maintien_figure_au_jeu(self):
+        """
+        Le quatrième type d'évaluation doit se voir à l'écran, sans quoi
+        rien ne montre que le maintien se compose sur la plateforme.
+        """
+        from apps.evaluations.models import Evaluation, TypeEvaluation
+
+        evaluation = Evaluation.objects.filter(
+            type=TypeEvaluation.MAINTIEN,
+        ).first()
+        self.assertIsNotNone(
+            evaluation,
+            "aucune évaluation de maintien : le type MAINTIEN n'apparaît "
+            'nulle part dans le jeu de démonstration',
+        )
+        self.assertEqual(evaluation.nombreQuestions, 100)
+        self.assertFalse(
+            evaluation.estOuverte(),
+            'le créneau de la session de maintien doit être clos : '
+            "l'épreuve a eu lieu",
+        )
+
+    def test_rg9_la_copie_de_maintien_est_validee_et_reussie(self):
+        from apps.evaluations.models import Copie, StatutCopie, TypeEvaluation
+
+        copie = Copie.objects.filter(
+            evaluation__type=TypeEvaluation.MAINTIEN,
+        ).select_related('evaluation').first()
+        self.assertIsNotNone(copie)
+        self.assertEqual(copie.statut, StatutCopie.VALIDEE)
+        self.assertTrue(copie.reussi)
+        self.assertGreaterEqual(
+            copie.dateSoumission, copie.evaluation.dateHeureDebut,
+            'une copie rendue hors de son créneau est une incohérence de jeu',
+        )
+        self.assertLessEqual(copie.dateSoumission, copie.evaluation.dateHeureFin)
+
+    def test_rg9_la_formation_de_maintien_attend_son_resultat(self):
+        """
+        RG9 adosse le maintien à une formation **et** à une évaluation du
+        même type. La formation est au jeu, non notée : l'instructeur a de
+        quoi exercer UC11.
+        """
+        from apps.parcours.models import Formation, TypeFormation
+
+        formation = Formation.objects.filter(
+            type=TypeFormation.MAINTIEN,
+            agent__matricule__startswith='QIP-DEMO-',
+        ).first()
+        self.assertIsNotNone(formation)
+        self.assertIsNone(
+            formation.resultat,
+            'une formation de maintien déjà notée repousserait '
+            "l'échéance et viderait l'écran des alertes",
+        )
+
+    def test_rg9_reussir_le_maintien_ne_repousse_pas_lecheance(self):
+        """
+        Règle en vigueur, décidée le 13 décembre 2026 : **seul**
+        l'enregistrement du résultat de la formation de maintien repousse
+        l'échéance. Réussir l'évaluation n'y change rien.
+
+        Ce test est le verrou de cette décision : s'il tombe, c'est que la
+        validation d'une copie a été branchée sur la Qualification.
+        """
+        from apps.evaluations.models import Copie, TypeEvaluation
+        from apps.parcours.models import Qualification
+
+        copie = Copie.objects.filter(
+            evaluation__type=TypeEvaluation.MAINTIEN, reussi=True,
+        ).select_related('agent').first()
+        self.assertIsNotNone(copie)
+
+        qualification = Qualification.objects.filter(
+            formation__agent=copie.agent,
+        ).first()
+        self.assertIsNotNone(
+            qualification,
+            "l'agent qui passe le maintien doit être qualifié",
+        )
+        self.assertTrue(
+            qualification.enAlerte,
+            "l'échéance de maintien a bougé : la copie réussie a été "
+            'branchée sur la Qualification, ce qui change la règle',
+        )
+        self.assertEqual(
+            qualification.dateEcheanceMaintien,
+            qualification.calculerEcheanceMaintien(
+                depuis=qualification.dateObtention,
+            ),
+            "l'échéance ne doit se compter que depuis la qualification, "
+            'tant que la formation de maintien n\'est pas notée',
+        )
+
     # ── UC20 — supports de cours ────────────────────────────────────────────
 
     def test_uc20_des_supports_portent_un_fichier(self):

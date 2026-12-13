@@ -1470,6 +1470,50 @@ Ce qui n'a **pas** été fait, faute de l'avoir demandé : une durée propre à
 chaque agent, décomptée depuis le moment où il ouvre le sujet. Aujourd'hui,
 celui qui ouvre trois heures avant la fermeture dispose de trois heures.
 
+#### Le maintien de qualification entre au jeu de démonstration
+
+Question posée : l'évaluation de maintien se passe-t-elle sur la plateforme ?
+**Oui** — `MAINTIEN` est l'un des quatre types, l'API les expose tous, et
+rien dans la chaîne de composition ne distingue un type d'un autre : le
+contrôle d'accès ne regarde que le créneau (RG23) et la composition unique
+(RG18). Mais le type n'apparaissait **nulle part** : la base ne portait que
+des évaluations d'essai et de qualification.
+
+Ce qui restait à dire, et qui ne se voyait pas : **réussir l'évaluation de
+maintien ne repousse pas l'échéance.** `Copie.valider()` fixe la note, le
+statut et le résultat, et s'arrête là ; seul l'enregistrement du résultat
+d'une **formation** de type maintien appelle `enregistrerMaintien()`
+(`VueFormation.enregistrer_resultat`). RG9 adosse pourtant le maintien aux
+deux pièces. **Décision du 13 décembre 2026 : on n'y touche pas** — la
+règle en vigueur reste celle-là, et c'est un exemple qui a été demandé, pas
+un branchement.
+
+Le semis porte donc désormais :
+
+- une **formation de maintien** pour Aminata SANKARA, seule titulaire d'une
+  qualification au jeu, **terminée mais non notée** : l'instructeur a de quoi
+  exercer UC11, et surtout l'échéance reste en alerte. L'enregistrer comme
+  admise la repousserait de deux ans et viderait la seule alerte du jeu ;
+- une **évaluation de maintien** au format de l'unité — cent questions,
+  créneau de deux heures **clos**, la session a eu lieu le dernier jour de la
+  formation — avec la copie d'Aminata validée à 88/100 et réussie. Sa date de
+  soumission est ramenée dans le créneau : une copie rendue dix jours après
+  la fermeture est une incohérence de jeu, pas une démonstration.
+
+La composition reste démontrable par l'épreuve d'essai, qu'Aminata n'a pas
+passée (RG18).
+
+Quatre tests verrouillent l'exemple, dont le plus important :
+`test_rg9_reussir_le_maintien_ne_repousse_pas_lecheance`. S'il tombe, c'est
+que la validation d'une copie a été branchée sur la `Qualification` —
+autrement dit que la règle a changé sans qu'on le dise.
+
+Vérifié à l'écran : la copie apparaît dans *Corrections* (validée, 88,
+réussi), dans *Mes notes* côté agent avec son téléchargement, dans *Mes
+évaluations* comme session terminée ; l'échéance d'Aminata reste au
+02/02/2027, « dans 51 j », inchangée. Le PDF de la copie corrigée s'ouvre et
+porte bien « Évaluation de maintien ».
+
 #### Erreur de méthode
 
 Un remplacement de texte cherchait `\u00a0` écrit en Python non brut : la
@@ -1478,7 +1522,7 @@ caractères de l'échappement, et rien ne correspondait. Le script l'a dit
 plutôt que d'écrire à côté — un remplacement qui ne trouve pas sa cible doit
 échouer, jamais passer son tour.
 
-État après ces travaux : **385 tests, OK** ; `tsc --noEmit` sans erreur ;
+État après ces travaux : **389 tests, OK** ; `tsc --noEmit` sans erreur ;
 vingt-sept routes parcourues sous six profils, sans trace de matricule.
 
 ### 10.4 Ce qui reste ouvert
