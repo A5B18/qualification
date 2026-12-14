@@ -70,6 +70,22 @@ COMPTES_DEMO = [
     # Agent dont le mentorat est **terminé et évalué** : c'est lui qui rend
     # le rapport de fin de mentorat démontrable (UC21, UC22, UC25).
     ('0009', 'DIALLO', 'Hamadou', ['agent']),
+
+    # ── Un agent par étape du parcours (RG14) ──────────────────────────
+    #
+    # `services.etape_parcours()` déduit huit étapes des données. Quatre
+    # n'étaient portées par aucun agent : on ne pouvait donc ni les voir à
+    # l'écran, ni essayer ce qu'elles autorisent. Chacune a désormais son
+    # agent, et un seul — pour qu'une capture d'écran se lise sans ambiguïté.
+    #
+    # Les étapes déjà couvertes gardent leur titulaire : Hamadou DIALLO est
+    # « En mentorat », Fatoumata KABORÉ « En formation », Aminata SANKARA
+    # « Qualifiée ». Voir `_creer_parcours_par_etape()`.
+    ('0010', 'SOMÉ', 'Adama', ['agent']),          # Recruté
+    ('0011', 'ZERBO', 'Bintou', ['agent']),         # En période d'essai
+    ('0012', 'OUATTARA', 'Karim', ['agent']),       # Essai non concluant
+    ('0013', 'BAMBARA', 'Nafissatou', ['agent']),   # Contrat rompu
+    ('0014', 'KONATÉ', 'Souleymane', ['agent']),    # Maintien échu
 ]
 
 
@@ -150,6 +166,7 @@ class Command(BaseCommand):
         # exécution complète un jeu partiel au lieu de ne rien faire.
         evaluateur = self._compte('0004')
         self._creer_parcours(unite)
+        self._creer_parcours_par_etape()
         self._creer_pieces_dossier()
         if evaluateur is not None:
             self._creer_banque_questions(evaluateur)
@@ -435,6 +452,114 @@ class Command(BaseCommand):
          ["Aptitude médicale constatée pour l'exercice des fonctions.",
           "Pièce de démonstration."]),
     ]
+
+    def _creer_parcours_par_etape(self):
+        """
+        RG14 — un agent par étape du parcours, pour pouvoir toutes les essayer.
+
+        **Pourquoi.** L'étape ne se stocke pas : `services.etape_parcours()`
+        la déduit des données, en partant de la plus avancée. Quatre des huit
+        étapes n'étaient atteintes par aucun agent du jeu — elles existaient
+        dans le code sans jamais apparaître à l'écran, donc sans qu'on puisse
+        vérifier ce qu'elles autorisent ni ce qu'elles interdisent.
+
+        **L'ordre compte.** La déduction s'arrête à la première étape
+        trouvée en partant du haut : une qualification masque une formation,
+        qui masque un mentorat, qui masque la période d'essai. Chaque agent
+        ne reçoit donc **que** les données de son étape ; lui en ajouter
+        d'autres le ferait glisser ailleurs.
+
+        **Adama SOMÉ ne reçoit rien**, et c'est voulu : « Recruté » est
+        précisément l'étape de celui dont le parcours n'a pas commencé. C'est
+        par lui qu'on essaie l'ouverture d'une période d'essai (UC6).
+        """
+        from decimal import Decimal
+
+        from apps.parcours.models import (
+            Formation,
+            PeriodeEssai,
+            Qualification,
+            TypeFormation,
+        )
+        from core.validators import ajouter_mois
+
+        aujourdhui = datetime.date.today()
+
+        # ── 0011 — en période d'essai ────────────────────────────────
+        # Une période ouverte, ni jugée ni rompue : `concluante` reste à None.
+        # Elle finit dans deux mois, donc hors de la fenêtre d'alerte de RG3
+        # — l'alerte à J-14 reste la démonstration de Fatoumata KABORÉ.
+        agent = self._compte('0011')
+        if agent is not None and not PeriodeEssai.objects.filter(agent=agent).exists():
+            PeriodeEssai.objects.create(
+                agent=agent,
+                dateDebut=ajouter_mois(aujourdhui, -1),
+                dateFin=ajouter_mois(aujourdhui, 2),
+            )
+            self.stdout.write("  Bintou ZERBO : période d'essai en cours")
+
+        # ── 0012 — essai non concluant ─────────────────────────────
+        # Déjà renouvelée une fois (RG2 n'en permet pas deux) et jugée non
+        # concluante : l'écran doit donc refuser un second renouvellement.
+        # C'est là tout l'intérêt de cet agent — il rend le refus visible.
+        agent = self._compte('0012')
+        if agent is not None and not PeriodeEssai.objects.filter(agent=agent).exists():
+            PeriodeEssai.objects.create(
+                agent=agent,
+                dateDebut=ajouter_mois(aujourdhui, -6),
+                dateFin=aujourdhui - datetime.timedelta(days=5),
+                nombreRenouvellements=1,
+                concluante=False,
+                note=Decimal('48'),
+                dateFinReelle=aujourdhui - datetime.timedelta(days=5),
+                avisChefUnite="Acquis techniques insuffisants à l'issue du "
+                              'renouvellement.',
+            )
+            self.stdout.write('  Karim OUATTARA : essai non concluant, '
+                              'renouvellement déjà consommé (RG2)')
+
+        # ── 0013 — contrat rompu ─────────────────────────────────
+        # RG7 — une période rompue n'est plus renouvelable, et la rupture
+        # l'emporte sur toute autre lecture de l'état.
+        agent = self._compte('0013')
+        if agent is not None and not PeriodeEssai.objects.filter(agent=agent).exists():
+            PeriodeEssai.objects.create(
+                agent=agent,
+                dateDebut=ajouter_mois(aujourdhui, -4),
+                dateFin=ajouter_mois(aujourdhui, -1),
+                contratRompu=True,
+                dateFinReelle=ajouter_mois(aujourdhui, -2),
+                avisChefUnite='Rupture à la demande de l\'agent.',
+            )
+            self.stdout.write('  Nafissatou BAMBARA : contrat rompu (RG7)')
+
+        # ── 0014 — maintien échu ────────────────────────────────
+        # RG20 — le maintien est dû deux ans après l'obtention. Une
+        # qualification obtenue il y a deux ans et demi est donc échue, et
+        # l'écran des échéances doit la signaler autrement qu'une alerte :
+        # Aminata SANKARA est « en alerte », Souleymane KONATÉ est « échu ».
+        agent = self._compte('0014')
+        if agent is not None and not Formation.objects.filter(agent=agent).exists():
+            obtention = ajouter_mois(aujourdhui, -30)
+            qualifiante = Formation.objects.create(
+                agent=agent, type=TypeFormation.STAGE_QUALIFIANT,
+                intitule='Qualification initiale CNS (EAMAC)',
+                dateDebut=ajouter_mois(obtention, -2),
+                dateFin=obtention,
+                resultat=True,
+            )
+            Qualification.objects.create(
+                formation=qualifiante, dateObtention=obtention,
+            )
+            self.stdout.write('  Souleymane KONATÉ : maintien échu (RG20)')
+
+        # ── 0010 — recruté ───────────────────────────────────
+        # Rien à créer : c'est l'absence de données qui fait l'étape. On le
+        # dit tout de même, pour qu'un jeu incomplet se repère à la lecture.
+        agent = self._compte('0010')
+        if agent is not None:
+            self.stdout.write('  Adama SOMÉ : recruté, aucun parcours — '
+                              "c'est par lui qu'on ouvre une période d'essai")
 
     def _creer_pieces_dossier(self):
         """

@@ -14,7 +14,7 @@ import Accordeon from '../../components/ui/Accordeon'
 import { Library } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
-import Pagination from '../../components/ui/Pagination'
+import Pagination, { LIGNES_PAR_PAGE } from '../../components/ui/Pagination'
 
 const PROPOSITIONS_VIDES: PropositionSaisie[] = [
     { texte: '', estCorrecte: true },
@@ -82,6 +82,7 @@ export default function PageBanqueQuestions() {
                 type: (filtreType || undefined) as TypeQuestion | undefined,
                 difficulte: filtreDifficulte ? Number(filtreDifficulte) : undefined,
                 active: filtreActive,
+                page_size: LIGNES_PAR_PAGE,
                 page,
             })
             setQuestions(reponse.data.results ?? [])
@@ -305,8 +306,8 @@ export default function PageBanqueQuestions() {
                         />
                     ))}
                     <Pagination
-                        total={total} page={page} onChange={setPage}
-                        libelle="question"
+                        total={total} page={page} parPage={LIGNES_PAR_PAGE}
+                        onChange={setPage} libelle="question"
                     />
                 </section>
             )}

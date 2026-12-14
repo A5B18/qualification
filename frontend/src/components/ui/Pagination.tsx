@@ -14,6 +14,25 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
  * pagination sous une liste de six lignes n'apprendrait rien.
  */
 
+/**
+ * Lignes par page d'une liste en **tableau**.
+ *
+ * Une ligne de tableau fait environ 70 px : dix tiennent sous la fenêtre une
+ * fois l'entête et les filtres déduits. La page servie par l'API en compte
+ * vingt par défaut, ce qui donnait deux écrans de défilement — on ne voyait
+ * plus l'entête du tableau en arrivant au bas de la liste.
+ */
+export const LIGNES_PAR_PAGE = 10
+
+/**
+ * Fiches par page d'une liste en **cartes**.
+ *
+ * Une carte de période d'essai fait près de 250 px : douze donnaient une page
+ * de 3 253 px, soit trois écrans et demi. Cinq ramènent la liste à la
+ * hauteur de la fenêtre.
+ */
+export const FICHES_PAR_PAGE = 5
+
 export interface PaginationProps {
     /** Nombre total de lignes, tel que l'API le renvoie (`count`). */
     total: number
@@ -24,10 +43,17 @@ export interface PaginationProps {
     onChange: (page: number) => void
     /** Nom de ce qui est compté, au singulier : « question », « compte ». */
     libelle?: string
+    /**
+     * Pluriel, quand il ne s'obtient pas en ajoutant un « s ».
+     *
+     * « période d'essai » donnerait « période d'essais » : le pluriel porte
+     * sur le premier mot, pas sur le dernier.
+     */
+    pluriel?: string
 }
 
 export default function Pagination({
-    total, page, parPage = 20, onChange, libelle = 'ligne',
+    total, page, parPage = 20, onChange, libelle = 'ligne', pluriel,
 }: PaginationProps) {
     const pages = Math.max(1, Math.ceil(total / parPage))
     if (pages <= 1) return null
@@ -46,7 +72,7 @@ export default function Pagination({
                 <strong className="text-[var(--text-strong)]">
                     {total.toLocaleString('fr-FR')}
                 </strong>
-                {' '}{libelle}{total > 1 ? 's' : ''}
+                {' '}{total > 1 ? (pluriel ?? `${libelle}s`) : libelle}
             </p>
 
             <div className="flex items-center gap-2">

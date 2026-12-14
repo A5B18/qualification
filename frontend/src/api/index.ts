@@ -60,6 +60,7 @@ export interface FiltresUtilisateurs {
     role?: string
     actif?: 'true' | 'false'
     page?: number
+    page_size?: number
 }
 
 export const utilisateursApi = {
@@ -115,6 +116,7 @@ export interface FiltresJournal {
     depuis?: string
     jusqua?: string
     page?: number
+    page_size?: number
 }
 
 export const journalApi = {
@@ -155,7 +157,9 @@ import type {
 
 /** UC6, UC7 — periode d'essai (DS02). */
 export const periodesEssaiApi = {
-    lister: (filtres: { agent?: number } = {}) =>
+    lister: (
+        filtres: { agent?: number; page?: number; page_size?: number } = {},
+    ) =>
         api.get<PageApi<PeriodeEssai>>('/parcours/periodes-essai/', { params: filtres }),
 
     detail: (id: number) => api.get<PeriodeEssai>(`/parcours/periodes-essai/${id}/`),
@@ -212,7 +216,11 @@ export const mentoratsApi = {
 
 /** UC10, UC11 — formations et stages (DS05, DS06). */
 export const formationsApi = {
-    lister: (filtres: { agent?: number; type?: string; page?: number } = {}) =>
+    lister: (
+        filtres: {
+            agent?: number; type?: string; page?: number; page_size?: number
+        } = {},
+    ) =>
         api.get<PageApi<Formation>>('/parcours/formations/', { params: filtres }),
 
     detail: (id: number) => api.get<Formation>(`/parcours/formations/${id}/`),
@@ -287,6 +295,7 @@ export interface FiltresQuestions {
     /** 'true' (defaut cote serveur), 'false' ou 'toutes'. */
     active?: 'true' | 'false' | 'toutes'
     page?: number
+    page_size?: number
 }
 
 /** UC13 — banque de questions (DS07). */

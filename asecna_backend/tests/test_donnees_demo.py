@@ -62,6 +62,60 @@ class TestJeuDeDemonstration(TestCase):
             'aucun cumul de rôles (RG22)',
         )
 
+    def test_rg14_chaque_etape_du_parcours_a_son_agent(self):
+        """
+        Les huit étapes doivent être visibles à l'écran, donc portées par un
+        agent.
+
+        Une étape que le jeu n'atteint jamais est une étape qu'on ne peut ni
+        montrer ni essayer : ni ce qu'elle affiche, ni ce qu'elle autorise.
+        Quatre d'entre elles étaient dans ce cas — en période d'essai, essai
+        non concluant, contrat rompu, maintien échu — avant que le jeu ne
+        leur donne chacun son agent.
+        """
+        from apps.comptes.models import Utilisateur
+        from apps.parcours.services import EtapeParcours, etape_parcours
+
+        comptes = Utilisateur.objects.filter(matricule__startswith='QIP-DEMO-')
+        atteintes = {etape_parcours(compte) for compte in comptes}
+
+        manquantes = sorted(
+            EtapeParcours(valeur).label
+            for valeur in EtapeParcours.values
+            if valeur not in atteintes
+        )
+        self.assertEqual(
+            manquantes, [],
+            "Aucun agent de démonstration n'atteint ces étapes : "
+            + ', '.join(manquantes),
+        )
+
+    def test_rg14_les_etapes_rares_ne_designent_quun_agent(self):
+        """
+        Une capture d'écran se lit mieux quand l'étape désigne une personne.
+
+        « Recruté » fait exception : c'est l'étape de qui n'a pas encore de
+        parcours, donc celle de tous les comptes qui ne sont pas des agents.
+        """
+        from apps.comptes.models import Utilisateur
+        from apps.parcours.services import EtapeParcours, etape_parcours
+
+        comptes = Utilisateur.objects.filter(matricule__startswith='QIP-DEMO-')
+        porteurs = {}
+        for compte in comptes:
+            porteurs.setdefault(etape_parcours(compte), []).append(compte.identifiant)
+
+        for valeur, libelle in EtapeParcours.choices:
+            if valeur == EtapeParcours.RECRUTE:
+                continue
+            with self.subTest(etape=libelle):
+                self.assertEqual(
+                    len(porteurs.get(valeur, [])), 1,
+                    f'« {libelle} » devrait désigner un seul agent, '
+                    f'mais en désigne {porteurs.get(valeur, [])}.',
+                )
+
+
     # ── RG17 — documents ────────────────────────────────────────────────────
 
     def test_rg17_tout_document_valide_porte_son_fichier(self):

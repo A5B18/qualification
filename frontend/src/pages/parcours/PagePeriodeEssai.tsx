@@ -8,6 +8,7 @@ import { formaterNote } from '../../utils/nombres'
 import { Hourglass } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
+import Pagination, { FICHES_PAR_PAGE } from '../../components/ui/Pagination'
 import { formaterDate } from '../../utils/dates'
 
 /**
@@ -24,6 +25,10 @@ export default function PagePeriodeEssai() {
     const peutGerer = estAdministrateur || aUnDesRoles('chefUnite')
 
     const [periodes, setPeriodes] = useState<PeriodeEssai[]>([])
+    // Douze périodes donnaient une page de 3 253 px, soit trois écrans et
+    // demi : on ne revoyait plus le formulaire de création sans remonter.
+    const [page, setPage] = useState(1)
+    const [total, setTotal] = useState(0)
     const [agents, setAgents] = useState<Utilisateur[]>([])
     const [chargement, setChargement] = useState(true)
     const [erreur, setErreur] = useState<string | null>(null)
@@ -32,14 +37,17 @@ export default function PagePeriodeEssai() {
     const charger = useCallback(async () => {
         setChargement(true)
         try {
-            const reponse = await periodesEssaiApi.lister()
+            const reponse = await periodesEssaiApi.lister({
+                page, page_size: FICHES_PAR_PAGE,
+            })
             setPeriodes(reponse.data.results ?? [])
+            setTotal(reponse.data.count ?? 0)
         } catch (exception) {
             setErreur(messageErreurApi(exception))
         } finally {
             setChargement(false)
         }
-    }, [])
+    }, [page])
 
     useEffect(() => {
         void charger()
@@ -162,6 +170,15 @@ export default function PagePeriodeEssai() {
                             surAction={agir}
                         />
                     ))}
+
+                    <Pagination
+                        total={total}
+                        page={page}
+                        parPage={FICHES_PAR_PAGE}
+                        onChange={setPage}
+                        libelle="période d'essai"
+                        pluriel="périodes d'essai"
+                    />
                 </section>
             )}
         </div>

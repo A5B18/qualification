@@ -6,7 +6,7 @@ import type { Formation, Utilisateur, ValeurEnumeration } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
 import { GraduationCap } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
-import Pagination from '../../components/ui/Pagination'
+import Pagination, { LIGNES_PAR_PAGE } from '../../components/ui/Pagination'
 import { formaterPeriode } from '../../utils/dates'
 
 /**
@@ -37,6 +37,7 @@ export default function PageFormations() {
             const reponse = await formationsApi.lister({
                 ...(filtreType ? { type: filtreType } : {}),
                 page,
+                page_size: LIGNES_PAR_PAGE,
             })
             setFormations(reponse.data.results ?? [])
             setTotal(reponse.data.count ?? 0)
@@ -269,7 +270,8 @@ export default function PageFormations() {
             </section>
 
             <Pagination
-                total={total} page={page} onChange={setPage} libelle="formation"
+                total={total} page={page} parPage={LIGNES_PAR_PAGE}
+                onChange={setPage} libelle="formation"
             />
         </div>
     )

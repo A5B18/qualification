@@ -1730,6 +1730,105 @@ pas le passé — ce qui a été récupéré l'est. Les comptes concernés étan
 désactivés, le risque résiduel n'est pas l'accès à cette application mais la
 réutilisation du même mot de passe ailleurs par les agents.
 
+### 10.16 Un agent par étape, et des listes qui tiennent à l'écran (14 décembre 2026)
+
+#### Le menu qui s'arrêtait en route : un défaut de ma capture, pas de l'application
+
+Une capture d'écran montrait la barre de menu s'interrompant au tiers d'une
+longue liste. Vérification faite au navigateur, à 1 440 × 900, défilée
+jusqu'en bas de page : la barre occupe toujours `top: 0` → `bottom: 900`,
+hauteur 900. Elle est en `fixed inset-y-0` et ne peut pas manquer.
+
+Le défaut venait de la capture elle-même : `captureBeyondViewport` aplatit la
+page entière, et rend un élément `fixed` une seule fois, à sa position dans
+la fenêtre. **Leçon de méthode** : une capture pleine page ne vaut pas pour
+juger un élément fixe ou collé. Pour cela, il faut capturer la fenêtre.
+
+#### Mais la remarque de fond était juste
+
+La même mesure donnait « Périodes d'essai » à **3 253 px pour 900 px de
+fenêtre** : trois écrans et demi de défilement pour onze périodes. On ne
+revoyait plus le formulaire de création sans remonter toute la page.
+
+Les hauteurs ont été relevées sur quinze écrans de liste avant de toucher à
+quoi que ce soit, plutôt que de deviner lesquels débordaient :
+
+| Écran | Avant | Après |
+|---|---|---|
+| Périodes d'essai | 3 253 px | **1 794 px** |
+| Banque de questions | 2 372 px | **1 504 px** |
+| Comptes et dossiers | 1 873 px | **1 203 px** |
+| Formations · Journal | 1 780 px | **1 167 px** |
+
+Le composant `Pagination` existait déjà et servait sur quatre écrans ; il
+manquait ailleurs, et là où il était, il servait encore vingt lignes par
+page. Deux tailles sont désormais nommées dans le composant :
+`LIGNES_PAR_PAGE` (10, une ligne de tableau fait ~70 px) et
+`FICHES_PAR_PAGE` (5, une carte de période d'essai fait ~250 px).
+
+La taille voyage jusqu'au serveur (`page_size`, borné à 500 par
+`StandardPagination`). Sans cela, l'écran aurait annoncé « 1 – 10 sur 130 »
+tout en affichant vingt lignes : `PageJournal` posait déjà `parPage` sans
+envoyer la taille, le défaut a été corrigé au passage.
+
+Le composant a gagné un `pluriel` : « période d'essai » + « s » donnait
+« période d'essais », le pluriel portant sur le premier mot.
+
+Vérifié en parcourant les trois pages : « 1 – 5 sur 11 », « 6 – 10 sur 11 »,
+« 11 – 11 sur 11 », sans doublon ni manque, « Suivant » désactivé au bout.
+
+« Résultats EAMAC » reste à 2,2 écrans : sa hauteur vient de son formulaire
+et de ses deux tableaux, pas du nombre de lignes — sept. Le paginer n'y
+changerait rien. En revanche il ne demandait que vingt formations et aurait
+perdu les suivantes **sans rien afficher** ; il en demande maintenant deux
+cents.
+
+#### Un agent par étape du parcours
+
+`services.etape_parcours()` déduit huit étapes des données (RG14). Quatre
+n'étaient portées par aucun agent : en période d'essai, essai non concluant,
+contrat rompu, maintien échu. Elles existaient dans le code sans jamais
+apparaître à l'écran — donc sans qu'on puisse vérifier ce qu'elles
+autorisent ni ce qu'elles interdisent.
+
+Cinq comptes s'ajoutent au jeu (0010 à 0014), qui en compte quatorze. Chaque
+agent ne reçoit **que** les données de son étape : la déduction s'arrête à la
+première trouvée en partant de la plus avancée, si bien qu'une qualification
+masquerait une formation, qui masquerait un mentorat. Adama SOMÉ ne reçoit
+rien du tout, et c'est le but : « Recruté » est l'étape de qui n'a pas
+commencé, et c'est par lui qu'on essaie l'ouverture d'une période d'essai.
+
+Les deux cas qui refusent une action sont maintenant démontrables à l'écran :
+Karim OUATTARA n'a **pas** de bouton « Renouveler », son renouvellement étant
+consommé (RG2) ; Nafissatou BAMBARA n'a aucune action, un contrat rompu ne se
+renouvelant plus (RG7). Souleymane KONATÉ affiche « Dépassée de 183 j » en
+rouge, à côté du « Dans 50 j » jaune d'Aminata SANKARA.
+
+Deux tests tiennent la couverture : l'un échoue si une étape perd son agent,
+l'autre si une étape en désigne deux — une capture ambiguë ne démontre rien.
+
+#### L'administrateur : ce qui marche, et les deux pièges
+
+Reproche reçu : l'administrateur ne pourrait ni ajouter d'unité ni régler les
+paramètres. Les trois fonctions ont été menées de bout en bout au navigateur,
+connecté comme lui : unité créée (201), seuil de réussite porté de 70 à 75
+(200, enregistré en base), compte créé (201). Tout a été remis en place
+ensuite.
+
+Deux fausses pistes expliquent l'impression contraire, et ce sont de vrais
+défauts d'ergonomie :
+
+- **les paramètres** passent par une confirmation. Tant qu'elle n'est pas
+  confirmée, l'écran continue d'afficher la valeur saisie comme si elle était
+  enregistrée. Un écran qui ment ;
+- **la création de compte** cache son formulaire derrière un bouton, et son
+  champ « Identifiant » est obligatoire mais vide. Le navigateur bloque
+  l'envoi sans message visible, alors que le README annonce un `prenom.nom`
+  construit automatiquement.
+
+Aucun des deux n'est corrigé : la correction touche au comportement, elle
+attend un accord.
+
 ### 10.4 Ce qui reste ouvert
 
 1. **Les canevas PDF** (point 10 du §9) — le seul écart qui demande une

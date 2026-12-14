@@ -3,11 +3,13 @@ import { useEffect, useState } from 'react'
 import { journalApi, messageErreurApi, utilisateursApi } from '../../api'
 import type { TraceConnexion, Utilisateur } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
-import Pagination from '../../components/ui/Pagination'
+import Pagination, { LIGNES_PAR_PAGE } from '../../components/ui/Pagination'
 import { FileClock } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
 
-const TAILLE_PAGE = 20
+// La taille de page est celle de tous les tableaux de l’application :
+// vingt enregistrements donnaient deux écrans de défilement.
+const TAILLE_PAGE = LIGNES_PAR_PAGE
 
 /**
  * UC5 — Consulter le journal des connexions (EF28).
@@ -40,6 +42,7 @@ export default function PageJournal() {
                 depuis: depuis || undefined,
                 jusqua: jusqua || undefined,
                 page,
+                page_size: TAILLE_PAGE,
             })
             .then((reponse) => {
                 if (annule) return

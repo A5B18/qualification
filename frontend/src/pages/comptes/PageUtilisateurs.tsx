@@ -8,7 +8,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import CelluleAgent from '../../components/ui/CelluleAgent'
 import { Users } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
-import Pagination from '../../components/ui/Pagination'
+import Pagination, { LIGNES_PAR_PAGE } from '../../components/ui/Pagination'
 
 /**
  * UC2 — Gérer les comptes et dossiers des agents (DS19).
@@ -54,6 +54,7 @@ export default function PageUtilisateurs() {
                 unite: filtreUnite || undefined,
                 role: filtreRole || undefined,
                 actif: (filtreActif || undefined) as 'true' | 'false' | undefined,
+                page_size: LIGNES_PAR_PAGE,
                 page,
             })
             setUtilisateurs(reponse.data.results ?? [])
@@ -232,7 +233,8 @@ export default function PageUtilisateurs() {
             </section>
 
             <Pagination
-                total={total} page={page} onChange={setPage} libelle="compte"
+                total={total} page={page} parPage={LIGNES_PAR_PAGE}
+                onChange={setPage} libelle="compte"
             />
         </div>
     )

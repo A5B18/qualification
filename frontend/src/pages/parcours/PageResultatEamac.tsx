@@ -24,7 +24,13 @@ export default function PageResultatEamac() {
     const charger = useCallback(async () => {
         setChargement(true)
         try {
-            const reponse = await formationsApi.lister({ type: 'stageQualifiant' })
+            // L'écran scinde une seule requête en deux tableaux — en attente
+            // de résultat, et déjà qualifiées. Paginé par vingt, il aurait
+            // perdu les stages suivants **sans rien afficher** : la
+            // troncature se serait vue à l'usage, des mois plus tard.
+            const reponse = await formationsApi.lister({
+                type: 'stageQualifiant', page_size: 200,
+            })
             setFormations(reponse.data.results ?? [])
         } catch (exception) {
             setErreur(messageErreurApi(exception))
