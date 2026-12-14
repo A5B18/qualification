@@ -14,8 +14,11 @@ ENF2 — chaque vue déclare les rôles qui peuvent l'appeler.
 RG15 — un agent ne voit que ses propres données.
 """
 
+import os
+
 from django.core.exceptions import ValidationError as ErreurModele
 from django.db.models import Q
+from django.http import FileResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
@@ -474,6 +477,40 @@ class VuePieceDossier(viewsets.ModelViewSet):
         piece = formulaire.save(agent=agent)
         return Response(
             PieceDossierSerializer(piece).data, status=status.HTTP_201_CREATED,
+        )
+
+    # ── Téléchargement contrôlé ──────────────────────────────────────────────
+
+    @action(detail=True, methods=['get'], url_path='telecharger')
+    def telecharger(self, request, pk=None):
+        """
+        Sert la pièce après contrôle d'accès.
+
+        **Pourquoi cette action existe.** Le sérialiseur publiait l'adresse du
+        fichier sous `/media/`, et l'écran en faisait un lien direct. Or rien
+        ne garde `/media/` : en développement Django le sert à qui le demande,
+        sans session ; en exploitation Nginx n'en sert rien du tout, et le
+        lien tombait en 404. Un certificat médical ne se range pas derrière
+        une adresse devinable — les noms de fichiers suivent l'identifiant de
+        l'agent, donc ils se devinent.
+
+        Le contrôle d'accès est celui de `get_queryset()` : RG15 y restreint
+        déjà la liste aux pièces que l'appelant a le droit de voir, donc la
+        pièce d'un autre agent répond 404 au lieu d'être téléchargeable.
+        """
+        piece = self.get_object()
+
+        if not piece.fichier:
+            return erreur(
+                'fichier_absent',
+                "Cette pièce n'a pas de fichier joint : il n'y a rien à "
+                'télécharger.',
+                http=status.HTTP_404_NOT_FOUND,
+            )
+
+        return FileResponse(
+            piece.fichier.open('rb'), as_attachment=True,
+            filename=os.path.basename(piece.fichier.name),
         )
 
     def destroy(self, request, *args, **kwargs):

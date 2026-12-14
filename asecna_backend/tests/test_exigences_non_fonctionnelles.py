@@ -68,6 +68,33 @@ class ReglagesExploitationTest(TestCase):
         self.assertTrue(production.SECURE_CONTENT_TYPE_NOSNIFF)
         self.assertEqual(production.X_FRAME_OPTIONS, 'DENY')
 
+    def test_reglages_production_preparent_https(self):
+        """
+        Le jour où le serveur reçoit un certificat, un seul interrupteur suffit.
+
+        `SECURE_SSL_REDIRECT` suit `COOKIES_SECURISES` : l'activer sans
+        certificat rendrait l'application injoignable, le laisser au repos
+        laisserait la session circuler en clair.
+        """
+        production = importlib.import_module('config.settings.production')
+        self.assertEqual(
+            production.SECURE_SSL_REDIRECT, production.COOKIES_SECURISES,
+        )
+        self.assertEqual(
+            production.SECURE_PROXY_SSL_HEADER,
+            ('HTTP_X_FORWARDED_PROTO', 'https'),
+        )
+        self.assertEqual(production.SECURE_REFERRER_POLICY, 'same-origin')
+
+    def test_hsts_reste_desactive(self):
+        """
+        Volontaire : sur un réseau local au certificat auto-signé, HSTS
+        transforme un avertissement contournable en porte close. Ce test
+        existe pour que l'activer soit une décision, pas un réflexe.
+        """
+        production = importlib.import_module('config.settings.production')
+        self.assertEqual(production.SECURE_HSTS_SECONDS, 0)
+
     def test_journalisation_configuree(self):
         """ENF6 — les erreurs d'exploitation sont journalisées dans un fichier."""
         production = importlib.import_module('config.settings.production')
@@ -131,6 +158,16 @@ class SauvegardePlanifieeTest(TestCase):
         texte = (RACINE / 'scripts' / 'sauvegarder.ps1').read_text(encoding='utf-8')
         self.assertIn('schtasks', texte)
         self.assertIn('crontab', texte)
+
+    def test_recopie_hors_machine_disponible(self):
+        """
+        Une sauvegarde qui ne quitte pas le serveur ne protège pas d'une panne
+        de disque : les deux scripts savent la recopier ailleurs.
+        """
+        ps1 = (RACINE / 'scripts' / 'sauvegarder.ps1').read_text(encoding='utf-8')
+        self.assertIn('CopieVers', ps1)
+        sh = (RACINE / 'scripts' / 'sauvegarder.sh').read_text(encoding='utf-8')
+        self.assertIn('COPIE_VERS', sh)
 
     def test_dossier_de_sauvegarde_present(self):
         self.assertTrue((RACINE / 'sauvegardes').is_dir())

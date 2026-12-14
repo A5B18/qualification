@@ -1387,7 +1387,9 @@ publiée sur Internet ». La première et la deuxième donnaient la moitié d'un
 couple d'accès à qui n'a pas de compte ; la troisième décrit
 l'infrastructure à qui n'a pas à la connaître. Le pied de page commun
 portait la même mention de réseau : il se lit désormais « ASECNA · service
-MIRE-I · application interne ».
+MIRE-I ». La mention « application interne » est tombée à son tour le
+14 décembre : un pied de page n’a pas à qualifier le périmètre de
+l’application à qui est déjà connecté dedans.
 
 Le commentaire de code en tête de `PageConnexion.tsx` garde la description
 du format : c'est de la documentation pour qui reprend le fichier, pas un
@@ -1525,6 +1527,182 @@ plutôt que d'écrire à côté — un remplacement qui ne trouve pas sa cible d
 État après ces travaux : **389 tests, OK** ; `tsc --noEmit` sans erreur ;
 vingt-sept routes parcourues sous six profils, sans trace de matricule.
 
+### 10.15 Les mesures de sécurité (14 décembre 2026)
+
+La question posée était : comment la sécurité est-elle garantie ? L'examen a
+montré une chaîne solide et trois maillons absents. Les trois sont posés.
+
+#### Ce qui tenait déjà
+
+Session Django et jeton CSRF, aucun jeton JWT. `IsAuthenticated` en permission
+par défaut de l'API, donc une vue qui oublierait de se protéger reste fermée ;
+`role_requis()` restreint ensuite par rôle. Ce n'est pas une déclaration :
+`ControleAccesGeneralTest` parcourt toutes les routes montées sous `/api/v1/`
+sans session et échoue si l'une répond autre chose que 401, 403 ou 405. Les
+mots de passe sont des empreintes `pbkdf2_sha256` avec quatre validateurs. Le
+cookie de session est `HttpOnly`, `SameSite=Lax`, huit heures. Les secrets
+vivent dans `.env`, et un test relit les trois fichiers de réglages pour
+vérifier qu'aucune clé littérale n'y est revenue. Deux journaux tracent :
+`JournalConnexion` (RG12, échecs compris) et `JournalAction`, dont
+l'intergiciel expurge les champs de mot de passe avant d'écrire le corps de la
+requête.
+
+#### Premier trou : rien ne freinait les essais de mot de passe
+
+RG12 faisait journaliser les échecs. Journaliser n'est pas freiner : aucun
+réglage de débit, aucun verrouillage. Un script pouvait essayer dix mille mots
+de passe sur `fatoumata.kabore` sans rencontrer de résistance. Huit caractères
+minimum ne valent rien sans limite de débit.
+
+`apps/comptes/securite.py` compte désormais les échecs **dans le journal
+lui-même**, plutôt que dans le cache. Le débit de DRF s'appuie sur le cache, et
+le cache par défaut est local au processus : avec plusieurs ouvriers Gunicorn
+chacun compterait de son côté, et un redémarrage viderait les compteurs.
+`JournalConnexion` est déjà en base, déjà indexé sur la date, déjà alimenté.
+Compter là où les échecs s'écrivent évite un second registre qui pourrait
+contredire le premier.
+
+Deux plafonds, sur un quart d'heure glissant : **cinq** échecs pour un même
+compte depuis une même machine, **vingt** depuis cette machine tous comptes
+confondus. Le verrou porte sur le couple (identifiant, adresse) et non sur
+l'identifiant seul : autrement, cinq essais ratés suffiraient à priver
+n'importe quel agent de son compte — la protection serait devenue une arme. Le
+second plafond arrête la machine qui balaie beaucoup d'identifiants pour rester
+sous le premier.
+
+Trois détails qui comptent. Le verrou précède la vérification du mot de passe :
+sinon il suffirait de glisser le bon mot de passe entre deux essais. Une
+connexion réussie solde les échecs qui la précèdent, pour que deux fautes de
+frappe aujourd'hui et trois demain ne mettent personne dehors. Les tentatives
+refusées sont elles-mêmes journalisées — l'administrateur doit voir dans UC5
+qu'on a continué de frapper — et le délai se compte depuis le dernier échec,
+donc s'acharner repousse le dégel.
+
+Quatorze tests dans `apps/comptes/tests_securite.py`, dont trois qui vérifient
+que le verrou ne sert pas d'arme : une autre machine entre, un autre compte
+entre, et le balayage d'identifiants est arrêté.
+
+#### Deuxième trou : les pièces du dossier sortaient par une adresse nue
+
+`PieceDossierSerializer` publiait le champ `fichier` tel quel, et l'écran en
+faisait un `href` direct vers `/media/…`. Contrairement aux cours, aux
+documents et aux copies, `VuePieceDossier` n'avait **pas** d'action
+`telecharger`. Deux conséquences opposées, et toutes deux fâcheuses :
+
+- en développement, `config/urls.py` sert `/media/` à qui le demande, sans
+  session — un certificat médical se récupérait à qui connaît le nom du
+  fichier. Et ces noms étaient devenus prévisibles la veille, en passant du
+  matricule à l'identifiant (10.14) : `certificatMedical-hamadou.diallo.pdf` ;
+- en exploitation, aucune `location /media/` ne figure dans Nginx — à raison.
+  Le lien tombait donc en 404 et la fonction ne marchait pas du tout.
+
+Le README affirmait pourtant que ces pièces passaient par une vue contrôlée.
+C'était vrai des cours et des documents, pas d'elles. L'action existe
+maintenant, calquée sur celle des supports : le contrôle d'accès est celui de
+`get_queryset()`, où RG15 restreint déjà la liste, donc la pièce d'un autre
+agent répond 404 au lieu d'être téléchargeable. Le sérialiseur garde `fichier`
+— le dépôt en a besoin — mais en écriture seule, et expose à la place
+`urlTelechargement`. L'écran suit.
+
+Les photos de profil restent servies en direct, et le README leur ajoute une
+`location` dédiée : elles s'affichent sur presque tous les écrans et ne
+révèlent qu'un portrait. Le cloisonnement est explicite, avec un avertissement
+contre la tentation d'une `location /media/` générale.
+
+**Mais cesser de publier l'adresse ne suffisait pas.** Le serveur continuait
+de la servir : `curl` sur
+`/media/pieces_dossier/2026/12/certificatMedical-hamadou.diallo.pdf`, sans
+aucune session, renvoyait encore 200 et les 1 992 octets du certificat. Ne plus
+imprimer l'adresse dans le JSON ne la fait pas disparaître — elle se devine.
+`config/urls.py` ne sert donc plus, en développement, que
+`/media/utilisateurs/photos/`. Le développement se règle désormais comme
+l'exploitation, ce qui ferme du même coup le défaut sournois du lien qui
+marche ici et tombe en 404 là-bas.
+
+La vérification a montré deux fuites de la même famille, fermées avec la même
+mesure :
+
+- **les supports de cours.** `CoursSerializer` publiait `fichier`, et l'écran
+  de dépôt (`PageDepotCours`) en faisait un lien direct — un support en
+  **brouillon** se serait donc téléchargé sans session, alors que
+  `get_queryset()` le cache aux agents. Le champ passe en écriture seule et
+  l'écran suit `urlTelechargement`. Cela règle au passage le point 4 de
+  §10.4 : le champ n'est pas supprimé, il cesse seulement de ressortir ;
+- **les documents.** `DocumentSerializer.fichier` était en lecture seule — un
+  rapport n'est jamais téléversé, il est produit. Le champ garde son nom mais
+  porte maintenant l'adresse de l'action `telecharger`, qui vérifie rôle et
+  statut (RG17). Rien n'est retiré du contrat de l'API : la clé répond
+  toujours à la question « où prend-on le fichier », mais par une porte
+  gardée. `fichier` a dû sortir de `read_only_fields`, DRF refusant qu'un
+  champ déclaré y figure aussi.
+
+Les deux adresses sont construites avec `reverse()`, celle des pièces y
+comprise après coup : un chemin écrit à la main ne se voit périmé qu'à
+l'usage.
+
+#### Troisième trou : HTTPS n'était préparé qu'à moitié
+
+`COOKIES_SECURISES` existait et commandait les cookies `Secure`. Manquaient la
+redirection et l'en-tête de relais. `SECURE_SSL_REDIRECT` suit maintenant le
+même interrupteur, et `SECURE_PROXY_SSL_HEADER` évite la boucle de redirection
+derrière Nginx, qui ne parle à Django qu'en clair sur 127.0.0.1.
+`SECURE_REFERRER_POLICY` empêche l'adresse d'une page interne de partir avec
+une requête sortante.
+
+**HSTS reste désactivé, et c'est délibéré.** Il ordonne au navigateur de
+refuser tout retour en HTTP pendant des mois, sans contournement possible. Sur
+un réseau local au certificat auto-signé ou émis par une autorité interne, le
+jour de l'expiration il change un avertissement contournable en porte close,
+pour tout le monde, sans recours côté serveur. Un test le fige à zéro pour que
+l'activer soit une décision et non un réflexe.
+
+#### La sauvegarde
+
+Le mécanisme était déjà là et bien fait : `pg_dump` horodaté, rétention de
+trente jours, mot de passe passé par `PGPASSWORD` — donc absent de la ligne de
+commande et de la liste des processus — et planification documentée pour
+Windows comme pour Linux. Son défaut n'était pas dans le script : la copie
+restait sur la machine qui porte la base. Un disque qui lâche emportait les
+deux. Une sauvegarde qui ne quitte pas le serveur protège de la fausse
+manœuvre, pas de la panne.
+
+Les deux scripts acceptent désormais un dossier de recopie — `-CopieVers` sous
+Windows, second argument sous Linux. Le paramètre s'appelle `CopieVers` et non
+`Destination` parce que PowerShell ne distingue pas la casse des variables et
+que `$destination` désignait déjà le fichier produit : deux variables qui n'en
+auraient fait qu'une, et la sauvegarde se serait recopiée sur elle-même.
+
+#### Vérifié sur le serveur, pas seulement en test
+
+Les tests passent ; ils ne prouvent pas que l'application se comporte ainsi.
+Sept tentatives successives contre `fatoumata.kabore` ont donné cinq `401`
+puis `429`, avec `Retry-After: 888` et le message « Trop de tentatives de
+connexion. Réessayez dans 15 minutes. » — celui que l'écran de connexion
+affiche, `messageErreurApi` lisant déjà `error.message`. Le téléchargement
+d'une pièce a été éprouvé sous quatre angles : avec sa session 200 et un vrai
+PDF (`%PDF-1.4`), sans session 403, sur la pièce d'un autre agent 404, et par
+l'ancienne adresse `/media/` 404. Le résolveur confirme le partage voulu :
+`/media/utilisateurs/photos/` est servi, `/media/pieces_dossier/…` et
+`/media/cours/…` ne le sont plus.
+
+Ces essais ont laissé **huit échecs de connexion au journal** de la base de
+démonstration, le 14 décembre vers 13 h 43, sur `fatoumata.kabore` depuis
+127.0.0.1. Ils n'ont pas été effacés : supprimer des lignes d'un journal de
+sécurité est exactement ce qu'un journal est censé empêcher. Le verrou qu'ils
+ont déclenché a expiré de lui-même au bout d'un quart d'heure.
+
+#### Ce qui n'a pas été fait, et pourquoi
+
+Les neuf fichiers de `asecna_backend/sauvegardes/` restent suivis par Git et
+poussés sur un dépôt que l'API GitHub donne encore comme public. Ils
+contiennent les vingt-trois empreintes de mots de passe de l'ancienne base,
+avec les noms, matricules et adresses réels. **Décision du 14 décembre 2026 :
+le dépôt sera rendu privé après la soutenance.** Rien n'a donc été retiré ni
+réécrit. À noter pour ce moment-là : passer un dépôt en privé ferme l'avenir,
+pas le passé — ce qui a été récupéré l'est. Les comptes concernés étant
+désactivés, le risque résiduel n'est pas l'accès à cette application mais la
+réutilisation du même mot de passe ailleurs par les agents.
+
 ### 10.4 Ce qui reste ouvert
 
 1. **Les canevas PDF** (point 10 du §9) — le seul écart qui demande une
@@ -1540,9 +1718,12 @@ vingt-sept routes parcourues sous six profils, sans trace de matricule.
    `manage.py donnees_demo`. Conservé, à supprimer sur votre accord.
 
    Même question pour les classes de couleur jamais employées
-   (`.badge-asecna`, `.btn-soft-asecna`, `.btn-soft-info`, `.btn-soft-gray`)
-   et pour le champ `fichier` du sérialiseur des cours, que l'écran n'utilise
-   plus depuis que le téléchargement passe par l'API (10.6). Conservés.
+   (`.badge-asecna`, `.btn-soft-asecna`, `.btn-soft-info`, `.btn-soft-gray`).
+   Conservées.
+
+   Le champ `fichier` du sérialiseur des cours, lui, est tranché : il n'est
+   pas supprimé, il passe en écriture seule (10.15). Le dépôt en a toujours
+   besoin ; c'est sa publication qui posait problème.
 5. **`hors_perimetre/agents/`** — application mise de côté au lot 1, conservée
    telle quelle.
 6. **Les comptes repris de l'ancienne base** (`ASE-2024-xxxx`, matricules

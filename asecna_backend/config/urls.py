@@ -42,7 +42,22 @@ urlpatterns = [
     path('api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
 ]
 
-# Fichiers déposés, en développement uniquement.
-# ENF : en exploitation, ils sont servis après contrôle d'accès (lot 6).
+# Fichiers déposés : seules les photos de profil sont servies en direct, et
+# seulement en développement.
+#
+# Servir tout `/media/` revenait à ouvrir les pièces du dossier, les supports
+# de cours et les rapports à qui connaît — ou devine — le nom d'un fichier,
+# sans aucune session : les noms suivent l'identifiant de l'agent. En
+# exploitation, Nginx ne sert déjà aucune `location /media/` générale
+# (README §9.4) ; le développement se règle désormais pareil, ce qui évite
+# aussi le défaut sournois du lien qui marche ici et tombe en 404 là-bas.
+#
+# Tout le reste passe par une action `telecharger` qui vérifie le droit :
+# pièces du dossier (RG15), supports de cours (UC20), documents (RG17) et
+# copies corrigées. Les photos restent en direct : elles s'affichent sur
+# presque tous les écrans et ne révèlent qu'un portrait.
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    urlpatterns += static(
+        settings.MEDIA_URL + 'utilisateurs/photos/',
+        document_root=settings.MEDIA_ROOT / 'utilisateurs' / 'photos',
+    )

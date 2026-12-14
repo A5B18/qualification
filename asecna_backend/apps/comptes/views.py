@@ -40,6 +40,11 @@ from .permissions import (
     EstAuthentifieEtActif,
     role_requis,
 )
+from .securite import (
+    delai_lisible,
+    journaliser_tentative_bloquee,
+    verrou_connexion,
+)
 from .serializers import (
     AttributionRolesSerializer,
     ChangementMotDePasseSerializer,
@@ -52,6 +57,7 @@ from .serializers import (
     UtilisateurEcritureSerializer,
     UtilisateurSerializer,
 )
+from .signals import adresse_ip
 
 
 def erreur(code: str, message: str, http=status.HTTP_400_BAD_REQUEST, details=None):
@@ -96,6 +102,10 @@ class VueAuthentification(APIView):
       → getRoles() → tableauDeBord(rôles)
 
     UC1, réponse P2 : un compte désactivé est refusé.
+
+    Les tentatives répétées sont freinées (voir `securite.py`) : au-delà
+    de cinq échecs sur un même compte depuis une même machine, la vue
+    répond 429 pendant un quart d'heure sans vérifier le mot de passe.
     """
 
     permission_classes = [AllowAny]
@@ -112,6 +122,21 @@ class VueAuthentification(APIView):
 
         identifiant = formulaire.validated_data['identifiant']
         motDePasse = formulaire.validated_data['motDePasse']
+
+        # Les essais répétés sont freinés avant toute vérification du mot de
+        # passe : RG12 journalise les échecs, elle ne les ralentit pas. Voir
+        # `securite.py` pour le détail des deux plafonds.
+        attente = verrou_connexion(identifiant, adresse_ip(request))
+        if attente:
+            journaliser_tentative_bloquee(request, identifiant)
+            reponse = erreur(
+                'trop_de_tentatives',
+                'Trop de tentatives de connexion. Réessayez dans '
+                f'{delai_lisible(attente)}.',
+                http=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+            reponse['Retry-After'] = str(attente)
+            return reponse
 
         # `authenticate()` émet user_login_failed en cas d'échec (RG12).
         utilisateur = authenticate(

@@ -5,6 +5,7 @@ RG17 — `televersable` dit si le document peut être téléchargé pour signatu
 Figure D7 — un rejet exige un motif.
 """
 
+from django.urls import reverse
 from rest_framework import serializers
 
 from .models import Document, StatutDocument, TypeDocument
@@ -20,6 +21,12 @@ class DocumentSerializer(serializers.ModelSerializer):
     producteurDetail = serializers.SerializerMethodField()
     televersable = serializers.BooleanField(read_only=True)
     sourceLibelle = serializers.SerializerMethodField()
+    # Le champ garde son nom, mais plus son contenu : il portait le chemin du
+    # fichier sous `/media/`, c'est-à-dire une adresse que rien ne garde — un
+    # rapport en attente d'approbation se serait téléchargé sans session, et
+    # il nomme l'agent. Il porte désormais l'adresse de l'action
+    # `telecharger`, qui vérifie le rôle et le statut (RG17).
+    fichier = serializers.SerializerMethodField()
 
     class Meta:
         model = Document
@@ -32,10 +39,20 @@ class DocumentSerializer(serializers.ModelSerializer):
         ]
         # Le statut, la décision et le fichier ne changent que par les
         # opérations du modèle : produireFichier(), valider(), rejeter().
+        # `fichier` n'y figure plus : il est déclaré plus haut, et DRF refuse
+        # qu'un champ déclaré soit en plus listé ici. Il reste en lecture
+        # seule — un SerializerMethodField ne s'écrit pas.
         read_only_fields = [
-            'id', 'statut', 'dateGeneration', 'fichier', 'motifRejet',
+            'id', 'statut', 'dateGeneration', 'motifRejet',
             'approbateur', 'producteur', 'dateDecision', 'televersable',
         ]
+
+    def get_fichier(self, obj) -> str | None:
+        """Adresse de téléchargement contrôlé, ou None tant qu'aucun fichier
+        n'a été produit."""
+        if not obj.fichier:
+            return None
+        return reverse('document-telecharger', args=[obj.pk])
 
     def _resume(self, utilisateur):
         if utilisateur is None:

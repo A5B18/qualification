@@ -487,7 +487,7 @@ export default function Layout() {
                 </main>
 
                 <footer className="no-print text-center text-xs text-[var(--text-faint)] py-4">
-                    ASECNA · service MIRE-I · application interne
+                    ASECNA · service MIRE-I
                 </footer>
             </div>
         </div>

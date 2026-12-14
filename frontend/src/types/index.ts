@@ -233,9 +233,16 @@ export interface PieceDossier {
     agentDetail: AgentResume | null
     typePiece: string
     libelleType: string
-    fichier: string
     nomFichier: string
     tailleFichier: number | null
+    /**
+     * Adresse de téléchargement contrôlée par l'API.
+     *
+     * Le champ `fichier` n'est plus renvoyé : son chemin sous `/media/` était
+     * un lien que rien ne gardait. Il reste accepté à l'envoi (dépôt), mais
+     * la lecture passe par cette adresse, qui applique RG15.
+     */
+    urlTelechargement: string | null
     dateDepot: string
 }
 
@@ -458,11 +465,18 @@ export interface Cours {
     titre: string
     /** Thème de regroupement : il structure l'écran de consultation (UC20). */
     theme: string
-    fichier: string | null
     nomFichier: string | null
     tailleFichier: number | null
     /** UC20 — vrai si le support porte un fichier a servir. */
     telechargeable: boolean
+    /**
+     * Adresse de téléchargement contrôlée par l'API.
+     *
+     * Le champ `fichier` n'est plus renvoyé : son chemin sous `/media/` était
+     * un lien que rien ne gardait, y compris pour un support en brouillon.
+     * Il reste accepté à l'envoi (dépôt).
+     */
+    urlTelechargement: string | null
     /** Hors conception, conservé : texte d'accompagnement du support. */
     contenu: string
     ordre: number

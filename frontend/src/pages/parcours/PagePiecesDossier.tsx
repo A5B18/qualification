@@ -183,7 +183,7 @@ export default function PagePiecesDossier() {
                                     <td>{piece.libelleType}</td>
                                     <td>
                                         <a
-                                            href={piece.fichier}
+                                            href={piece.urlTelechargement ?? undefined}
                                             target="_blank"
                                             rel="noreferrer"
                                             className="text-asecna-700 hover:underline"

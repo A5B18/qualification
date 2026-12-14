@@ -7,6 +7,7 @@ RG8 (mentor affecté après un essai concluant), RG19 (un seul mentor à la fois
 et RG24 (taille du fichier déposé).
 """
 
+from django.urls import reverse
 from rest_framework import serializers
 
 from .models import (
@@ -271,14 +272,21 @@ class PieceDossierSerializer(serializers.ModelSerializer):
     libelleType = serializers.CharField(source='get_typePiece_display', read_only=True)
     nomFichier = serializers.SerializerMethodField()
     tailleFichier = serializers.SerializerMethodField()
+    urlTelechargement = serializers.SerializerMethodField()
 
     class Meta:
         model = PieceDossier
         fields = [
             'id', 'agent', 'agentDetail', 'typePiece', 'libelleType',
-            'fichier', 'nomFichier', 'tailleFichier', 'dateDepot',
+            'fichier', 'nomFichier', 'tailleFichier', 'urlTelechargement',
+            'dateDepot',
         ]
         read_only_fields = ['id', 'agent', 'dateDepot']
+        # Le champ reste nécessaire au dépôt, mais il ne ressort plus : publier
+        # le chemin sous `/media/` revenait à donner un lien que rien ne garde.
+        # Le téléchargement passe désormais par `urlTelechargement`, servi par
+        # l'action `telecharger` de la vue, qui applique RG15.
+        extra_kwargs = {'fichier': {'write_only': True}}
 
     def get_agentDetail(self, obj) -> dict | None:
         return agent_resume(obj.agent)
@@ -293,6 +301,21 @@ class PieceDossierSerializer(serializers.ModelSerializer):
             return obj.fichier.size if obj.fichier else None
         except (OSError, ValueError):
             return None
+
+    def get_urlTelechargement(self, obj) -> str | None:
+        """
+        Adresse de téléchargement contrôlé, ou None si la pièce n'a pas de
+        fichier.
+
+        `reverse()` plutôt qu'un chemin écrit à la main : la route peut être
+        remontée ailleurs, et un lien périmé ne se verrait qu'à l'usage. Le
+        lien reste relatif à la racine, ce qui suffit — React et l'API
+        partagent la même origine — et n'exige donc aucune requête, alors que
+        la vue sérialise aussi hors requête (voir `create()`).
+        """
+        if not obj.fichier:
+            return None
+        return reverse('piece-dossier-telecharger', args=[obj.pk])
 
 
 # =============================================================================

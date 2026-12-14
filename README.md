@@ -557,6 +557,22 @@ journalisation en fichier tournant sont déjà posés par
 `config/settings/production.py`. Ces réglages sont vérifiés par
 `tests/test_exigences_non_fonctionnelles.py`.
 
+**Passer en HTTPS** se résume à `COOKIES_SECURISES=True` : les cookies
+deviennent `Secure` et Django redirige le HTTP vers le HTTPS. L'en-tête
+`X-Forwarded-Proto` posé par Nginx (section 9.4) lui évite de boucler.
+HSTS reste volontairement désactivé : sur un réseau local au certificat
+auto-signé, il changerait un avertissement contournable en porte close le
+jour de l'expiration. Le commentaire de `production.py` détaille ce choix.
+
+**Tentatives de connexion.** Au-delà de cinq échecs sur un même compte depuis
+une même machine, ou de vingt échecs depuis cette machine tous comptes
+confondus, la connexion répond `429` pendant un quart d'heure — le mot de
+passe n'est même plus vérifié. Une connexion réussie remet le compteur à
+zéro, et les tentatives bloquées apparaissent dans le journal (UC5). Les
+plafonds sont dans `apps/comptes/securite.py`, qui explique pourquoi le
+verrou porte sur le couple (identifiant, adresse) et non sur l'identifiant
+seul.
+
 ### 9.4 Exemple de configuration Nginx
 
 ```nginx
@@ -587,20 +603,38 @@ server {
     }
 
     location /static/ { alias /srv/qip/asecna_backend/staticfiles/; }
+
+    # Seules les photos de profil sont servies en direct : elles s'affichent
+    # sur presque tous les écrans et ne révèlent qu'un portrait. Tout le
+    # reste de `media/` passe par l'API, qui contrôle d'abord le droit.
+    location /media/utilisateurs/photos/ {
+        alias /srv/qip/asecna_backend/media/utilisateurs/photos/;
+    }
 }
 ```
 
-Les **fichiers déposés** (`media/`) ne sont pas servis directement par Nginx :
-les pièces du dossier, les documents et les cours passent par une vue qui
-contrôle d'abord le rôle et le statut (RG17). C'est pourquoi aucune
-`location /media/` ne figure ci-dessus.
+Les **fichiers déposés** (`media/`) ne sont pas servis directement par Nginx,
+à l'exception des photos de profil : les pièces du dossier, les documents et
+les cours passent par une action `telecharger` qui contrôle d'abord le rôle et
+le statut (RG15, RG17). C'est pourquoi aucune `location /media/` générale ne
+figure ci-dessus.
+
+> **Attention.** Supprimer ce cloisonnement — en ajoutant une
+> `location /media/` qui couvre tout — rendrait les certificats médicaux et
+> les CV téléchargeables sans session, par une adresse qui se devine : les
+> noms de fichiers suivent l'identifiant de l'agent.
 
 ### 9.5 À planifier sur le serveur
 
 | Tâche | Fréquence | Commande |
 |---|---|---|
-| Sauvegarde de la base (ENF8) | quotidienne | `scripts/sauvegarder.ps1` ou `.sh` |
+| Sauvegarde de la base (ENF8) | quotidienne | `scripts/sauvegarder.ps1 -CopieVers <partage>` ou `.sh <jours> <partage>` |
 | Soumission des copies expirées (RG23) | toutes les 10 min | `manage.py soumettre_copies_expirees` |
+
+Le second argument des scripts de sauvegarde recopie le fichier hors de la
+machine (partage réseau, disque externe). Il est facultatif, mais une
+sauvegarde laissée sur le serveur qui porte la base ne protège que de la
+fausse manœuvre, pas de la panne de disque.
 
 ---
 

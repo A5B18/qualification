@@ -245,9 +245,9 @@ export default function PageDepotCours() {
                                         {support.titre}
                                     </td>
                                     <td>
-                                        {support.fichier ? (
+                                        {support.urlTelechargement ? (
                                             <a
-                                                href={support.fichier}
+                                                href={support.urlTelechargement}
                                                 target="_blank"
                                                 rel="noreferrer"
                                                 className="text-asecna-700 hover:underline"

@@ -599,6 +599,63 @@ class TestDepotPieces(BaseParcours):
         reponse = self.client.delete(reverse('piece-dossier-detail', args=[piece.pk]))
         self.assertEqual(reponse.status_code, status.HTTP_404_NOT_FOUND)
 
+    # ── Téléchargement contrôlé ────────────────────────────────────
+
+    def test_le_chemin_du_fichier_ne_sort_plus_de_l_api(self):
+        """
+        Publier le chemin sous `/media/` revenait à donner un lien que rien ne
+        garde : en développement Django le sert sans session, en exploitation
+        Nginx ne le sert pas du tout.
+        """
+        self.connecter(self.agent)
+        self.client.post(
+            reverse('piece-dossier-list'),
+            {'typePiece': TypePieceDossier.CV, 'fichier': self.fichier('cv.pdf', 0.1)},
+            format='multipart',
+        )
+        reponse = self.client.get(reverse('piece-dossier-list'))
+        resultats = reponse.data['results'] if 'results' in reponse.data else reponse.data
+        self.assertEqual(len(resultats), 1)
+        self.assertNotIn('fichier', resultats[0])
+        self.assertIn('/telecharger/', resultats[0]['urlTelechargement'])
+
+    def test_un_agent_telecharge_sa_propre_piece(self):
+        piece = PieceDossier.objects.create(
+            agent=self.agent, typePiece=TypePieceDossier.CV,
+            fichier=self.fichier('a-moi.pdf', 0.1),
+        )
+        self.connecter(self.agent)
+        reponse = self.client.get(
+            reverse('piece-dossier-telecharger', args=[piece.pk]),
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        self.assertIn('attachment', reponse['Content-Disposition'])
+
+    def test_rg15_un_agent_ne_telecharge_pas_la_piece_dun_autre(self):
+        """Le verrou est celui de `get_queryset()` : la pièce n'existe pas."""
+        piece = PieceDossier.objects.create(
+            agent=self.autreAgent, typePiece=TypePieceDossier.CV,
+            fichier=self.fichier('pas-a-moi.pdf', 0.1),
+        )
+        self.connecter(self.agent)
+        reponse = self.client.get(
+            reverse('piece-dossier-telecharger', args=[piece.pk]),
+        )
+        self.assertEqual(reponse.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_le_telechargement_exige_une_session(self):
+        piece = PieceDossier.objects.create(
+            agent=self.agent, typePiece=TypePieceDossier.CV,
+            fichier=self.fichier('a-moi.pdf', 0.1),
+        )
+        reponse = self.client.get(
+            reverse('piece-dossier-telecharger', args=[piece.pk]),
+        )
+        self.assertIn(
+            reponse.status_code,
+            (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN),
+        )
+
 
 # =============================================================================
 # RG14 — l'étape du parcours se déduit des données

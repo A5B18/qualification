@@ -7,6 +7,10 @@
     Utilisation manuelle :
         powershell -ExecutionPolicy Bypass -File scripts\sauvegarder.ps1
 
+    Recopie hors de la machine (fortement conseillée : une sauvegarde qui ne
+    quitte pas le serveur ne protège pas d'une panne de disque) :
+        ... -File scripts\sauvegarder.ps1 -CopieVers \\serveur\sauvegardes
+
     Planification (ENF8 — « sauvegarde planifiée ») : à exécuter une fois,
     dans une invite de commande administrateur, pour une sauvegarde chaque
     nuit à 1 h du matin :
@@ -24,6 +28,13 @@
 param(
     # Nombre de jours de sauvegardes à conserver.
     [int]$Retention = 30,
+
+    # Dossier de recopie hors de la machine : partage réseau, disque externe.
+    # Sans lui, la sauvegarde reste sur le serveur qui porte la base — une
+    # panne de disque emporte alors les deux. Le paramètre s'appelle CopieVers
+    # et non Destination : PowerShell ne distingue pas la casse des variables,
+    # et $destination désigne déjà le fichier produit.
+    [string]$CopieVers = '',
 
     # Chemin de pg_dump, s'il n'est pas dans le PATH. Par défaut, le script
     # le cherche dans le PATH puis dans les installations PostgreSQL
@@ -109,6 +120,17 @@ finally {
 
 $taille = [math]::Round((Get-Item $destination).Length / 1MB, 2)
 Write-Output "Sauvegarde écrite : $destination ($taille Mo)"
+
+# ── Recopie hors machine ───────────────────────────────────────────
+
+if ($CopieVers) {
+    if (-not (Test-Path $CopieVers)) {
+        Write-Error "Dossier de recopie introuvable : $CopieVers"
+    }
+    $copie = Join-Path $CopieVers (Split-Path -Leaf $destination)
+    Copy-Item -Path $destination -Destination $copie -Force
+    Write-Output "Copie hors machine : $copie"
+}
 
 # ── Rétention ───────────────────────────────────────────────────────────────
 
