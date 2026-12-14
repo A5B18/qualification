@@ -4,6 +4,12 @@
 #  asecna_frontend/ ; celui-ci garantit qu'aucun secret ne remonte à la racine)
 # =============================================================================
 
+# --- Fiche de comptes, locale --------------------------------------------------
+# Liste les comptes de demonstration et leur mot de passe commun, pour les
+# essais. Le depot est public jusqu'a la soutenance : cette fiche reste sur le
+# poste. Retirer cette ligne pour la versionner.
+COMPTES_DEMO.md
+
 # --- Secrets et configuration locale -----------------------------------------
 # Les fichiers .env contiennent SECRET_KEY et les mots de passe de base.
 # Seuls les .env.example sont versionnés.
