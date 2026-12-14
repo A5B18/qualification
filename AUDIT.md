@@ -1640,6 +1640,13 @@ Les deux adresses sont construites avec `reverse()`, celle des pièces y
 comprise après coup : un chemin écrit à la main ne se voit périmé qu'à
 l'usage.
 
+`tests/test_acces_fichiers.py` tient désormais la règle entière — l'API ne
+publie pas le chemin, **et** le serveur ne le sert pas — sur les quatre
+familles de fichiers. Le test a été éprouvé par mutation : en réouvrant
+`/media/` en entier, il tombe quatre fois et nomme chaque fuite (« c'est un
+certificat médical », « c'est un support de cours, qui peut être en
+brouillon »). Un test qui ne tombe jamais ne protège rien.
+
 #### Troisième trou : HTTPS n'était préparé qu'à moitié
 
 `COOKIES_SECURISES` existait et commandait les cookies `Secure`. Manquaient la
@@ -1690,6 +1697,26 @@ démonstration, le 14 décembre vers 13 h 43, sur `fatoumata.kabore` depuis
 127.0.0.1. Ils n'ont pas été effacés : supprimer des lignes d'un journal de
 sécurité est exactement ce qu'un journal est censé empêcher. Le verrou qu'ils
 ont déclenché a expiré de lui-même au bout d'un quart d'heure.
+
+#### Au passage : un test qui tombait au hasard
+
+La dernière suite complète a échoué une fois, sur
+`test_l_evaluateur_recoit_l_edition_complete` : `145368 != 145369`. Rien à
+voir avec la sécurité — le défaut dormait là depuis l'écriture du test.
+
+Il engendre le même PDF deux fois, par deux chemins différents, et compare
+les tailles à l'octet. Or le canevas imprime « Édité le … à HH:MM » dans
+le corps du document, et ce corps est compressé : changer de minute entre
+les deux rendus change la chaîne, donc la sortie de zlib, donc la taille.
+Vérifié en figeant l'horloge sur six minutes consécutives, document
+identique par ailleurs : **146 650, 146 651, 146 650, 146 650, 146 653,
+146 650**. L'égalité à l'octet n'a donc jamais été une assertion saine ; elle
+passait tant que les deux rendus tombaient dans la même minute, ce qui est
+le cas le plus souvent mais pas toujours — la suite dure sept minutes et
+traverse sept frontières.
+
+Le test fige maintenant l'horloge le temps de la mesure. Ce qu'il vérifie ne
+change pas ; il cesse seulement de dépendre de l'instant où on le lance.
 
 #### Ce qui n'a pas été fait, et pourquoi
 

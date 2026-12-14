@@ -13,6 +13,7 @@ sur le PDF rendu — en lire le texte demanderait une dépendance de plus.
 
 from datetime import timedelta
 from decimal import Decimal
+from unittest import mock
 
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
@@ -239,13 +240,34 @@ class TestTelechargementSelonLeDemandeur(BaseCopie):
         )
 
     def test_l_evaluateur_recoit_l_edition_complete(self):
-        self.client.force_login(self.evaluateur)
-        reponse = self.client.get(self.URL.format(self.copie.pk))
-        self.assertEqual(reponse.status_code, 200)
-        self.assertEqual(
-            len(b''.join(reponse.streaming_content)),
-            self._taille_edition_complete(),
-        )
+        """
+        Les deux rendus doivent tomber à l'octet près — donc être édités à la
+        même minute.
+
+        Le canevas imprime « Édité le … à HH:MM » dans le corps du document,
+        et ce corps est compressé : passer d'une minute à la suivante entre
+        les deux rendus change la chaîne, donc la sortie de zlib, donc la
+        taille — d'un octet. Le test l'a appris en tombant un jour sur
+        145368 != 145369, après des dizaines de passages verts. On fige donc
+        l'horloge le temps de la mesure : c'est la comparaison qui l'exige,
+        pas le canevas.
+        """
+        vraie_localtime = timezone.localtime
+        instant = vraie_localtime()
+
+        def horloge_figee(valeur=None, *args, **kwargs):
+            if valeur is None:
+                return instant
+            return vraie_localtime(valeur, *args, **kwargs)
+
+        with mock.patch('django.utils.timezone.localtime', horloge_figee):
+            self.client.force_login(self.evaluateur)
+            reponse = self.client.get(self.URL.format(self.copie.pk))
+            self.assertEqual(reponse.status_code, 200)
+            servi = len(b''.join(reponse.streaming_content))
+            attendu = self._taille_edition_complete()
+
+        self.assertEqual(servi, attendu)
 
     def _taille_edition_complete(self) -> int:
         _nom, fichier = canevas.engendrer_pdf(self.copie, pour_agent=False)
