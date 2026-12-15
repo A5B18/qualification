@@ -25,7 +25,10 @@ export default function PageMesEvaluations() {
     useEffect(() => {
         let annule = false
         evaluationsApi
-            .lister()
+            // L'écran scinde la liste en « ouvertes » et « autres » : une
+            // pagination serveur mélangerait les deux d'une page à l'autre.
+            // On prend donc tout, en veillant à ne rien tronquer.
+            .lister({ page_size: 200 })
             .then((reponse) => {
                 if (!annule) setEvaluations(reponse.data.results ?? [])
             })
@@ -47,7 +50,7 @@ export default function PageMesEvaluations() {
     useEffect(() => {
         let annule = false
         copiesApi
-            .lister()
+            .lister({ page_size: 200 })
             .then((reponse) => {
                 if (annule) return
                 setRendues(new Set(

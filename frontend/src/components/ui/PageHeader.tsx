@@ -21,13 +21,21 @@
  *     />
  */
 
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ChevronRight, Home, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { useAuth } from '../../store/authContextValue'
+import { premierEcranDeRubrique, type EntreeMenu } from '../menu'
+
 export interface MaillonFil {
     label: string
-    /** Absent sur le dernier maillon : on ne lie pas la page courante. */
+    /**
+     * Destination explicite. Sur le dernier maillon elle est ignorée : on ne
+     * lie pas la page courante. Sur les autres, elle est facultative — un
+     * maillon qui porte le nom d'une rubrique du menu (« Administration »,
+     * « Parcours ») trouve sa destination tout seul.
+     */
     to?: string
 }
 
@@ -43,6 +51,42 @@ export interface PageHeaderProps {
 export default function PageHeader({
     titre, icone: Icone, sousTitre, fil = [], actions,
 }: PageHeaderProps) {
+    const { aUnDesRoles } = useAuth()
+    const cheminCourant = useLocation().pathname
+
+    // Même règle d'affichage que le menu : l'administrateur ouvre tous les
+    // écrans de suivi, les écrans personnels exceptés — ils ne montrent que
+    // les données de leur titulaire et s'ouvriraient vides.
+    const estAdministrateur = aUnDesRoles('administrateur')
+    const peutVoir = (entree: EntreeMenu) =>
+        entree.roles.length === 0
+        || aUnDesRoles(...entree.roles)
+        || (estAdministrateur && !entree.personnel)
+
+    /**
+     * Chaque maillon sait désormais où il mène.
+     *
+     * Le premier porte le nom d'une rubrique du menu, qui n'est pas un écran :
+     * il ne menait nulle part, et rien ne le disait. Il ramène maintenant au
+     * premier écran de sa rubrique — depuis « Journal des connexions »,
+     * « Administration » revient aux « Comptes et dossiers ».
+     *
+     * Deux maillons restent du texte simple, et c'est voulu : le dernier, qui
+     * est la page ouverte, et celui qui désignerait la page où l'on se trouve
+     * déjà. Un lien vers soi-même n'avance personne.
+     */
+    const maillons = fil.map((maillon, index) => {
+        const dernier = index === fil.length - 1
+        const destination = dernier
+            ? undefined
+            : maillon.to ?? premierEcranDeRubrique(maillon.label, peutVoir)
+        return {
+            ...maillon,
+            dernier,
+            destination: destination === cheminCourant ? undefined : destination,
+        }
+    })
+
     return (
         <header className="content-header">
             <div className="min-w-0">
@@ -53,23 +97,28 @@ export default function PageHeader({
                         mene nulle part : un lien vers la page courante n'aide
                         personne et trompe le lecteur d'ecran. */}
                     {fil.length === 0 ? (
-                        <span aria-current="page" className="flex items-center gap-1 text-[var(--text-muted)] dark:text-gray-300">
+                        <span aria-current="page" className="flex items-center gap-1">
                             <Home size={11} aria-hidden="true" />
                             <span className="sr-only sm:not-sr-only">Tableau de bord</span>
                         </span>
                     ) : (
-                        <Link to="/tableau-de-bord" className="flex items-center gap-1 hover:text-asecna-700">
+                        <Link to="/tableau-de-bord" className="flex items-center gap-1">
                             <Home size={11} aria-hidden="true" />
                             <span className="sr-only sm:not-sr-only">Tableau de bord</span>
                         </Link>
                     )}
-                    {fil.map((maillon, i) => (
+                    {maillons.map((maillon, i) => (
                         <span key={`${maillon.label}-${i}`} className="flex items-center gap-1.5">
                             <ChevronRight size={11} aria-hidden="true" className="opacity-60" />
-                            {maillon.to ? (
-                                <Link to={maillon.to}>{maillon.label}</Link>
+                            {maillon.destination ? (
+                                <Link to={maillon.destination}>{maillon.label}</Link>
                             ) : (
-                                <span aria-current="page" className="text-[var(--text-muted)] dark:text-gray-300">{maillon.label}</span>
+                                // `aria-current` ne désigne que la page ouverte.
+                                // Il était posé sur chaque maillon inerte, et
+                                // le lecteur d'écran en annonçait deux.
+                                <span aria-current={maillon.dernier ? 'page' : undefined}>
+                                    {maillon.label}
+                                </span>
                             )}
                         </span>
                     ))}

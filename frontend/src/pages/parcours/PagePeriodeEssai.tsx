@@ -56,7 +56,11 @@ export default function PagePeriodeEssai() {
     useEffect(() => {
         if (!peutGerer) return
         utilisateursApi
-            .lister({ actif: 'true' })
+            // Menu déroulant : il doit porter **tous** les agents actifs.
+            // Paginé par vingt, il en cachait sans rien signaler — un agent
+            // absent de la liste est une période d'essai qu'on ne peut pas
+            // ouvrir.
+            .lister({ actif: 'true', page_size: 200 })
             .then((r) => setAgents(r.data.results ?? []))
             .catch(() => undefined)
     }, [peutGerer])

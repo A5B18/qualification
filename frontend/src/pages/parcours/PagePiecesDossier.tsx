@@ -7,6 +7,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import { Paperclip } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
+import Pagination, { LIGNES_PAR_PAGE } from '../../components/ui/Pagination'
 import { formaterDate } from '../../utils/dates'
 import { formaterTaille } from '../../utils/fichiers'
 
@@ -20,6 +21,8 @@ import { formaterTaille } from '../../utils/fichiers'
 export default function PagePiecesDossier() {
     const confirmer = useConfirmation()
     const [pieces, setPieces] = useState<PieceDossier[]>([])
+    const [page, setPage] = useState(1)
+    const [total, setTotal] = useState(0)
     const [typesPiece, setTypesPiece] = useState<ValeurEnumeration[]>([])
     const [chargement, setChargement] = useState(true)
     const [erreur, setErreur] = useState<string | null>(null)
@@ -29,14 +32,17 @@ export default function PagePiecesDossier() {
     const charger = useCallback(async () => {
         setChargement(true)
         try {
-            const reponse = await piecesDossierApi.lister()
+            const reponse = await piecesDossierApi.lister({
+                page, page_size: LIGNES_PAR_PAGE,
+            })
             setPieces(reponse.data.results ?? [])
+            setTotal(reponse.data.count ?? 0)
         } catch (exception) {
             setErreur(messageErreurApi(exception))
         } finally {
             setChargement(false)
         }
-    }, [])
+    }, [page])
 
     useEffect(() => {
         void charger()
@@ -213,6 +219,11 @@ export default function PagePiecesDossier() {
                         </tbody>
                     </table>
                 )}
+
+                <Pagination
+                    total={total} page={page} parPage={LIGNES_PAR_PAGE}
+                    onChange={setPage} libelle="pièce"
+                />
             </section>
         </div>
     )

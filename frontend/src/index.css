@@ -429,7 +429,41 @@ button.small-box:hover,
   color: var(--admin-muted);
 }
 
-.breadcrumb a:hover { color: var(--admin-primary); }
+/*
+ * Un lien du fil doit se voir comme un lien.
+ *
+ * Mesuré au navigateur : en thème clair, « Tableau de bord » — le seul vrai
+ * lien — portait `rgb(107,114,128)`, exactement la couleur des maillons
+ * inertes, sans soulignement ni graisse pour l'en distinguer ; seul le
+ * curseur changeait, et on ne le voit qu'une fois dessus. En thème sombre
+ * c'était inversé : le texte mort ressortait **plus** que le lien. On
+ * cliquait donc sur ce qui ne menait nulle part.
+ *
+ * La marque et la demi-graisse séparent les deux à l'arrêt ; le
+ * soulignement au survol confirme. La distinction ne tient pas à la seule
+ * couleur (WCAG 1.4.1).
+ */
+.breadcrumb a {
+  color: var(--admin-primary);
+  font-weight: 500;
+}
+
+.breadcrumb a:hover,
+.breadcrumb a:focus-visible {
+  color: var(--admin-primary-dark);
+  text-decoration: underline;
+}
+
+/*
+ * En thème sombre, le marine clair du lien (#8599CF, 6.29:1 sur le haut du
+ * dégradé) restait **moins** lumineux que le gris des maillons inertes
+ * (#9AA8BD, 7.35:1) : la hiérarchie était à l'envers, et c'est ce qui faisait
+ * cliquer sur le mauvais mot. Le bleu pâle du logo la remet à l'endroit —
+ * 9.95:1, contre 7.35:1 au texte inerte. Survol à 13.89:1.
+ */
+.dark .breadcrumb a { color: var(--admin-primary-dark); }
+.dark .breadcrumb a:hover,
+.dark .breadcrumb a:focus-visible { color: #dce4f5; }
 
 /* La pastille d'icône de l'en-tête, 48 px, comme `.page-icon`. */
 .page-icon {

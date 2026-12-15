@@ -59,7 +59,9 @@ export default function PageFormations() {
             .catch(() => undefined)
         if (peutSaisir) {
             utilisateursApi
-                .lister({ actif: 'true' })
+                // Menu déroulant : il doit porter **tous** les agents actifs.
+                // Paginé par vingt, il en cachait sans rien signaler.
+                .lister({ actif: 'true', page_size: 200 })
                 .then((r) => setAgents(r.data.results ?? []))
                 .catch(() => undefined)
         }

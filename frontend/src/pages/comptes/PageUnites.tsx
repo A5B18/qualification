@@ -6,6 +6,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import { Building2 } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
+import Pagination, { LIGNES_PAR_PAGE } from '../../components/ui/Pagination'
 
 /**
  * UC4 — Gérer les unités.
@@ -16,6 +17,8 @@ import EtatVide from '../../components/ui/EtatVide'
 export default function PageUnites() {
     const confirmer = useConfirmation()
     const [unites, setUnites] = useState<Unite[]>([])
+    const [page, setPage] = useState(1)
+    const [total, setTotal] = useState(0)
     const [chargement, setChargement] = useState(true)
     const [erreur, setErreur] = useState<string | null>(null)
     const [message, setMessage] = useState<string | null>(null)
@@ -25,8 +28,11 @@ export default function PageUnites() {
     async function charger() {
         setChargement(true)
         try {
-            const reponse = await unitesApi.lister()
+            const reponse = await unitesApi.lister({
+                page, page_size: LIGNES_PAR_PAGE,
+            })
             setUnites(reponse.data.results ?? [])
+            setTotal(reponse.data.count ?? 0)
         } catch (exception) {
             setErreur(messageErreurApi(exception))
         } finally {
@@ -34,9 +40,11 @@ export default function PageUnites() {
         }
     }
 
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // `charger` est redéfinie à chaque rendu : la dépendance utile est la page.
     useEffect(() => {
         void charger()
-    }, [])
+    }, [page])
 
     async function soumettre(evenement: FormEvent<HTMLFormElement>) {
         evenement.preventDefault()
@@ -208,6 +216,11 @@ export default function PageUnites() {
                         </tbody>
                     </table>
                 )}
+
+                <Pagination
+                    total={total} page={page} parPage={LIGNES_PAR_PAGE}
+                    onChange={setPage} libelle="unité"
+                />
             </section>
         </div>
     )

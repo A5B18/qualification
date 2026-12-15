@@ -7,6 +7,7 @@ import { formaterHeures } from '../../utils/nombres'
 import { BookCheck, Download } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
+import Pagination, { LIGNES_PAR_PAGE } from '../../components/ui/Pagination'
 import { formaterDate, formaterDateHeure } from '../../utils/dates'
 
 /**
@@ -19,6 +20,8 @@ import { formaterDate, formaterDateHeure } from '../../utils/dates'
 export default function PageValidationCarnets() {
     const confirmer = useConfirmation()
     const [carnets, setCarnets] = useState<CarnetARCEP[]>([])
+    const [page, setPage] = useState(1)
+    const [total, setTotal] = useState(0)
     const [selection, setSelection] = useState<CarnetARCEP | null>(null)
     const [elements, setElements] = useState<ElementCarnet[]>([])
     const [chargement, setChargement] = useState(true)
@@ -30,14 +33,17 @@ export default function PageValidationCarnets() {
     const charger = useCallback(async () => {
         setChargement(true)
         try {
-            const reponse = await carnetApi.lister()
+            const reponse = await carnetApi.lister({
+                page, page_size: LIGNES_PAR_PAGE,
+            })
             setCarnets(reponse.data.results ?? [])
+            setTotal(reponse.data.count ?? 0)
         } catch (exception) {
             setErreur(messageErreurApi(exception))
         } finally {
             setChargement(false)
         }
-    }, [])
+    }, [page])
 
     useEffect(() => {
         void charger()
@@ -190,6 +196,11 @@ export default function PageValidationCarnets() {
                             ))}
                         </ul>
                     )}
+
+                    <Pagination
+                        total={total} page={page} parPage={LIGNES_PAR_PAGE}
+                        onChange={setPage} libelle="carnet"
+                    />
                 </section>
 
                 <section className="card card-flush">

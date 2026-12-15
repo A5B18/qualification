@@ -7,6 +7,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import { CloudUpload } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
+import Pagination, { LIGNES_PAR_PAGE } from '../../components/ui/Pagination'
 import { formaterDate } from '../../utils/dates'
 import { formaterTaille } from '../../utils/fichiers'
 
@@ -20,6 +21,8 @@ import { formaterTaille } from '../../utils/fichiers'
 export default function PageDepotCours() {
     const confirmer = useConfirmation()
     const [cours, setCours] = useState<Cours[]>([])
+    const [page, setPage] = useState(1)
+    const [total, setTotal] = useState(0)
     const [themes, setThemes] = useState<string[]>([])
     const [chargement, setChargement] = useState(true)
     const [erreur, setErreur] = useState<string | null>(null)
@@ -29,14 +32,17 @@ export default function PageDepotCours() {
     const charger = useCallback(async () => {
         setChargement(true)
         try {
-            const reponse = await coursApi.lister()
+            const reponse = await coursApi.lister({
+                page, page_size: LIGNES_PAR_PAGE,
+            })
             setCours(reponse.data.results ?? [])
+            setTotal(reponse.data.count ?? 0)
         } catch (exception) {
             setErreur(messageErreurApi(exception))
         } finally {
             setChargement(false)
         }
-    }, [])
+    }, [page])
 
     useEffect(() => {
         void charger()
@@ -298,6 +304,11 @@ export default function PageDepotCours() {
                         </tbody>
                     </table>
                 )}
+
+                <Pagination
+                    total={total} page={page} parPage={LIGNES_PAR_PAGE}
+                    onChange={setPage} libelle="support"
+                />
             </section>
         </div>
     )

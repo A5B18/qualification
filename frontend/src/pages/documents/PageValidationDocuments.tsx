@@ -6,6 +6,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import { Stamp } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
+import Pagination, { LIGNES_PAR_PAGE } from '../../components/ui/Pagination'
 import { formaterDate, formaterDateHeure } from '../../utils/dates'
 
 /**
@@ -19,6 +20,8 @@ import { formaterDate, formaterDateHeure } from '../../utils/dates'
 export default function PageValidationDocuments() {
     const confirmer = useConfirmation()
     const [documents, setDocuments] = useState<Document[]>([])
+    const [page, setPage] = useState(1)
+    const [total, setTotal] = useState(0)
     const [selection, setSelection] = useState<Document | null>(null)
     const [contenu, setContenu] = useState<ContenuDocument | null>(null)
     const [motif, setMotif] = useState('')
@@ -31,14 +34,17 @@ export default function PageValidationDocuments() {
     const charger = useCallback(async () => {
         setChargement(true)
         try {
-            const reponse = await documentsApi.lister({ statut: 'enAttente' })
+            const reponse = await documentsApi.lister({
+                statut: 'enAttente', page, page_size: LIGNES_PAR_PAGE,
+            })
             setDocuments(reponse.data.results ?? [])
+            setTotal(reponse.data.count ?? 0)
         } catch (exception) {
             setErreur(messageErreurApi(exception))
         } finally {
             setChargement(false)
         }
-    }, [])
+    }, [page])
 
     useEffect(() => {
         void charger()
@@ -181,6 +187,11 @@ export default function PageValidationDocuments() {
                             ))}
                         </ul>
                     )}
+
+                    <Pagination
+                        total={total} page={page} parPage={LIGNES_PAR_PAGE}
+                        onChange={setPage} libelle="document"
+                    />
                 </section>
 
                 <section className="card card-flush">

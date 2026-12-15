@@ -53,10 +53,13 @@ export default function PageProductionDocuments() {
         try {
             const [reponsePeriodes, reponseMentorats, reponseFormations, reponseDocuments] =
                 await Promise.all([
-                    periodesEssaiApi.lister(),
-                    mentoratsApi.lister(),
-                    formationsApi.lister(),
-                    documentsApi.lister(),
+                    // Les trois premières remplissent les menus déroulants du
+                    // formulaire : paginées par vingt, elles auraient caché des
+                    // dossiers sans que rien ne le signale à l'écran.
+                    periodesEssaiApi.lister({ page_size: 200 }),
+                    mentoratsApi.lister({ page_size: 200 }),
+                    formationsApi.lister({ page_size: 200 }),
+                    documentsApi.lister({ page_size: 200 }),
                 ])
             setPeriodes(reponsePeriodes.data.results ?? [])
             setMentorats(reponseMentorats.data.results ?? [])

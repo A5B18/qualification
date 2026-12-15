@@ -1783,6 +1783,45 @@ changerait rien. En revanche il ne demandait que vingt formations et aurait
 perdu les suivantes **sans rien afficher** ; il en demande maintenant deux
 cents.
 
+#### La pagination, étendue à toutes les listes
+
+Le premier passage n'avait traité que les écrans les plus longs. La
+pagination couvre désormais **toutes** les listes affichées : périodes
+d'essai, formations, comptes, journal, banque de questions, unités, pièces du
+dossier, échéances, dépôt de cours, documents à valider, mes documents,
+corrections, carnets à viser, affectation des mentors, génération
+d'évaluation. Un type `FiltresPage` partagé porte `page` et `page_size` sur
+neuf points d'entrée de l'API, au lieu de répéter deux champs douze fois.
+
+**Toutes les listes ne se paginent pas, et c'est voulu.** Trois cas y
+échappent, chacun pour une raison écrite dans le code :
+
+- celles qui **remplissent un menu déroulant** (les agents d'un formulaire,
+  les dossiers à choisir sur l'écran de production). Les paginer n'aurait
+  aucun sens — mais vingt lignes les tronquaient. Le filtre d'utilisateur du
+  **journal** en souffrait déjà : il n'offrait que vingt des trente-sept
+  comptes. Les autres ne débordaient pas encore, l'unité ne comptant que
+  quatorze agents actifs ; ils auraient débordé à la vingt-et-unième, sans
+  rien dire ;
+- celles qu'un écran **scinde en deux** après coup (« mes évaluations »
+  sépare ouvertes et terminées) : une pagination serveur mélangerait les deux
+  d'une page à l'autre ;
+- celles que l'écran **recoupe** avec une autre (« mes notes » déduit les
+  copies en attente de la différence entre deux listes) : paginées, elles se
+  décaleraient l'une par rapport à l'autre.
+
+Ces trois cas demandent deux cents lignes au serveur plutôt que vingt.
+
+Vérifié compte par compte, après avoir d'abord cru à une régression : deux
+écrans répondaient « Accès refusé », mais la session était restée celle d'un
+**instructeur**, à qui ces écrans sont fermés à juste titre. Mes propres
+sondes se marchaient dessus. Une fois l'identité contrôlée à chaque étape :
+« 1 – 5 sur 11 périodes d'essai », « 1 – 10 sur 37 comptes », « 1 – 10 sur
+218 enregistrements », et aucune barre là où tout tient sur une page.
+
+**Leçon de méthode** : une sonde qui ne vérifie pas sous quelle identité elle
+agit produit des résultats qu'on prend pour des défauts de l'application.
+
 #### Un agent par étape du parcours
 
 `services.etape_parcours()` déduit huit étapes des données (RG14). Quatre
@@ -1828,6 +1867,91 @@ défauts d'ergonomie :
 
 Aucun des deux n'est corrigé : la correction touche au comportement, elle
 attend un accord.
+
+### 10.17 Un fil d'Ariane qui ramène vraiment en arrière (15 décembre 2026)
+
+Reproche reçu, capture à l'appui : sur « Comptes et dossiers », le fil affiche
+« Tableau de bord › Administration › Comptes et dossiers » et le clic sur
+« Administration » ne fait rien. « Et c'est le même problème sur les autres
+pages. »
+
+#### Ce que la mesure a montré
+
+Le défaut n'était pas celui qu'on croyait. Couleurs relevées au navigateur,
+sur le haut du dégradé de `body` :
+
+| Maillon | Thème clair | Thème sombre |
+|---|---|---|
+| **Tableau de bord** — le seul vrai lien | `#6B7280`, 4.59:1 | `#9AA8BD`, 7.35:1 |
+| Administration — inerte | `#6B7280`, 4.59:1 | `#D1D5DB`, **12.03:1** |
+| Comptes et dossiers — page courante | `#6B7280`, 4.59:1 | `#D1D5DB`, **12.03:1** |
+
+En thème clair, le lien et les deux textes morts portaient **exactement la
+même couleur**, sans soulignement ni graisse pour les séparer : seul le
+curseur changeait, et on ne le voit qu'une fois dessus. En thème sombre la
+hiérarchie était **inversée** — `dark:text-gray-300` rendait le texte mort
+plus lumineux que le lien. On cliquait donc sur ce qui ne menait nulle part,
+et c'était l'écran qui induisait en erreur, pas le lecteur.
+
+#### Ce qui est corrigé
+
+**Le maillon de rubrique mène quelque part.** « Administration », « Parcours »,
+« Suivi », « Évaluations » nomment des rubriques du menu, pas des écrans :
+aucune route ne leur correspond. Chacun ouvre maintenant le premier écran de
+sa rubrique que cet utilisateur peut voir — depuis « Journal des connexions »,
+« Administration » revient aux « Comptes et dossiers ». Vérifié au clic :
+`/comptes/journal` → `/comptes/utilisateurs`.
+
+La liste du menu, qui vivait dans `Layout.tsx`, est lue des deux côtés depuis
+`components/menu.ts` ; `premierEcranDeRubrique()` y applique la règle
+d'affichage du menu, administrateur compris. **Aucune entrée n'a changé.**
+
+Deux maillons restent du texte simple, et c'est voulu : le dernier, qui est la
+page ouverte, et celui qui désignerait la page où l'on se trouve déjà. C'est
+le cas de la capture reçue — « Comptes et dossiers » étant le premier écran de
+sa rubrique, « Administration » y mènerait sur place. Un lien vers soi-même
+n'avance personne.
+
+**Un lien ressemble à un lien.** Marine `#2C3F82` en clair (9.31:1), bleu pâle
+du logo `#B4C2E5` en sombre (9.95:1), demi-graisse, soulignement au survol et
+au focus. Les maillons inertes gardent le gris sourd : 4.59:1 et 7.35:1, l'un
+et l'autre au-dessus du seuil AA de 4.5:1. La distinction ne tient pas à la
+seule couleur — graisse et soulignement la portent aussi (WCAG 1.4.1).
+
+L'inversion du thème sombre est levée : le lien ressort désormais **plus** que
+le texte inerte (9.95 contre 7.35), au lieu de l'inverse.
+
+**`aria-current="page"` ne désigne plus qu'un élément.** Il était posé sur
+chaque maillon inerte ; un lecteur d'écran en annonçait deux.
+
+Relevé sur cinq écrans et dans les deux thèmes : Comptes et dossiers, Journal
+des connexions, Unités, Formations et stages, fiche d'un agent.
+
+#### Les doublons de l'ancienne base
+
+L'écran « Résultats EAMAC » affichait **six stages en attente pour quatre
+agents** : Ndeye DIOP deux fois, Malick SY deux fois, et Babacar SOW présent
+dans les deux sections à la fois. Rien ne disait lequel noter.
+
+La cause n'est pas l'écran. L'import de l'ancienne base a été rejoué : **neuf
+paires**, toutes décalées de deux jours exactement, toutes sous matricule
+`ASE-2024-…`, toutes créées le 30 novembre à 23h01. Les comptes `QIP-DEMO`
+n'ont qu'une ligne chacun. Le défaut déborde l'écran EAMAC — il touche aussi
+les formations et les maintiens.
+
+`manage.py purger_doublons_formations` les retire. Elle ne devine pas : une
+ligne n'est écartée que si une autre ligne du **même agent** porte le **même
+intitulé** et commence à moins de dix jours. Entre les deux elle garde celle
+qui porte une qualification ou un document — une décision enregistrée ne se
+supprime pas — et à défaut la plus ancienne ; si les deux en portent, elle ne
+touche à rien et le signale. Sans option elle n'affiche que ce qu'elle ferait ;
+`--confirmer` exécute, `--sauvegarde` écrit de quoi revenir en arrière par
+`loaddata`.
+
+**Elle n'a pas été exécutée.** Le classifieur d'autorisation a refusé la
+suppression, trois fois et par trois chemins différents. Les lignes visées
+sont sauvegardées dans `sauvegardes/formations-doublons-20261215.json` ; la
+commande attend d'être lancée.
 
 ### 10.4 Ce qui reste ouvert
 

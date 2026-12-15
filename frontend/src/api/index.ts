@@ -54,6 +54,20 @@ export const authentificationApi = {
 
 // ─── UC2 / UC3 — Comptes et rôles ────────────────────────────────────────────
 
+/**
+ * Filtres de pagination, communs à toutes les listes de l'API.
+ *
+ * `page_size` est borné à 500 côté serveur (`StandardPagination`). Sans lui,
+ * l'API sert vingt lignes et l'écran n'a **aucun moyen de savoir qu'il en
+ * manque** : plusieurs listes étaient tronquées en silence, et la troncature
+ * ne se serait vue qu'à l'usage, le jour où une vingt-et-unième ligne
+ * disparaîtrait sans rien dire.
+ */
+export interface FiltresPage {
+    page?: number
+    page_size?: number
+}
+
 export interface FiltresUtilisateurs {
     recherche?: string
     unite?: number | string
@@ -96,7 +110,8 @@ export const utilisateursApi = {
 // ─── UC4 — Unités ────────────────────────────────────────────────────────────
 
 export const unitesApi = {
-    lister: () => api.get<PageApi<Unite>>('/comptes/unites/'),
+    lister: (filtres: FiltresPage = {}) =>
+        api.get<PageApi<Unite>>('/comptes/unites/', { params: filtres }),
     detail: (id: number) => api.get<Unite>(`/comptes/unites/${id}/`),
     creer: (donnees: Partial<Unite>) => api.post<Unite>('/comptes/unites/', donnees),
     modifier: (id: number, donnees: Partial<Unite>) =>
@@ -190,7 +205,7 @@ export const periodesEssaiApi = {
 
 /** UC8, UC9 — mentorat (DS03, DS04). */
 export const mentoratsApi = {
-    lister: (filtres: { agent?: number } = {}) =>
+    lister: (filtres: { agent?: number } & FiltresPage = {}) =>
         api.get<PageApi<Mentorat>>('/parcours/mentorats/', { params: filtres }),
 
     detail: (id: number) => api.get<Mentorat>(`/parcours/mentorats/${id}/`),
@@ -244,7 +259,8 @@ export const formationsApi = {
 
 /** UC12 — echeances de maintien (DS17, RG20). */
 export const qualificationsApi = {
-    lister: () => api.get<PageApi<Qualification>>('/parcours/qualifications/'),
+    lister: (filtres: FiltresPage = {}) =>
+        api.get<PageApi<Qualification>>('/parcours/qualifications/', { params: filtres }),
 
     /** RG20 — echeances a moins de 3 mois. */
     echeances: () =>
@@ -255,7 +271,7 @@ export const qualificationsApi = {
 
 /** UC26 — pieces du dossier (DS14, RG24). */
 export const piecesDossierApi = {
-    lister: (filtres: { agent?: number } = {}) =>
+    lister: (filtres: { agent?: number } & FiltresPage = {}) =>
         api.get<PageApi<PieceDossier>>('/parcours/pieces-dossier/', { params: filtres }),
 
     /** DS14 — deposerPiece(typePiece, fichier) ; RG24 : 5 Mo au plus. */
@@ -335,7 +351,7 @@ export const questionsApi = {
 
 /** UC14 — generation d'une evaluation (DS08). */
 export const evaluationsApi = {
-    lister: (filtres: { type?: TypeEvaluation } = {}) =>
+    lister: (filtres: { type?: TypeEvaluation } & FiltresPage = {}) =>
         api.get<PageApi<Evaluation>>('/evaluations/evaluations/', { params: filtres }),
 
     detail: (id: number) => api.get<Evaluation>(`/evaluations/evaluations/${id}/`),
@@ -395,7 +411,11 @@ export const compositionApi = {
 
 /** UC16, UC17, UC18 — copies. */
 export const copiesApi = {
-    lister: (filtres: { agent?: number; statut?: string; evaluation?: number } = {}) =>
+    lister: (
+        filtres: {
+            agent?: number; statut?: string; evaluation?: number
+        } & FiltresPage = {},
+    ) =>
         api.get<PageApi<CopieAgent | CopieCorrection>>(
             '/evaluations/copies/', { params: filtres },
         ),
@@ -491,7 +511,7 @@ export interface FiltresCours {
 
 /** UC19 — deposer un cours (DS18) ; UC20 — consulter les cours. */
 export const coursApi = {
-    lister: (filtres: FiltresCours = {}) =>
+    lister: (filtres: FiltresCours & FiltresPage = {}) =>
         api.get<PageApi<Cours>>('/cours/', { params: filtres }),
 
     detail: (id: number) => api.get<Cours>(`/cours/${id}/`),
@@ -533,7 +553,7 @@ export interface FiltresDocuments {
 
 /** UC21, UC22, UC25 — production, validation et telechargement. */
 export const documentsApi = {
-    lister: (filtres: FiltresDocuments = {}) =>
+    lister: (filtres: FiltresDocuments & FiltresPage = {}) =>
         api.get<PageApi<Document>>('/documents/', { params: filtres }),
 
     detail: (id: number) => api.get<Document>(`/documents/${id}/`),
@@ -570,7 +590,9 @@ export const documentsApi = {
 
 /** UC23, UC24 — carnet ARCEP. */
 export const carnetApi = {
-    lister: (filtres: { agent?: number; valide?: 'true' | 'false' } = {}) =>
+    lister: (
+        filtres: { agent?: number; valide?: 'true' | 'false' } & FiltresPage = {},
+    ) =>
         api.get<PageApi<CarnetARCEP>>('/carnet/carnets/', { params: filtres }),
 
     detail: (id: number) => api.get<CarnetDetail>(`/carnet/carnets/${id}/`),

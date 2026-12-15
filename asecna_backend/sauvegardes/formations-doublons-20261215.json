@@ -1,0 +1,155 @@
+[
+{
+  "model": "parcours.formation",
+  "pk": 14,
+  "fields": {
+    "agent": 39,
+    "type": "maintien",
+    "intitule": "Maintien de compétences CNS",
+    "dateDebut": "2026-12-15",
+    "dateFin": null,
+    "resultat": null,
+    "lieu": "",
+    "compteRendu": "Contrôle biennal programmé.",
+    "specialite": 3,
+    "dateCreation": "2026-11-30T23:01:51.269Z",
+    "dateModification": "2026-11-30T23:01:51.269Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 18,
+  "fields": {
+    "agent": 29,
+    "type": "maintien",
+    "intitule": "Maintien de compétences CNS",
+    "dateDebut": "2026-11-05",
+    "dateFin": "2026-11-20",
+    "resultat": null,
+    "lieu": "",
+    "compteRendu": "Dispensé : agent en mission longue durée.",
+    "specialite": 3,
+    "dateCreation": "2026-11-30T23:01:51.272Z",
+    "dateModification": "2026-11-30T23:01:51.272Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 10,
+  "fields": {
+    "agent": 40,
+    "type": "maintien",
+    "intitule": "Maintien de compétences CNS",
+    "dateDebut": "2026-10-29",
+    "dateFin": null,
+    "resultat": null,
+    "lieu": "",
+    "compteRendu": "ÉCHÉANCE DÉPASSÉE — contrôle à planifier d'urgence.",
+    "specialite": 3,
+    "dateCreation": "2026-11-30T23:01:51.266Z",
+    "dateModification": "2026-11-30T23:01:51.266Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 7,
+  "fields": {
+    "agent": 37,
+    "type": "stageNonQualifiant",
+    "intitule": "Atelier météorologie aéronautique",
+    "dateDebut": "2026-10-21",
+    "dateFin": "2026-10-24",
+    "resultat": true,
+    "lieu": "ASECNA Dakar",
+    "compteRendu": "Rapport de stage renseigné.",
+    "specialite": 2,
+    "dateCreation": "2026-11-30T23:01:51.251Z",
+    "dateModification": "2026-11-30T23:01:51.251Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 16,
+  "fields": {
+    "agent": 25,
+    "type": "maintien",
+    "intitule": "Maintien de compétences CNS",
+    "dateDebut": "2026-10-11",
+    "dateFin": "2026-11-20",
+    "resultat": true,
+    "lieu": "",
+    "compteRendu": "Maintien validé.",
+    "specialite": 3,
+    "dateCreation": "2026-11-30T23:01:51.270Z",
+    "dateModification": "2026-11-30T23:01:51.270Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 5,
+  "fields": {
+    "agent": 38,
+    "type": "stageQualifiant",
+    "intitule": "Qualification initiale RSI (EAMAC)",
+    "dateDebut": "2026-09-21",
+    "dateFin": "2027-01-19",
+    "resultat": null,
+    "lieu": "EAMAC Niamey",
+    "compteRendu": "",
+    "specialite": 5,
+    "dateCreation": "2026-11-30T23:01:51.250Z",
+    "dateModification": "2026-11-30T23:01:51.250Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 12,
+  "fields": {
+    "agent": 41,
+    "type": "maintien",
+    "intitule": "Maintien de compétences CNS",
+    "dateDebut": "2026-09-19",
+    "dateFin": "2026-11-18",
+    "resultat": false,
+    "lieu": "",
+    "compteRendu": "Échec du maintien — agent suspendu.",
+    "specialite": 3,
+    "dateCreation": "2026-11-30T23:01:51.268Z",
+    "dateModification": "2026-11-30T23:01:51.268Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 6,
+  "fields": {
+    "agent": 39,
+    "type": "stageQualifiant",
+    "intitule": "Qualification initiale CNS (EAMAC)",
+    "dateDebut": "2024-09-11",
+    "dateFin": "2025-01-09",
+    "resultat": true,
+    "lieu": "EAMAC Niamey",
+    "compteRendu": "Rapport de stage renseigné.",
+    "specialite": 3,
+    "dateCreation": "2026-11-30T23:01:51.250Z",
+    "dateModification": "2026-11-30T23:01:51.250Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 8,
+  "fields": {
+    "agent": 41,
+    "type": "stageQualifiant",
+    "intitule": "Qualification initiale CNS (EAMAC)",
+    "dateDebut": "2023-04-30",
+    "dateFin": "2023-08-28",
+    "resultat": false,
+    "lieu": "EAMAC Niamey",
+    "compteRendu": "Rapport de stage renseigné.",
+    "specialite": 3,
+    "dateCreation": "2026-11-30T23:01:51.252Z",
+    "dateModification": "2026-11-30T23:01:51.252Z"
+  }
+}
+]

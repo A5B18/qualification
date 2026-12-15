@@ -26,7 +26,9 @@ export default function PageEvaluationMentorat() {
     const charger = useCallback(async () => {
         setChargement(true)
         try {
-            const reponse = await mentoratsApi.lister()
+            // Le filtre sur le mentor se fait ci-dessous, côté client : une
+            // page de vingt aurait pu ne contenir aucun de ses mentorats.
+            const reponse = await mentoratsApi.lister({ page_size: 200 })
             // Le mentor n'évalue que les mentorats dont il est le mentor.
             setMentorats(
                 (reponse.data.results ?? []).filter((m) => m.mentor === utilisateur?.id),

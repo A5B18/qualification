@@ -9,6 +9,7 @@ import { CheckCheck, Download, MessageSquare } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
 import CelluleAgent from '../../components/ui/CelluleAgent'
+import Pagination, { LIGNES_PAR_PAGE } from '../../components/ui/Pagination'
 import { formaterDate } from '../../utils/dates'
 import type { StatutCopie } from '../../types'
 
@@ -40,6 +41,8 @@ export default function PageCorrections() {
     const peutValider = estAdministrateur || aRole('evaluateur')
 
     const [copies, setCopies] = useState<CopieCorrection[]>([])
+    const [page, setPage] = useState(1)
+    const [total, setTotal] = useState(0)
     const [ouverte, setOuverte] = useState<DetailCopie | null>(null)
     const [avis, setAvis] = useState<AvisCorrection[]>([])
     const [filtreStatut, setFiltreStatut] = useState('')
@@ -65,16 +68,18 @@ export default function PageCorrections() {
     const charger = useCallback(async () => {
         setChargement(true)
         try {
-            const reponse = await copiesApi.lister(
-                filtreStatut ? { statut: filtreStatut } : {},
-            )
+            const reponse = await copiesApi.lister({
+                ...(filtreStatut ? { statut: filtreStatut } : {}),
+                page, page_size: LIGNES_PAR_PAGE,
+            })
             setCopies((reponse.data.results ?? []) as CopieCorrection[])
+            setTotal(reponse.data.count ?? 0)
         } catch (exception) {
             setErreur(messageErreurApi(exception))
         } finally {
             setChargement(false)
         }
-    }, [filtreStatut])
+    }, [filtreStatut, page])
 
     useEffect(() => {
         void charger()
@@ -282,6 +287,11 @@ export default function PageCorrections() {
                             ))}
                         </tbody>
                     </table>
+
+                    <Pagination
+                        total={total} page={page} parPage={LIGNES_PAR_PAGE}
+                        onChange={setPage} libelle="copie"
+                    />
                 </section>
             )}
 

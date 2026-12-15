@@ -44,7 +44,9 @@ export default function PageMesNotes() {
     useEffect(() => {
         let annule = false
 
-        Promise.all([copiesApi.mesNotes(), copiesApi.lister()])
+        // Les deux listes se recoupent pour déduire les copies en attente :
+        // une pagination les décalerait l'une par rapport à l'autre.
+        Promise.all([copiesApi.mesNotes(), copiesApi.lister({ page_size: 200 })])
             .then(([notes, toutes]) => {
                 if (annule) return
                 setCopies(notes.data.results ?? [])

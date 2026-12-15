@@ -11,6 +11,7 @@ import type {
     TypeEvaluation,
 } from '../../types'
 import EtatVide from '../../components/ui/EtatVide'
+import Pagination, { LIGNES_PAR_PAGE } from '../../components/ui/Pagination'
 import { formaterDateHeure } from '../../utils/dates'
 
 /**
@@ -42,6 +43,8 @@ const QUESTIONS_PAR_EVALUATION = 100
 
 export default function PageGenerationEvaluation() {
     const [evaluations, setEvaluations] = useState<Evaluation[]>([])
+    const [page, setPage] = useState(1)
+    const [total, setTotal] = useState(0)
     const [statistiques, setStatistiques] = useState<StatistiquesBanque | null>(null)
     const [enumerations, setEnumerations] = useState<EnumerationsEvaluations | null>(null)
     const [apercu, setApercu] = useState<Evaluation | null>(null)
@@ -61,17 +64,18 @@ export default function PageGenerationEvaluation() {
         setChargement(true)
         try {
             const [liste, stats] = await Promise.all([
-                evaluationsApi.lister(),
+                evaluationsApi.lister({ page, page_size: LIGNES_PAR_PAGE }),
                 questionsApi.statistiques(),
             ])
             setEvaluations(liste.data.results ?? [])
+            setTotal(liste.data.count ?? 0)
             setStatistiques(stats.data)
         } catch (exception) {
             setErreur(messageErreurApi(exception))
         } finally {
             setChargement(false)
         }
-    }, [])
+    }, [page])
 
     useEffect(() => {
         void charger()
@@ -372,6 +376,11 @@ export default function PageGenerationEvaluation() {
                         </tbody>
                     </table>
                 )}
+
+                <Pagination
+                    total={total} page={page} parPage={LIGNES_PAR_PAGE}
+                    onChange={setPage} libelle="évaluation"
+                />
             </section>
         </div>
     )

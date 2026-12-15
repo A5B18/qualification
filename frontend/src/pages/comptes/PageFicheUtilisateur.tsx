@@ -166,6 +166,10 @@ export default function PageFicheUtilisateur() {
                     <span className="font-mono">{utilisateur.identifiant}</span>
                 }
                 fil={[
+                    // Pas de maillon « Administration » ici : il mènerait aux
+                    // « Comptes et dossiers », soit exactement où mène le
+                    // maillon suivant. Deux liens côte à côte vers le même
+                    // écran n'aident personne.
                     { label: 'Comptes et dossiers', to: '/comptes/utilisateurs' },
                     { label: utilisateur.nomComplet },
                 ]}

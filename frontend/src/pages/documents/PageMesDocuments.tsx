@@ -5,6 +5,7 @@ import type { Document, StatutDocument } from '../../types'
 import PageHeader from '../../components/ui/PageHeader'
 import { Download, Files } from 'lucide-react'
 import EtatVide from '../../components/ui/EtatVide'
+import Pagination, { LIGNES_PAR_PAGE } from '../../components/ui/Pagination'
 import { formaterDate } from '../../utils/dates'
 import { useAuth } from '../../store/authContextValue'
 
@@ -34,6 +35,8 @@ export default function PageMesDocuments() {
     )
     const titre = voitTout ? 'Documents' : 'Mes documents'
     const [documents, setDocuments] = useState<Document[]>([])
+    const [page, setPage] = useState(1)
+    const [total, setTotal] = useState(0)
     const [filtre, setFiltre] = useState<StatutDocument | ''>('')
     const [chargement, setChargement] = useState(true)
     const [erreur, setErreur] = useState<string | null>(null)
@@ -42,11 +45,17 @@ export default function PageMesDocuments() {
     useEffect(() => {
         setChargement(true)
         documentsApi
-            .lister(filtre ? { statut: filtre } : {})
-            .then((reponse) => setDocuments(reponse.data.results ?? []))
+            .lister({
+                ...(filtre ? { statut: filtre } : {}),
+                page, page_size: LIGNES_PAR_PAGE,
+            })
+            .then((reponse) => {
+                setDocuments(reponse.data.results ?? [])
+                setTotal(reponse.data.count ?? 0)
+            })
             .catch((exception) => setErreur(messageErreurApi(exception)))
             .finally(() => setChargement(false))
-    }, [filtre])
+    }, [filtre, page])
 
     async function telecharger(document: Document) {
         setErreur(null)
@@ -183,6 +192,11 @@ export default function PageMesDocuments() {
                         </tbody>
                     </table>
                 )}
+
+                <Pagination
+                    total={total} page={page} parPage={LIGNES_PAR_PAGE}
+                    onChange={setPage} libelle="document"
+                />
             </section>
 
             <p className="text-xs text-[var(--text-muted)]">

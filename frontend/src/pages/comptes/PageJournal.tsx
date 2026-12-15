@@ -63,7 +63,9 @@ export default function PageJournal() {
 
     useEffect(() => {
         utilisateursApi
-            .lister()
+            // Menu déroulant de filtre : il doit porter tous les comptes.
+            // Paginé par vingt, il en cachait sans rien signaler.
+            .lister({ page_size: 200 })
             .then((r) => setUtilisateurs(r.data.results ?? []))
             .catch(() => undefined)
     }, [])

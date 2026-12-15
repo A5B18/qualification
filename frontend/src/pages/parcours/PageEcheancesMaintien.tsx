@@ -6,6 +6,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import Jauge from '../../components/ui/Jauge'
 import { CalendarClock } from 'lucide-react'
 import CelluleAgent from '../../components/ui/CelluleAgent'
+import Pagination, { LIGNES_PAR_PAGE } from '../../components/ui/Pagination'
 import { formaterDate } from '../../utils/dates'
 
 /**
@@ -20,6 +21,8 @@ const CYCLE_MAINTIEN_JOURS = 730
 
 export default function PageEcheancesMaintien() {
     const [qualifications, setQualifications] = useState<Qualification[]>([])
+    const [page, setPage] = useState(1)
+    const [total, setTotal] = useState(0)
     const [chargement, setChargement] = useState(true)
     const [erreur, setErreur] = useState<string | null>(null)
     const [alertesSeulement, setAlertesSeulement] = useState(false)
@@ -28,14 +31,18 @@ export default function PageEcheancesMaintien() {
         let annule = false
         setChargement(true)
 
+        // L'action « échéances » sert la liste entière des alertes, courte par
+        // nature (moins de trois mois) et non paginée côté serveur. Seule la
+        // liste complète des qualifications se pagine.
         const requete = alertesSeulement
             ? qualificationsApi.echeances()
-            : qualificationsApi.lister()
+            : qualificationsApi.lister({ page, page_size: LIGNES_PAR_PAGE })
 
         requete
             .then((reponse) => {
                 if (annule) return
                 setQualifications(reponse.data.results ?? [])
+                setTotal(reponse.data.count ?? 0)
             })
             .catch((exception) => {
                 if (!annule) setErreur(messageErreurApi(exception))
@@ -47,7 +54,7 @@ export default function PageEcheancesMaintien() {
         return () => {
             annule = true
         }
-    }, [alertesSeulement])
+    }, [alertesSeulement, page])
 
     const enAlerte = qualifications.filter((q) => q.enAlerte).length
     const echues = qualifications.filter((q) => q.echue).length
@@ -159,6 +166,14 @@ export default function PageEcheancesMaintien() {
                             ))}
                         </tbody>
                     </table>
+                )}
+
+                {/* Les alertes arrivent d'un bloc : rien à paginer. */}
+                {!alertesSeulement && (
+                    <Pagination
+                        total={total} page={page} parPage={LIGNES_PAR_PAGE}
+                        onChange={setPage} libelle="qualification"
+                    />
                 )}
             </section>
         </div>

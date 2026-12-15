@@ -7,6 +7,7 @@ import { formaterNote } from '../../utils/nombres'
 import { UserRoundPlus } from 'lucide-react'
 import { useConfirmation } from '../../components/ui/confirmationContext'
 import EtatVide from '../../components/ui/EtatVide'
+import Pagination, { LIGNES_PAR_PAGE } from '../../components/ui/Pagination'
 import { formaterDate } from '../../utils/dates'
 
 interface MentorDisponible {
@@ -29,6 +30,8 @@ interface MentorDisponible {
 export default function PageAffectationMentor() {
     const confirmer = useConfirmation()
     const [mentorats, setMentorats] = useState<Mentorat[]>([])
+    const [page, setPage] = useState(1)
+    const [total, setTotal] = useState(0)
     const [mentors, setMentors] = useState<MentorDisponible[]>([])
     const [agents, setAgents] = useState<Utilisateur[]>([])
     const [chargement, setChargement] = useState(true)
@@ -39,14 +42,17 @@ export default function PageAffectationMentor() {
     const charger = useCallback(async () => {
         setChargement(true)
         try {
-            const reponse = await mentoratsApi.lister()
+            const reponse = await mentoratsApi.lister({
+                page, page_size: LIGNES_PAR_PAGE,
+            })
             setMentorats(reponse.data.results ?? [])
+            setTotal(reponse.data.count ?? 0)
         } catch (exception) {
             setErreur(messageErreurApi(exception))
         } finally {
             setChargement(false)
         }
-    }, [])
+    }, [page])
 
     useEffect(() => {
         void charger()
@@ -55,7 +61,9 @@ export default function PageAffectationMentor() {
             .then((r) => setMentors(r.data))
             .catch(() => undefined)
         utilisateursApi
-            .lister({ actif: 'true' })
+            // Menu déroulant : il doit porter **tous** les agents actifs.
+            // Paginé par vingt, il en cachait sans rien signaler.
+            .lister({ actif: 'true', page_size: 200 })
             .then((r) => setAgents(r.data.results ?? []))
             .catch(() => undefined)
     }, [charger])
@@ -242,6 +250,11 @@ export default function PageAffectationMentor() {
                         </tbody>
                     </table>
                 )}
+
+                <Pagination
+                    total={total} page={page} parPage={LIGNES_PAR_PAGE}
+                    onChange={setPage} libelle="mentorat"
+                />
             </section>
         </div>
     )
