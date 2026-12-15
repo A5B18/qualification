@@ -1948,10 +1948,19 @@ touche à rien et le signale. Sans option elle n'affiche que ce qu'elle ferait ;
 `--confirmer` exécute, `--sauvegarde` écrit de quoi revenir en arrière par
 `loaddata`.
 
-**Elle n'a pas été exécutée.** Le classifieur d'autorisation a refusé la
-suppression, trois fois et par trois chemins différents. Les lignes visées
-sont sauvegardées dans `sauvegardes/formations-doublons-20261215.json` ; la
-commande attend d'être lancée.
+**Exécutée sur autorisation explicite, le 15 décembre.** Le classifieur avait
+refusé la suppression trois fois, par trois chemins différents ; elle n'a eu
+lieu qu'une fois l'accord donné en clair. Neuf lignes retirées, 27 formations
+ramenées à 18, et les lignes sont relisibles dans
+`sauvegardes/formations-doublons-20261215.json`.
+
+Ce que le compte d'après confirme : **7 qualifications et 10 documents
+intacts** — aucune décision enregistrée n'a disparu. « Résultats EAMAC » passe
+de six stages en attente pour quatre agents à **trois stages pour trois
+agents** ; Babacar SOW ne figure plus dans les deux sections à la fois. La
+page descend de 1 955 à **1 393 px**, sous les 1,6 écran : la longueur venait
+des doublons, pas de la mise en page. Relancée, la commande répond « Aucun
+doublon ».
 
 ### 10.4 Ce qui reste ouvert
 
