@@ -244,6 +244,32 @@ export default function PageUtilisateurs() {
 // Formulaire de création (DS19)
 // =============================================================================
 
+/**
+ * Réduit un nom ou un prénom à sa forme utilisable dans un identifiant.
+ *
+ * Transcription de `normaliser()` (`apps/comptes/utils.py`) : accents retirés,
+ * minuscules, espaces et apostrophes devenus tirets, le reste supprimé.
+ *
+ * Elle ne sert qu'à **montrer** l'identifiant par avance. C'est le serveur qui
+ * le construit et qui tranche les homonymies, lesquelles demandent de
+ * consulter la base : un deuxième Paul OUÉDRAOGO devient `paul.ouedraogo2`,
+ * et l'écran ne peut pas le savoir. L'aperçu l'annonce donc.
+ */
+function construireIdentifiant(prenom: string, nom: string): string {
+    const normaliser = (texte: string) =>
+        texte
+            .normalize('NFD')
+            .replace(/\p{Mn}/gu, '')       // diacritiques
+            .toLowerCase()
+            .trim()
+            .replace(/[\s'’_]+/g, '-')
+            .replace(/[^a-z0-9-]/g, '')
+            .replace(/-{2,}/g, '-')
+            .replace(/^-|-$/g, '')
+
+    return `${normaliser(prenom)}.${normaliser(nom)}`.replace(/^\.|\.$/g, '')
+}
+
 function FormulaireCreation({
     unites,
     roles,
@@ -257,6 +283,11 @@ function FormulaireCreation({
 }) {
     const [enCours, setEnCours] = useState(false)
     const [rolesChoisis, setRolesChoisis] = useState<LibelleRole[]>(['agent'])
+    // Suivis pour montrer l'identifiant qui sera créé, au fil de la frappe.
+    const [nom, setNom] = useState('')
+    const [prenom, setPrenom] = useState('')
+
+    const identifiantPrevu = construireIdentifiant(prenom, nom)
 
     function basculerRole(libelle: LibelleRole) {
         setRolesChoisis((actuels) =>
@@ -273,7 +304,10 @@ function FormulaireCreation({
         try {
             const reponse = await utilisateursApi.creer({
                 matricule: formulaire.get('matricule'),
-                identifiant: formulaire.get('identifiant'),
+                // L'identifiant n'est pas envoyé : le sérialiseur le déclare
+                // `read_only` et le construit lui-même (`construire_identifiant`),
+                // suffixe d'homonymie compris. Le formulaire l'exigeait, et
+                // l'API jetait ce qu'on y tapait.
                 nom: formulaire.get('nom'),
                 prenom: formulaire.get('prenom'),
                 email: formulaire.get('email'),
@@ -299,11 +333,42 @@ function FormulaireCreation({
         <form onSubmit={soumettre} className="card space-y-4">
             <h2 className="text-lg font-semibold text-[var(--text-strong)]">Nouveau compte</h2>
 
+            {/*
+                L'identifiant de connexion ne se saisit pas : le serveur le
+                construit sous la forme « prenom.nom ». Le formulaire en
+                réclamait un, obligatoire — et le sérialiseur, qui le déclare
+                `read_only`, jetait ce qu'on y avait tapé. On montre donc ce
+                qui sera réellement créé, au lieu de le faire inventer.
+            */}
+            <p className="text-sm text-[var(--text-muted)]">
+                Identifiant de connexion :{' '}
+                {identifiantPrevu ? (
+                    <>
+                        <strong className="font-mono text-[var(--text-strong)]">
+                            {identifiantPrevu}
+                        </strong>
+                        <span className="text-xs">
+                            {' '}— construit automatiquement. En cas d'homonymie,
+                            le serveur ajoute un numéro.
+                        </span>
+                    </>
+                ) : (
+                    <span className="text-xs">
+                        il se construira à partir du prénom et du nom.
+                    </span>
+                )}
+            </p>
+
             <div className="grid gap-4 sm:grid-cols-2">
                 <Champ nom="matricule" libelle="Matricule" requis />
-                <Champ nom="identifiant" libelle="Identifiant de connexion" requis />
-                <Champ nom="nom" libelle="Nom" requis />
-                <Champ nom="prenom" libelle="Prénom" requis />
+                <Champ
+                    nom="nom" libelle="Nom" requis
+                    valeur={nom} surChangement={setNom}
+                />
+                <Champ
+                    nom="prenom" libelle="Prénom" requis
+                    valeur={prenom} surChangement={setPrenom}
+                />
                 <Champ nom="email" libelle="Adresse électronique" type="email" requis />
                 <Champ nom="telephone" libelle="Téléphone" />
                 <Champ nom="dateRecrutement" libelle="Date de recrutement" type="date" />
@@ -368,12 +433,19 @@ function Champ({
     libelle,
     type = 'text',
     requis = false,
+    valeur,
+    surChangement,
 }: {
     nom: string
     libelle: string
     type?: string
     requis?: boolean
+    /** Fournis ensemble, ils rendent le champ contrôlé — pour l'aperçu de
+     *  l'identifiant, qui se met à jour au fil de la frappe. */
+    valeur?: string
+    surChangement?: (valeur: string) => void
 }) {
+    const controle = valeur !== undefined && surChangement !== undefined
     return (
         <div>
             <label htmlFor={nom} className="block text-sm font-medium text-[var(--text)] mb-1">
@@ -385,6 +457,9 @@ function Champ({
                 type={type}
                 required={requis}
                 className="w-full form-control"
+                {...(controle
+                    ? { value: valeur, onChange: (e) => surChangement(e.target.value) }
+                    : {})}
             />
         </div>
     )

@@ -36,6 +36,19 @@ export default function PageParametres() {
         setSaisies(Object.fromEntries(resultats.map((p) => [p.cle, p.valeur])))
     }
 
+    /**
+     * Ramène les champs aux valeurs réellement enregistrées.
+     *
+     * Sans cela, refuser la confirmation laissait la valeur saisie à l'écran :
+     * on tapait 75, on se ravisait, et le champ continuait d'afficher 75 alors
+     * que le seuil en vigueur valait toujours 70. L'écran montrait une valeur
+     * qui ne s'appliquait pas — et les corrections suivantes se faisaient sur
+     * l'ancienne, sans que personne le sache.
+     */
+    function annulerLesSaisies() {
+        setSaisies(Object.fromEntries(parametres.map((p) => [p.cle, p.valeur])))
+    }
+
     async function charger() {
         setChargement(true)
         try {
@@ -65,7 +78,12 @@ export default function PageParametres() {
                 + 'échéances recalculées, seuil de réussite des prochaines corrections. '
                 + 'Les résultats déjà prononcés ne sont pas revus.',
             libelleAction: 'Appliquer',
-        }))) return
+        }))) {
+            annulerLesSaisies()
+            setMessage(null)
+            setErreur(null)
+            return
+        }
 
         setEnCours(true)
         setErreur(null)

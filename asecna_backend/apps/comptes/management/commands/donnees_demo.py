@@ -172,6 +172,7 @@ class Command(BaseCommand):
             self._creer_banque_questions(evaluateur)
             self._creer_copies(evaluateur)
             self._ouvrir_evaluation_maintien(evaluateur)
+            self._ouvrir_evaluation_composable(evaluateur)
         self._creer_carnets()
         self._creer_cours()
         self._creer_documents()
@@ -590,6 +591,95 @@ class Command(BaseCommand):
             self.stdout.write('')
             self.stdout.write('Pièces du dossier de démonstration :')
             self.stdout.write(f'  {crees} pièce(s) déposée(s), avec un PDF ouvrable (UC26, RG24)')
+
+    # =========================================================================
+    # Une évaluation que l'on peut composer maintenant (lot 4, UC15)
+    # =========================================================================
+
+    #: Durée du créneau ouvert par le semis. Assez longue pour qu'une
+    #: démonstration reste possible les jours suivants, assez courte pour que
+    #: le compte à rebours de l'écran reste lisible — il s'affiche en jours et
+    #: heures au-delà de vingt-quatre heures.
+    CRENEAU_COMPOSABLE = datetime.timedelta(days=14)
+
+    def _ouvrir_evaluation_composable(self, evaluateur):
+        """
+        Garantit une évaluation **ouverte à l'instant du semis**.
+
+        Les évaluations semées portaient toutes des créneaux datés, et RG23
+        ferme la composition à `dateHeureFin`. Quelques semaines plus tard
+        aucune n'était plus ouverte : un agent qui se connectait pour passer
+        une épreuve ne trouvait rien, et l'écran de composition (UC15, DS09)
+        n'était plus atteignable sans engendrer d'abord une évaluation à la
+        main. Mesuré le 30 décembre 2026 : six évaluations, zéro ouverte, la
+        dernière close depuis le 21.
+
+        Le créneau part donc de l'heure du semis. Et il faut un agent qui n'a
+        pas encore rendu : RG18 interdit de recomposer une évaluation déjà
+        remise, de sorte qu'une évaluation ouverte mais déjà composée par tout
+        le monde ne démontrerait rien.
+        """
+        from django.utils import timezone
+
+        from apps.evaluations.models import (
+            Copie, Evaluation, Question, TypeEvaluation,
+        )
+
+        # Agents laissés sans copie par `_creer_copies` : l'un d'eux au moins
+        # doit pouvoir composer.
+        candidats = [c for c in (self._compte(s) for s in ('0011', '0010', '0012'))
+                     if c is not None]
+        if not candidats:
+            return
+
+        maintenant = timezone.now()
+        deja_ouvertes = Evaluation.objects.filter(
+            dateHeureDebut__lte=maintenant, dateHeureFin__gte=maintenant,
+        )
+        for evaluation in deja_ouvertes:
+            if evaluation.questions.count() == 0:
+                continue
+            libres = [agent for agent in candidats if not Copie.objects.filter(
+                evaluation=evaluation, agent=agent,
+            ).exists()]
+            if libres:
+                self.stdout.write('')
+                self.stdout.write(
+                    'Évaluation composable : déjà ouverte, créneau jusqu\'au '
+                    f'{timezone.localtime(evaluation.dateHeureFin):%d/%m/%Y %H:%M}'
+                )
+                return
+
+        attendu = self.QUESTIONS_PAR_EVALUATION
+        if Question.objects.filter(active=True).count() < attendu:
+            return
+
+        ouverture = maintenant - datetime.timedelta(minutes=10)
+        fermeture = maintenant + self.CRENEAU_COMPOSABLE
+
+        evaluation = Evaluation.objects.create(
+            type=TypeEvaluation.QUALIFICATION,
+            intitule='Évaluation de qualification — session de démonstration',
+            dateHeureDebut=ouverture,
+            dateHeureFin=fermeture,
+            # RG23 — la durée de l'épreuve est celle du créneau.
+            dureeMinutes=max(1, int((fermeture - ouverture).total_seconds() // 60)),
+            concepteur=evaluateur,
+        )
+        evaluation.ajouterQuestions(
+            Question.selectionner(TypeEvaluation.QUALIFICATION, attendu)
+        )
+
+        self.stdout.write('')
+        self.stdout.write('Évaluation composable (UC15) :')
+        self.stdout.write(
+            f'  {evaluation.nombreQuestions} questions, ouverte jusqu\'au '
+            f'{timezone.localtime(fermeture):%d/%m/%Y a %H:%M}'
+        )
+        self.stdout.write(
+            '  a composer avec : '
+            + ', '.join(agent.identifiant for agent in candidats)
+        )
 
     # =========================================================================
     # Copies de démonstration (lot 4, UC15 à UC18)

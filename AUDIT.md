@@ -1962,6 +1962,135 @@ page descend de 1 955 à **1 393 px**, sous les 1,6 écran : la longueur venait
 des doublons, pas de la mise en page. Relancée, la commande répond « Aucun
 doublon ».
 
+### 10.18 « Request failed with status code 500 » (30 décembre 2026)
+
+Signalement reçu : la connexion échoue sur ce message. Le serveur Django était
+arrêté — relevé avant de toucher à quoi que ce soit : `vite 5173 : 200`,
+`django 8000 : 000`. Relancé, la connexion passe, menée par le vrai formulaire
+et non par un appel de côté : `/comptes/connexion/` **200**, redirection vers
+`/tableau-de-bord`, session `alassane.zongo [administrateur]`.
+
+Mais le message, lui, était un défaut à part entière.
+
+#### Ce que la mesure a montré
+
+Plutôt que de supposer, un second serveur Vite jetable a été lancé sur un port
+mort. Réponse du relais quand Django ne répond pas :
+
+```
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain
+```
+
+…et **zéro octet** de corps. `response.data` valait donc `''`. La fonction
+`messageErreurApi()` retombait alors sur `erreur.message`, c'est-à-dire la
+phrase interne d'Axios : « Request failed with status code 500 ». En anglais,
+numérotée, et muette sur ce qu'il fallait faire — sur l'écran de connexion
+d'une application destinée à un jury.
+
+Une seconde fuite a été trouvée au passage. La ligne
+`if (typeof donnees === 'string') return donnees` rendait **le corps entier**
+quand il n'était pas du JSON. Or Django en `DEBUG` répond en HTML dès que
+l'erreur échappe à DRF : mesuré, **3 873 octets** pour une simple adresse
+inconnue sous `/api/` — et cette page **liste les routes de l'application**.
+Elle se serait déversée dans une boîte d'alerte.
+
+#### Ce qui est corrigé
+
+`messageErreurApi()` distingue désormais trois situations où le serveur n'a
+rien dit, là où elle rendait jusqu'ici ce qu'elle trouvait sous la main :
+
+- **aucune réponse** — « Impossible de joindre le serveur. Vérifiez qu'il est
+  démarré, puis réessayez. » ; un `ECONNABORTED` parle de délai dépassé ;
+- **corps vide** — phrase française indexée sur le statut (500, 502, 503, 504,
+  413, 429), le numéro conservé dans le texte pour le support ;
+- **corps HTML** — reconnu et écarté, même repli par statut.
+
+Le chemin normal ne change pas : `{ error: { message } }` du back-end
+(`core/exceptions.py`) passe tel quel.
+
+Le `repli` du demandeur cède aux messages de transport, et c'est délibéré :
+`PageConnexion` passe « Identifiants invalides. » — serveur éteint, cette
+phrase accuserait l'utilisateur d'une faute qu'il n'a pas commise.
+
+#### Vérifié au navigateur, trois cas
+
+| Situation | Avant | Après |
+|---|---|---|
+| Serveur arrêté (relais 500, 0 octet) | « Request failed with status code 500 » | « Le serveur n'a pas pu traiter la demande (erreur 500). Réessayez ; si cela se reproduit, prévenez l'administrateur. » |
+| Mauvais mot de passe, serveur vivant | « Identifiants invalides. » | inchangé — le message du back-end passe |
+| Corps HTML (3 873 octets) | la page entière à l'écran | « Une erreur est survenue. », 24 caractères, sans balise |
+
+`tsc --noEmit` et ESLint sur `api/client.ts` : propres. L'avertissement
+`no-explicit-any` que portait ce fichier depuis l'origine disparaît au
+passage — le corps d'erreur est désormais typé (`CorpsErreur`) plutôt que
+laissé en `any`.
+
+### 10.19 Trois corrections d'ergonomie et de jeu d'essai (30 décembre 2026)
+
+#### L'écran de paramétrage ne ment plus
+
+Taper 75, cliquer « Appliquer », refuser la confirmation : le champ continuait
+d'afficher 75 alors que le seuil en vigueur valait toujours 70. On quittait
+l'écran convaincu d'avoir réglé une valeur qui ne s'appliquait pas, et les
+corrections suivantes se faisaient sur l'ancienne. `soumettre()` abandonnait
+bien l'enregistrement, mais sans remettre les champs à leur valeur réelle.
+
+Vérifié au navigateur : champ à 70, saisie de 42, refus, **champ revenu à 70**.
+
+#### L'identifiant de connexion ne se saisit plus
+
+Le README annonce qu'il est « construit automatiquement » sous la forme
+`prenom.nom`. Le serveur le fait déjà : le sérialiseur le déclare
+**`read_only`** et `construire_identifiant()` tranche les homonymies. Le
+formulaire, lui, exigeait un identifiant — **obligatoire et vide** — que l'API
+jetait ensuite. L'administrateur était bloqué par une validation HTML sans
+message, pour un champ sans effet. C'est ce qui avait fait croire qu'il
+« n'avait pas tous les accès ».
+
+Le champ disparaît. À sa place, l'écran montre l'identifiant qui sera créé, au
+fil de la frappe. La transcription de `normaliser()` en TypeScript a été
+confrontée à la fonction Python sur quatre cas, caractère par caractère :
+
+| Prénom, nom | Serveur (Python) | Écran (TypeScript) |
+|---|---|---|
+| `Rasmané`, `N'DA OUÉDRAOGO` | `rasmane.n-da-ouedraogo` | identique |
+| `Jean-Luc`, `DIOP` | `jean-luc.diop` | identique |
+| `Aïssatou`, `BA` | `aissatou.ba` | identique |
+| `  Paul  `, `Ouédraogo` | `paul.ouedraogo` | identique |
+
+L'aperçu annonce que le serveur ajoutera un numéro en cas d'homonymie : lui
+seul peut le savoir, cela demande de consulter la base.
+
+Création menée de bout en bout, sans taper d'identifiant : formulaire valide,
+aucun champ bloquant, **`QIP-ESSAI-8888 → rasmane.n-da-ouedraogo`**. Le compte
+d'essai a été retiré ensuite.
+
+#### Une évaluation que l'on peut composer
+
+RG23 ferme la composition à `dateHeureFin`, et les évaluations semées
+portaient des dates fixes. Relevé le 30 décembre : **six évaluations, zéro
+ouverte**, la dernière close depuis le 21. Un agent qui se connectait pour
+passer une épreuve ne trouvait rien — UC15 n'était plus démontrable sans
+engendrer d'abord une évaluation à la main.
+
+`donnees_demo` ouvre désormais un créneau partant de **l'heure du semis**,
+pour quatorze jours — assez long pour que la démonstration survive, assez
+court pour que le compte à rebours reste lisible (il s'affiche en jours et
+heures au-delà de vingt-quatre heures). La commande ne crée rien s'il existe
+déjà un créneau ouvert qu'un agent peut encore composer : relancée, elle
+répond « déjà ouverte ».
+
+Trois agents sont laissés vierges — `bintou.zerbo`, `adama.some`,
+`karim.ouattara` — et non un seul : RG18 interdit de recomposer une évaluation
+rendue, de sorte que chaque démonstration en consomme un.
+
+Vérifié en se connectant comme agent : l'écran affiche « Ouvert » et propose
+**« Composer »**. Le contrôle a été mené avec `souleymane.konate`, hors de ces
+trois-là, pour ne pas consommer leur accès.
+
+`tsc --noEmit` et ESLint sur les écrans touchés : propres.
+
 ### 10.4 Ce qui reste ouvert
 
 1. **Les canevas PDF** (point 10 du §9) — le seul écart qui demande une

@@ -108,21 +108,104 @@ api.interceptors.response.use(
 // ─── Messages d'erreur ───────────────────────────────────────────────────────
 
 /**
+ * Messages pour les pannes qui ne viennent pas de l'application, mais de ce
+ * qui se trouve entre le navigateur et elle : le relais Vite en
+ * développement, Nginx en exploitation, ou Django tombé avant d'avoir pu
+ * répondre en JSON.
+ *
+ * Dans ces cas-là le serveur applicatif n'a rien à dire — il n'a pas été
+ * joint, ou il n'a pas atteint le code qui formule les erreurs. Le numéro
+ * reste dans la phrase : c'est ce que l'utilisateur rapportera au support.
+ */
+const MESSAGES_PAR_STATUT: Record<number, string> = {
+    413: "Le fichier dépasse la taille autorisée.",
+    429: "Trop de demandes en peu de temps. Patientez avant de réessayer.",
+    500: "Le serveur n'a pas pu traiter la demande (erreur 500). "
+        + "Réessayez ; si cela se reproduit, prévenez l'administrateur.",
+    502: "Le serveur ne répond pas (erreur 502). "
+        + "Vérifiez qu'il est démarré, puis réessayez.",
+    503: "Le service est momentanément indisponible (erreur 503). "
+        + "Réessayez dans un instant.",
+    504: "Le serveur met trop de temps à répondre (erreur 504). Réessayez.",
+}
+
+/**
+ * Forme du corps d'erreur, telle que `core/exceptions.py` la normalise.
+ *
+ * `[champ: string]` couvre les erreurs de validation brutes de DRF, qui
+ * arrivent sous la forme `{ champ: ["message"] }` quand une vue répond sans
+ * passer par le gestionnaire global.
+ */
+interface CorpsErreur {
+    error?: { message?: string; details?: Record<string, unknown> | null }
+    detail?: unknown
+    [champ: string]: unknown
+}
+
+/**
+ * Vrai si le corps de la réponse est une page web, et non un message.
+ *
+ * Django en `DEBUG` répond en HTML dès que l'erreur échappe à DRF : 3 877
+ * octets pour une simple adresse inconnue sous `/api/`, **et la liste des
+ * routes de l'application** avec. Nginx et le relais Vite ont leurs propres
+ * pages. Rendue telle quelle dans une boîte d'alerte, cette page remplissait
+ * l'écran et donnait à lire la plomberie.
+ */
+function estUnePageWeb(corps: string): boolean {
+    const debut = corps.trimStart().slice(0, 200).toLowerCase()
+    return debut.startsWith('<!doctype')
+        || debut.startsWith('<html')
+        || debut.includes('<title')
+}
+
+/**
  * Extrait un message lisible d'une erreur de l'API.
  *
  * Le back-end normalise ses erreurs en `{ error: { code, message, details } }`
- * (voir core/exceptions.py).
+ * (voir core/exceptions.py) : c'est le cas courant, traité en dernier ici.
+ *
+ * Les cas traités avant sont ceux où **il n'y a pas de message du serveur**,
+ * et où la fonction rendait jusqu'ici ce qu'elle trouvait sous la main :
+ *
+ * - *aucune réponse* — le serveur n'a pas été joint. Axios pose alors son
+ *   propre texte, en anglais ;
+ * - *réponse sans corps exploitable* — quand Django est arrêté, le relais
+ *   Vite répond `500`, `text/plain`, **zéro octet** (mesuré). `response.data`
+ *   valait `''`, la fonction retombait sur `erreur.message` et l'écran de
+ *   connexion affichait « Request failed with status code 500 » ;
+ * - *réponse en HTML* — rendue intégralement, page de débogage comprise.
+ *
+ * Le `repli` du demandeur reste employé pour les statuts sans phrase dédiée.
+ * Il cède en revanche aux messages de transport : sur l'écran de connexion il
+ * vaut « Identifiants invalides. », et serveur éteint, cette phrase accuserait
+ * l'utilisateur d'une faute qu'il n'a pas commise.
  */
 export function messageErreurApi(
     erreur: unknown,
     repli = "Une erreur est survenue.",
 ): string {
-    const donnees = (erreur as AxiosError<Record<string, any>>)?.response?.data
-    if (!donnees) {
-        const message = (erreur as Error)?.message
-        return message && message !== 'Network Error' ? message : repli
+    // Une erreur qui ne vient pas d'Axios vient de notre propre code : son
+    // message est déjà écrit pour être lu.
+    if (!axios.isAxiosError(erreur)) {
+        return (erreur as Error)?.message || repli
     }
-    if (typeof donnees === 'string') return donnees
+
+    const reponse = (erreur as AxiosError<CorpsErreur | string>).response
+    if (!reponse) {
+        return erreur.code === 'ECONNABORTED'
+            ? "Le serveur met trop de temps à répondre. Réessayez."
+            : "Impossible de joindre le serveur. "
+              + "Vérifiez qu'il est démarré, puis réessayez."
+    }
+
+    const repliDuStatut = () => MESSAGES_PAR_STATUT[reponse.status] ?? repli
+
+    const donnees = reponse.data
+    if (!donnees) return repliDuStatut()
+    if (typeof donnees === 'string') {
+        const texte = donnees.trim()
+        return !texte || estUnePageWeb(texte) ? repliDuStatut() : texte
+    }
     if (donnees.error?.message) {
         const details = donnees.error.details
         if (details && typeof details === 'object') {

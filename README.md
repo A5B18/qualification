@@ -148,7 +148,7 @@ compte cumulant deux rôles (RG22). Mot de passe commun : **`password`**.
 | `boukary.traore` | Boukary TRAORÉ | instructeur |
 | `salimata.compaore` | Salimata COMPAORÉ | chef d'unité |
 | `rasmane.nikiema` | Rasmané NIKIEMA | responsable |
-| `aminata.sankara` | Aminata SANKARA | **agent + mentor** (RG22) — laissée **sans copie**, c'est par elle qu'on essaie la composition (UC15) |
+| `aminata.sankara` | Aminata SANKARA | **agent + mentor** (RG22) — qualifiée, elle porte l'évaluation de maintien |
 | `hamadou.diallo` | Hamadou DIALLO | agent (mentorat terminé et évalué) |
 
 > **Identifiant de connexion** : il est distinct du matricule et suit la
@@ -184,7 +184,7 @@ RG17 ne se voit pas.
 | Mes pièces | quatre pièces, toutes avec un PDF ouvrable | UC26 et RG24 |
 | Mon parcours · Périodes d'essai | essai à J-14, essai renouvelé puis concluant, mentorat en cours, mentorat terminé et noté, qualification dont le maintien est dans deux mois, stage en attente de résultat | RG2, RG3, RG5, RG8, RG19, RG20, UC11 |
 | Banque de questions · Générer | plus de mille questions sur les trois parties, une évaluation d'essai ouverte de cent questions | RG4, RG11, RG23 |
-| Mes évaluations · Composer | l'évaluation ouverte, que **seule Aminata SANKARA (0008)** n'a pas encore rendue | UC15 et RG18 : les deux autres agents y lisent « Déjà composée » |
+| Mes évaluations · Composer | l'évaluation de qualification ouverte par le semis, que **Bintou ZERBO (0011)**, **Adama SOMÉ (0010)** et **Karim OUATTARA (0012)** n'ont pas rendue | UC15 et RG18 : composer consomme l'accès, d'où trois agents vierges plutôt qu'un |
 
 Les PDF du jeu (pièces, supports) sont **réellement engendrés** par
 `core/pdf.py`, le même module que les rapports et le carnet : le dépôt ne
@@ -469,7 +469,15 @@ RG19), une qualification dont le maintien est dû dans deux mois (RG20) et un
 stage qualifiant en attente de résultat (UC11).
 
 Depuis le lot 3, il crée aussi la **banque de questions** et une **évaluation
-d'essai ouverte**, prête pour la composition.
+ouverte**, prête pour la composition.
+
+Son créneau part de **l'heure du semis** et court quatorze jours. Les
+évaluations semées portaient auparavant des dates fixes, et RG23 ferme la
+composition à `dateHeureFin` : quelques semaines plus tard aucune n'était plus
+ouverte, et l'écran de composition n'était plus atteignable — relevé le 30
+décembre 2026, six évaluations, zéro ouverte, la dernière close depuis le 21.
+Relancer `donnees_demo` rouvre un créneau ; la commande ne crée rien s'il en
+existe déjà un ouvert qu'un agent peut encore composer.
 
 La banque compte **plus de mille questions actives**, réparties sur les trois
 parties de RG4 — environ 250 « généralités ASECNA », 570 « connaissances
