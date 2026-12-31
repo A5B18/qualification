@@ -2362,6 +2362,62 @@ correspondants n'existent plus dans `asecna_qip`. Le fait est simplement
 signalé : le dépôt reste public jusqu'à la soutenance par votre décision du
 14 décembre, et je ne rouvre pas ce débat.
 
+### 10.23 Trois démonstrations rendues indépendantes de l'unité QIP (31 décembre 2026)
+
+Vous vous apprêtiez à faire la soutenance depuis RSI/MTO et vous avez demandé
+si les données suffisaient. Confronter les vingt-six cas d'utilisation à ce que
+l'unité contenait a donné : **vingt-deux démontrables directement**, et trois
+réserves.
+
+| Réserve | Nature |
+|---|---|
+| UC2 à UC5 — comptes, rôles, unités, journal | **pas un manque** : ces écrans sont réservés à l'administrateur, et le seul est rattaché à QIP. Il administre RSI/MTO sans difficulté ; seule la connexion se fait depuis un compte QIP. |
+| UC7 — renouveler un essai · UC25 — télécharger un document validé | démontrables **au bout d'une chaîne** seulement, et chacune consommait la démonstration précédente |
+| Étape « maintien échu » (RG14) | **hors d'atteinte** : la seule échéance dépassée du jeu appartenait à Souleymane KONATÉ, unité QIP |
+
+Trois situations ont été ajoutées à `_creer_unite_rsi()`, avec deux comptes de
+plus — l'unité en compte douze :
+
+- **`issouf.sanou` (RSI-DEMO-0011)** — qualification obtenue le 30/06/2024,
+  échéance de maintien au **30/06/2026**, donc dépassée de six mois.
+  `Qualification.echue` vaut `True` et `etape_parcours()` renvoie bien
+  `MAINTIEN_ECHU`.
+- **`rasmata.derme` (RSI-DEMO-0012)** — période d'essai évaluée à **55/100**,
+  donc non concluante au regard du seuil de réussite, et **jamais
+  renouvelée** : RG2 autorise encore un renouvellement, et un seul. L'unité QIP
+  n'offrait que Karim OUATTARA, dont le renouvellement est consommé — il
+  démontre le refus d'un second, pas le geste.
+- **Un second bordereau d'envoi, validé dès le semis**, sur le stage d'Issouf.
+  L'unité n'avait que celui d'Habibata, « en attente » : démontrer UC25 exigeait
+  de le valider d'abord, ce qui épuisait UC22. Les deux cas sont désormais
+  indépendants.
+
+Le conflit que cela laissait — rompre l'essai de Rasmata DERMÉ pour montrer
+« contrat rompu » aurait consommé le renouvellement, les deux gestes portant
+sur la même période — a été levé dans la foulée, à votre demande :
+**`alizeta.bance` (RSI-DEMO-0013)** porte une période d'essai rompue par
+`rompre()`, ni évaluable ni renouvelable (RG7). L'unité compte treize comptes
+et couvre **les huit étapes** de RG14 :
+
+| Étape | Agent |
+|---|---|
+| Recruté | `idrissa.sore` |
+| En période d'essai | `leonie.yameogo` |
+| Essai non concluant | `rasmata.derme` |
+| Contrat rompu | `alizeta.bance` |
+| En mentorat | `boubacar.nana` |
+| En formation | `fatimata.kiemde` |
+| Qualifié | `habibata.zoungrana` |
+| Maintien échu | `issouf.sanou` |
+
+La soutenance peut donc se mener entièrement depuis RSI/MTO, à la seule
+réserve des écrans d'administration (UC2 à UC5), qui demandent le compte
+administrateur — rattaché à QIP, mais sans périmètre d'unité (ENF2).
+
+`test_la_seconde_unite_couvre_les_situations_ajoutees` verrouille les trois :
+une échéance échue et l'étape correspondante, un essai non concluant non
+rompu, et un bordereau validé **plus** un bordereau en attente.
+
 ### 10.4 Ce qui reste ouvert
 
 1. **Les canevas PDF** (point 10 du §9) — le seul écart qui demande une

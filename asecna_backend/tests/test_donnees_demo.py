@@ -252,6 +252,74 @@ class TestJeuDeDemonstration(TestCase):
             'aucun carnet à viser dans la seconde unité (RG10)',
         )
 
+    def test_la_seconde_unite_couvre_les_situations_ajoutees(self):
+        """
+        Trois démonstrations ne dépendaient que de l'unité QIP : l'étape
+        « maintien échu », le renouvellement d'un essai (UC7) et le
+        téléchargement d'un document validé (UC25). La seconde unité les porte
+        désormais, puisque c'est depuis elle que la soutenance se fait.
+        """
+        from apps.comptes.models import Utilisateur
+        from apps.documents.models import Document, StatutDocument, TypeDocument
+        from apps.parcours.models import PeriodeEssai, Qualification
+        from apps.parcours.services import EtapeParcours, etape_parcours
+
+        unite = Utilisateur.objects.get(matricule='RSI-DEMO-0001').unite
+        agents = [u for u in Utilisateur.objects.filter(unite=unite)
+                  if u.aRole('agent')]
+
+        # 1 — une échéance de maintien déjà dépassée, pas seulement proche.
+        echues = [q for q in Qualification.objects.filter(
+            formation__agent__unite=unite) if q.echue]
+        self.assertTrue(echues, "aucune échéance de maintien échue dans RSI/MTO")
+
+        # RG14 — et, de proche en proche, les huit étapes du parcours, pour que
+        # la soutenance se mène entièrement depuis cette unité.
+        couvertes = {etape_parcours(agent) for agent in agents}
+        for etape in EtapeParcours:
+            self.assertIn(
+                etape, couvertes,
+                f"aucun agent de RSI/MTO à l'étape « {etape.label} »",
+            )
+
+        # 2 — un essai non concluant, que RG2 autorise encore à renouveler, et
+        # une rupture **sur une autre période** : rompre celle de l'agent non
+        # concluant consommerait le renouvellement, les deux gestes portant
+        # sur la même ligne.
+        aRenouveler = PeriodeEssai.objects.filter(
+            agent__unite=unite, concluante=False, contratRompu=False,
+        )
+        rompues = PeriodeEssai.objects.filter(
+            agent__unite=unite, contratRompu=True,
+        )
+        self.assertTrue(
+            aRenouveler.exists(),
+            'aucun essai non concluant à renouveler dans RSI/MTO (UC7)',
+        )
+        self.assertTrue(
+            rompues.exists(), 'aucun contrat rompu dans RSI/MTO (RG7)',
+        )
+        self.assertFalse(
+            set(aRenouveler.values_list('agent_id', flat=True))
+            & set(rompues.values_list('agent_id', flat=True)),
+            'le renouvellement et la rupture portent sur le même agent : '
+            'une démonstration consommerait l\'autre',
+        )
+
+        # 3 — un document validé, donc téléchargeable, et un en attente.
+        documents = Document.objects.filter(
+            type=TypeDocument.BORDEREAU_ENVOI,
+            formation__agent__unite=unite,
+        )
+        self.assertTrue(
+            documents.filter(statut=StatutDocument.VALIDE).exists(),
+            'aucun document validé dans RSI/MTO (UC25, RG17)',
+        )
+        self.assertTrue(
+            documents.filter(statut=StatutDocument.EN_ATTENTE).exists(),
+            'aucun document à valider dans RSI/MTO (UC22)',
+        )
+
     # ── UC24 — carnet ARCEP ─────────────────────────────────────────────────
 
     def test_uc24_un_carnet_valide_et_un_carnet_a_viser(self):

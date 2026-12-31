@@ -214,6 +214,11 @@ class Command(BaseCommand):
         ('0009', 'SORÉ', 'Idrissa', ['agent']),         # recruté, aucun parcours
         # RG22 — cumul de rôles, comme Aminata SANKARA côté QIP.
         ('0010', 'KIÉMDÉ', 'Fatimata', ['agent', 'mentor']),
+        # Ajoutés le 31 décembre 2026, pour que trois démonstrations ne
+        # dépendent plus de l'unité QIP : voir `_creer_unite_rsi()`.
+        ('0011', 'SANOU', 'Issouf', ['agent']),      # maintien déjà échu
+        ('0012', 'DERMÉ', 'Rasmata', ['agent']),     # essai non concluant
+        ('0013', 'BANCÉ', 'Alizeta', ['agent']),     # contrat rompu (RG7)
     ]
 
     def _creer_unite_rsi(self):
@@ -292,6 +297,11 @@ class Command(BaseCommand):
         enMentorat = compte('0007')
         qualifiee = compte('0008')
         cumul = compte('0010')
+        responsable = compte('0005')
+        instructeur = compte('0003')
+        maintienEchu = compte('0011')
+        aRenouveler = compte('0012')
+        contratRompu = compte('0013')
         if not all([chef, evaluateur, mentor, enEssai, enMentorat,
                     qualifiee, cumul]):
             return
@@ -383,6 +393,69 @@ class Command(BaseCommand):
             )
             lignes.append('  stage qualifiant en attente de résultat (UC11)')
 
+        # ── RG20 — une qualification dont le maintien est DÉJÀ échu ─────────
+        #
+        # Les échéances proches (RG20, alerte à trois mois) étaient couvertes ;
+        # l'échéance **dépassée** ne l'était qu'à l'unité QIP, par Souleymane
+        # KONATÉ. L'étape « maintien échu » de RG14 était donc hors d'atteinte
+        # depuis RSI/MTO.
+        if maintienEchu is not None and not Formation.objects.filter(
+            agent=maintienEchu,
+        ).exists():
+            obtention = ajouter_annees(ajouter_mois(aujourdhui, -6), -2)
+            stage = Formation.objects.create(
+                agent=maintienEchu, type=TypeFormation.STAGE_QUALIFIANT,
+                intitule='Qualification initiale MTO (EAMAC)',
+                dateDebut=ajouter_mois(obtention, -3),
+                dateFin=obtention,
+                resultat=True,
+            )
+            Qualification.objects.create(
+                formation=stage, dateObtention=obtention,
+            )
+            lignes.append(
+                '  qualification dont le maintien est échu depuis 6 mois '
+                '(RG20, étape « maintien échu »)'
+            )
+
+        # ── RG2 — un essai non concluant, renouvelable une fois (UC7) ───────
+        #
+        # Le renouvellement n'était démontrable nulle part : l'unité QIP n'a
+        # que Karim OUATTARA, dont le renouvellement est déjà consommé — il
+        # montre le **refus** d'un second, pas le geste lui-même.
+        if aRenouveler is not None and not PeriodeEssai.objects.filter(
+            agent=aRenouveler,
+        ).exists():
+            periode = PeriodeEssai.objects.create(
+                agent=aRenouveler, dateDebut=ajouter_mois(aujourdhui, -3),
+            )
+            periode.enregistrerResultat(
+                note=55, evaluateur=evaluateur,
+                avisChefUnite="Acquis techniques encore incomplets : "
+                              "l'essai mérite d'être renouvelé.",
+            )
+            lignes.append(
+                '  essai non concluant 55/100, renouvelable une fois (RG2, UC7)'
+            )
+
+        # ── RG7 — un contrat rompu pendant la période d'essai ───────────────
+        #
+        # Rompre l'essai de Rasmata DERMÉ aurait consommé le renouvellement
+        # ci-dessus : les deux gestes portent sur la même période. Alizeta
+        # BANCÉ porte donc la rupture, et l'unité couvre les huit étapes de
+        # RG14. Une rupture n'est jamais renouvelable : l'écran doit refuser.
+        if contratRompu is not None and not PeriodeEssai.objects.filter(
+            agent=contratRompu,
+        ).exists():
+            periode = PeriodeEssai.objects.create(
+                agent=contratRompu, dateDebut=ajouter_mois(aujourdhui, -4),
+            )
+            periode.rompre()
+            lignes.append(
+                '  contrat rompu pendant la période d\'essai : ni évaluable, '
+                'ni renouvelable (RG7)'
+            )
+
         # ── UC26 — des pièces réellement ouvrables ──────────────────────────
         pieces = [
             (enEssai, 'acteNaissance', "Acte de naissance",
@@ -423,7 +496,6 @@ class Command(BaseCommand):
         stage = Formation.objects.filter(
             agent=qualifiee, type=TypeFormation.STAGE_QUALIFIANT,
         ).order_by('-dateDebut').first()
-        instructeur = compte('0003')
         if (
             stage is not None and instructeur is not None
             and not Document.objects.filter(
@@ -436,6 +508,30 @@ class Command(BaseCommand):
             lignes.append(
                 "  bordereau d'envoi en attente : à valider ou à rejeter "
                 "(UC22) — son téléchargement est refusé (RG17)"
+            )
+
+        # ── UC25, RG17 — un document déjà validé, donc téléchargeable ───────
+        #
+        # Le seul document de l'unité était celui ci-dessus, « en attente » :
+        # le téléchargement ne s'y démontrait qu'après l'avoir validé, ce qui
+        # consommait du même coup la démonstration de UC22. Celui-ci est
+        # validé dès le semis, sur le stage de l'agent au maintien échu.
+        stageEchu = Formation.objects.filter(
+            agent=maintienEchu, type=TypeFormation.STAGE_QUALIFIANT,
+        ).first() if maintienEchu is not None else None
+        if (
+            stageEchu is not None and instructeur is not None
+            and responsable is not None
+            and not Document.objects.filter(
+                type=TypeDocument.BORDEREAU_ENVOI, formation=stageEchu,
+            ).exists()
+        ):
+            document = self._produire(
+                TypeDocument.BORDEREAU_ENVOI, instructeur, formation=stageEchu,
+            )
+            document.valider(approbateur=responsable)
+            lignes.append(
+                "  bordereau d'envoi validé : téléchargeable (UC25, RG17)"
             )
 
         # ── UC23, UC24 — un carnet visé et un carnet à viser ────────────────
