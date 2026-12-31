@@ -510,6 +510,11 @@ carnet **validé** par le chef d'unité, donc téléchargeable, et un carnet don
 le visa a été **relancé** par une activité consignée après la validation —
 c'est la situation qu'illustre RG10.
 
+Ce second cas **se consomme** : viser le carnet épuise la seule matière de
+UC24, et la tuile « Carnets à viser » retombe à zéro. Relancer la commande le
+rearme — elle consigne une activité de plus, et RG10 fait repasser le carnet
+« à viser ». Le carnet déjà validé, lui, n'est pas touché.
+
 ---
 
 ## 9. Mise en exploitation (ENF7)

@@ -2091,6 +2091,90 @@ trois-là, pour ne pas consommer leur accès.
 
 `tsc --noEmit` et ESLint sur les écrans touchés : propres.
 
+### 10.20 Une fuite RG15 et une démonstration consommée (31 décembre 2026)
+
+Vous avez demandé de vérifier que les démonstrations tiennent avec **un chef
+d'unité, un instructeur, un évaluateur et des agents d'une seule unité**. Les
+quatorze comptes `QIP-DEMO-` sont tous dans l'unité `QIP` : la réponse était
+oui. Mais en interrogeant l'API avec chacun d'eux, deux choses sont sorties
+que la lecture du code n'aurait pas données.
+
+#### Un agent voyait les échéances des autres
+
+`fatoumata.kabore` — simple agent, sans aucune qualification — obtenait les
+**deux échéances de maintien** de Souleymane KONATÉ et d'Aminata SANKARA en
+appelant `/api/v1/parcours/qualifications/echeances/`. Le menu lui cache le
+lien ; l'API répondait quand même.
+
+La cause est précise. `VueQualification.get_queryset()` porte bien la garde de
+RG15 — « l'agent ne voit que sa propre qualification ». L'action `echeances`,
+elle, n'appelle pas `get_queryset()` : elle interroge
+`services.maintiens_a_prevoir(unite)` directement, et ce service ne connaît
+que l'unité. Tout agent authentifié recevait donc l'unité entière.
+
+L'action applique maintenant la même garde que la liste : `peut_tout_voir()`
+pour les rôles d'encadrement et l'administrateur, filtre sur
+`formation__agent` pour l'agent. Mesuré après correction :
+
+| Compte | Rôle | Échéances reçues |
+|---|---|---|
+| `alassane.zongo` | administrateur | 7 (toutes unités) |
+| `salimata.compaore` | chef d'unité | 2 (son unité) |
+| `rasmane.nikiema` | responsable | 2 |
+| `mariam.ouedraogo` | évaluateur | 2 |
+| `aminata.sankara` | agent **+ mentor** (RG22) | 2 — le rôle mentor donne l'unité |
+| `souleymane.konate` | agent | **1, la sienne** |
+| `fatoumata.kabore` | agent sans qualification | **0** |
+
+Un test de non-régression verrouille le cas :
+`test_rg15_un_agent_ne_voit_que_sa_propre_echeance` crée deux échéances dans
+la même unité et vérifie qu'un agent n'en reçoit qu'une, la sienne, là où le
+chef d'unité en reçoit deux.
+
+#### La démonstration du visa se consommait
+
+« Carnets à viser » affichait **0** chez le chef d'unité : UC24 n'avait plus
+rien à montrer. Mon premier diagnostic visait le semis, puis RG10. Les deux
+étaient faux.
+
+`_creer_carnets()` fait bien ce qu'il faut : il valide un carnet, puis
+consigne une activité après le visa pour que RG10 le fasse repasser « non
+validé ». Et `ajouterElement()` applique bien RG10. La base a tranché : le
+carnet de Fatoumata KABORÉ portait `valide=True`, `dateValidation`
+**30 décembre 2026 à 21h31**, visé par `salimata.compaore` — pendant la revue
+des écrans du même jour. La démonstration n'était pas absente : elle avait été
+**consommée en la faisant**.
+
+C'est structurel, pas accidentel : viser un carnet épuise la seule matière de
+UC24, comme composer une évaluation épuise un accès (RG18, §10.19). Le semis
+n'y pouvait rien parce que sa garde était `if carnet.nombreElements == 0` — un
+carnet déjà rempli et visé ne repassait par aucune branche.
+
+Il en a désormais une seconde : si le carnet est validé, une activité de plus
+y est consignée, RG10 relance le visa, et « viser un carnet » redevient
+démontrable. Le carnet validé d'Aminata SANKARA n'est pas touché — le
+téléchargement d'un carnet visé reste démontrable de son côté.
+
+Mesuré après exécution : le chef d'unité voit **1 carnet à viser**
+(4 activités, non validé) et **1 carnet validé** téléchargeable.
+`test_uc24_le_visa_consomme_se_rearme_au_semis_suivant` vise le carnet,
+constate que la démonstration est épuisée, relance la commande et vérifie
+qu'elle est de nouveau disponible.
+
+#### Ce qui a été relevé sans être corrigé
+
+Trois écrans du module « parcours » ne sont **pas cantonnés à l'unité** du
+chef : son unité compte 7 périodes d'essai, il en voit 12 ; 2 mentorats, il en
+voit 7 ; 5 formations, il en voit 18. Les écrans Comptes, Carnets et
+Qualifications le sont. L'écart vient de `restreindre_a_l_agent()`, qui
+n'applique que RG15 : la règle protège l'agent, elle ne dit rien du périmètre
+d'un encadrant, et la décision E5 (§ tableau des écarts) n'a été portée que
+sur `comptes`. Ce n'est donc pas une violation d'une règle écrite, mais les
+captures du mémoire feront apparaître des agents `ASE-2024-…` à côté des
+vôtres. **Rien n'a été changé** : cela modifierait ce que voient des rôles
+existants, ce qui relève de votre décision, et se rattache au point 6 de
+§10.4.
+
 ### 10.4 Ce qui reste ouvert
 
 1. **Les canevas PDF** (point 10 du §9) — le seul écart qui demande une

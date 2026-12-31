@@ -483,6 +483,39 @@ class TestEcheanceMaintien(BaseParcours):
         self.assertEqual(reponse.status_code, status.HTTP_200_OK)
         self.assertEqual(reponse.data['count'], 1)
 
+    def test_rg15_un_agent_ne_voit_que_sa_propre_echeance(self):
+        """
+        RG15 — l'action `echeances` interroge le service de RG20, pas
+        `get_queryset()`. Sans garde explicite, elle renvoyait à n'importe
+        quel agent les échéances de son unité entière, y compris celles
+        d'agents qui ne sont pas lui.
+        """
+        aujourdhui = datetime.date.today()
+        proche = ajouter_annees(ajouter_mois(aujourdhui, 1), -2)
+        self.creer_qualification(proche)  # celle de self.agent
+        formation = Formation.objects.create(
+            agent=self.autreAgent, type=TypeFormation.STAGE_QUALIFIANT,
+            intitule='Qualification EAMAC', dateDebut=proche, dateFin=proche,
+            resultat=True,
+        )
+        sienne = Qualification.objects.create(
+            formation=formation, dateObtention=proche,
+        )
+
+        self.connecter(self.autreAgent)
+        reponse = self.client.get(reverse('qualification-echeances'))
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [ligne['id'] for ligne in reponse.data['results']], [sienne.pk],
+            "un agent ne doit voir que sa propre échéance",
+        )
+
+        # Le chef d'unité, lui, suit bien les deux agents de son unité.
+        self.client = APIClient()
+        self.connecter(self.chefUnite)
+        reponse = self.client.get(reverse('qualification-echeances'))
+        self.assertEqual(reponse.data['count'], 2)
+
     def test_listerParUnite_trie_par_echeance(self):
         self.creer_qualification(datetime.date(2025, 6, 1))
         formation = Formation.objects.create(

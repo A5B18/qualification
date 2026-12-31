@@ -429,8 +429,17 @@ class VueQualification(viewsets.ReadOnlyModelViewSet):
     def echeances(self, request):
         """RG20 — échéances à moins de 3 mois, triées par échéance."""
         utilisateur = request.user
-        unite = None if utilisateur.estAdministrateur else utilisateur.unite
-        proches = services.maintiens_a_prevoir(unite)
+        if peut_tout_voir(utilisateur):
+            unite = None if utilisateur.estAdministrateur else utilisateur.unite
+            proches = services.maintiens_a_prevoir(unite)
+        else:
+            # RG15 — un agent ne voit que sa propre échéance. La garde de
+            # `get_queryset()` ne s'appliquait pas ici : cette action
+            # interroge le service directement, et renvoyait donc à tout
+            # agent les échéances de son unité entière.
+            proches = services.maintiens_a_prevoir().filter(
+                formation__agent=utilisateur,
+            )
         donnees = QualificationSerializer(proches, many=True).data
         return Response({'count': len(donnees), 'results': donnees})
 

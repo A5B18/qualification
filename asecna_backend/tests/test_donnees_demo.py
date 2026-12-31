@@ -199,6 +199,38 @@ class TestJeuDeDemonstration(TestCase):
             "aucun carnet à viser : RG10 est indémontrable",
         )
 
+    def test_uc24_le_visa_consomme_se_rearme_au_semis_suivant(self):
+        """
+        La démonstration de UC24 se consomme : dès que le chef d'unité vise le
+        carnet, il n'y a plus rien à viser et la tuile « Carnets à viser »
+        retombe à zéro. C'est arrivé le 30 décembre 2026 pendant la revue des
+        écrans. Une nouvelle exécution de la commande doit rearmer la
+        démonstration, en consignant une activité de plus (RG10).
+        """
+        from apps.carnet.models import CarnetARCEP
+        from apps.comptes.models import Utilisateur
+
+        def a_viser():
+            return CarnetARCEP.objects.filter(
+                agent__matricule__startswith='QIP-DEMO-', valide=False,
+            ).exclude(elements=None)
+
+        carnet = a_viser().first()
+        self.assertIsNotNone(carnet, 'le semis ne laisse aucun carnet à viser')
+
+        # Le chef d'unité vise : la matière de la démonstration est consommée.
+        chef = Utilisateur.objects.get(matricule='QIP-DEMO-0006')
+        carnet.valider(chefUnite=chef)
+        self.assertFalse(
+            a_viser().exists(), 'le visa aurait dû épuiser la démonstration',
+        )
+
+        call_command('donnees_demo', verbosity=0)
+        self.assertTrue(
+            a_viser().exists(),
+            "le semis ne rearme pas « viser un carnet » une fois le visa posé",
+        )
+
     def test_uc24_le_carnet_valide_se_telecharge(self):
         from apps.carnet.models import CarnetARCEP
 

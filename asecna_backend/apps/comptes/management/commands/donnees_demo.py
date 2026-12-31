@@ -1112,6 +1112,10 @@ class Command(BaseCommand):
           - un carnet **validé**, donc téléchargeable ;
           - un carnet dont la validation a été **relancée** par un ajout
             postérieur au visa (RG10), donc à viser de nouveau.
+
+        Le second cas se consomme : une fois le carnet visé, « viser un
+        carnet » n'a plus de matière. Une nouvelle exécution le rearme en
+        consignant une activité de plus, ce que RG10 suffit à traduire.
         """
         import datetime
 
@@ -1181,6 +1185,26 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"  {agent.matricule} : visa relancé par un ajout postérieur "
                 f"(RG10), carnet à viser de nouveau"
+            )
+        elif carnet.valide:
+            # La démonstration de UC24 se consomme : dès que le chef d'unité
+            # vise ce carnet, il n'y a plus rien à viser et la tuile
+            # « Carnets à viser » retombe à zéro. Une activité de plus relance
+            # la validation (RG10) et rearme la démonstration. Le carnet
+            # validé d'Aminata SANKARA reste intact : le téléchargement d'un
+            # carnet visé demeure démontrable de son côté.
+            element = carnet.ajouterElement(
+                date=aujourdhui,
+                nature='Relevé des paramètres du VOR après intervention',
+                description="Consigné après le visa : la validation est à refaire.",
+            )
+            element.dureeHeures = 2.0
+            element.save(update_fields=['dureeHeures'])
+            carnet.refresh_from_db()
+            self.stdout.write(
+                f"  {agent.matricule} : carnet déjà visé — une activité "
+                f"consignée ce jour relance le visa (RG10), « viser un "
+                f"carnet » redevient démontrable"
             )
 
     # =========================================================================
