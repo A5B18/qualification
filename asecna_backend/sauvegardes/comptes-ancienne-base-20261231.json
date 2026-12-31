@@ -1,0 +1,2752 @@
+[
+{
+  "model": "comptes.utilisateur",
+  "pk": 204,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$daJ9PUORYOD0NLHPogT5Wp$RXo1F7K8cP3ksFjLxdEQQL3C74ossIfby9NuXG1G10g=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "125486",
+    "identifiant": "aude.bouda",
+    "nom": "BOUDA",
+    "prenom": "Aude",
+    "email": "christellebouda20@gmail.com",
+    "dateRecrutement": "2026-12-29",
+    "actif": true,
+    "unite": 4,
+    "telephone": "78596321",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-12-30T21:29:51.044Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 24,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$qMptmKlAvPb9IdswIMoeys$/MqOzbxWIfZJ9ECPbb6m/NlgQUgZbGkbFs7P4G9GE+E=",
+    "last_login": "2026-12-07T12:34:20.714Z",
+    "is_superuser": true,
+    "matricule": "ASE-2024-0001",
+    "identifiant": "directeur.general",
+    "nom": "GENERAL",
+    "prenom": "Directeur",
+    "email": "ase-2024-0001@asecna.sn",
+    "dateRecrutement": null,
+    "actif": false,
+    "unite": 1,
+    "telephone": "",
+    "photo": "",
+    "is_staff": true,
+    "dateCreation": "2026-11-12T11:39:03.030Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 25,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$DeV4v4IlUT8kKiJxy4hjch$fvbuzjzdXasvmG6ocHq5GMVXDytqmaCVo7MGvS8wiyE=",
+    "last_login": "2026-11-29T01:19:25.790Z",
+    "is_superuser": false,
+    "matricule": "ASE-2024-0010",
+    "identifiant": "amadou.diallo",
+    "nom": "DIALLO",
+    "prenom": "Amadou",
+    "email": "ase-2024-0010@asecna.sn",
+    "dateRecrutement": "2015-12-08",
+    "actif": false,
+    "unite": 1,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:03.734Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 26,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$cqDyMc0qwwIv2gGlXixwNb$uMw2VoffFgucE3KhcQt1585Pk2ELbasiw9at3KiOkiI=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0011",
+    "identifiant": "ousmane.ndiaye",
+    "nom": "NDIAYE",
+    "prenom": "Ousmane",
+    "email": "ase-2024-0011@asecna.sn",
+    "dateRecrutement": "2016-06-25",
+    "actif": false,
+    "unite": 2,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:04.394Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 27,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$orE4fUBYF8H2ezRmFp8MvN$cHnpEAnbIrjcSlt7hvKF23MDcDtV6v+VI1y0Y1LHpPU=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0012",
+    "identifiant": "fatou.sarr",
+    "nom": "SARR",
+    "prenom": "Fatou",
+    "email": "ase-2024-0012@asecna.sn",
+    "dateRecrutement": "2016-10-03",
+    "actif": false,
+    "unite": 3,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:05.069Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 28,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$kJOAiKp18jNAw8SHSCt6Tg$h9HqukOeLcICP8/ZbkJ9kGyERe7mdXiCd/jHuCbjRq4=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0013",
+    "identifiant": "ibrahima.fall",
+    "nom": "FALL",
+    "prenom": "Ibrahima",
+    "email": "ase-2024-0013@asecna.sn",
+    "dateRecrutement": "2017-04-21",
+    "actif": false,
+    "unite": 4,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:05.783Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 29,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$ln3esWrvnUy0yKvewHR6Cs$yNZMdEVKKbUemfrWrjmCupQUdCjSjukL3PTHnT7wWPo=",
+    "last_login": "2026-11-26T10:23:15.794Z",
+    "is_superuser": false,
+    "matricule": "ASE-2024-0020",
+    "identifiant": "moussa.traore",
+    "nom": "TRAORE",
+    "prenom": "Moussa",
+    "email": "ase-2024-0020@asecna.sn",
+    "dateRecrutement": "2018-09-03",
+    "actif": false,
+    "unite": 1,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:06.427Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 30,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$3WRN8Kbtw7y3csEpQG1ohj$FUe7OuzA8/vfSx+CE5rFtYrlgYIPZhBR8TTN1fP/HF4=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0021",
+    "identifiant": "aminata.cisse",
+    "nom": "CISSE",
+    "prenom": "Aminata",
+    "email": "ase-2024-0021@asecna.sn",
+    "dateRecrutement": "2018-12-12",
+    "actif": false,
+    "unite": 2,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:06.925Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 31,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$jWDUwqnE1yWAILBiEUXGFL$k/GTyjo4xsgulT+un8St1yRuXrMM7cuJvVOIxHAPfyo=",
+    "last_login": "2026-11-29T12:21:33.055Z",
+    "is_superuser": false,
+    "matricule": "ASE-2024-0030",
+    "identifiant": "kofi.mensah",
+    "nom": "MENSAH",
+    "prenom": "Kofi",
+    "email": "ase-2024-0030@asecna.sn",
+    "dateRecrutement": "2019-03-22",
+    "actif": false,
+    "unite": 3,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:07.389Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 34,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$eLbhAXOUmgGBIXcQUELepQ$umDGJVCJ8MZ0cO36OFZV0bsro5s31iV7H8IkTtCR9c4=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0031",
+    "identifiant": "mariama.kane",
+    "nom": "KANE",
+    "prenom": "Mariama",
+    "email": "ase-2024-0031@asecna.sn",
+    "dateRecrutement": "2019-06-30",
+    "actif": false,
+    "unite": 1,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:09.711Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 32,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$5nxhs1Yf2eg0MmliuO4GNu$we90piDDPySXA44EYIL9XKF+qjXPLRlOedlGXFoDz8s=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0040",
+    "identifiant": "awa.seck",
+    "nom": "SECK",
+    "prenom": "Awa",
+    "email": "ase-2024-0040@asecna.sn",
+    "dateRecrutement": "2019-10-08",
+    "actif": false,
+    "unite": 2,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:07.998Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 33,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$r8THsL01tKdK7BxTjZPl26$/LcAW6pJXzuI8IHNnz4XR/oSNzGUQtG2x3vEIXkORyM=",
+    "last_login": "2026-11-12T12:11:19.365Z",
+    "is_superuser": false,
+    "matricule": "ASE-2024-0050",
+    "identifiant": "cheikh.ba",
+    "nom": "BA",
+    "prenom": "Cheikh",
+    "email": "ase-2024-0050@asecna.sn",
+    "dateRecrutement": "2020-01-16",
+    "actif": false,
+    "unite": 3,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:08.794Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 35,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$Sj5UnnKXICx9Qrgol4eKyT$fkNDRJlVRiQghR88ajn8d9OT7V5ZOiCTrxnnaA3j+6s=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0100",
+    "identifiant": "seydou.keita",
+    "nom": "KEITA",
+    "prenom": "Seydou",
+    "email": "ase-2024-0100@asecna.sn",
+    "dateRecrutement": "2026-10-31",
+    "actif": false,
+    "unite": 1,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:10.642Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 36,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$ENEbmlBaBoWNEwthSPMTnS$CGALwcASf04daJ9BF1LmNo55ejDUhruIumI+VkxfNw0=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0101",
+    "identifiant": "khadija.mbaye",
+    "nom": "MBAYE",
+    "prenom": "Khadija",
+    "email": "ase-2024-0101@asecna.sn",
+    "dateRecrutement": "2026-08-27",
+    "actif": false,
+    "unite": 2,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:11.175Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 37,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$IVAaVZboeEu8G4EbEKAz7y$vtmlCKyK8CGDpzEkeG60y3FOSBhlVUL0rrXNJyISo1c=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0102",
+    "identifiant": "lamine.gueye",
+    "nom": "GUEYE",
+    "prenom": "Lamine",
+    "email": "ase-2024-0102@asecna.sn",
+    "dateRecrutement": "2026-05-04",
+    "actif": false,
+    "unite": 3,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:11.725Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 38,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$DMIl1dY6XWoPL7YRk5XiNq$aW9Jqs1POcN4imED5JRNlXScexK3DobLlRZlzb6+I6Y=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0103",
+    "identifiant": "ndeye.diop",
+    "nom": "DIOP",
+    "prenom": "Ndeye",
+    "email": "ase-2024-0103@asecna.sn",
+    "dateRecrutement": "2025-10-16",
+    "actif": false,
+    "unite": 4,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:12.273Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 39,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$fNNX7KzCzLgn3sam5Co7VC$LcrQiRP+UMi6P0MHfwgj6Nv5YNPwAhYzFVJJde7aRHA=",
+    "last_login": "2026-11-26T10:14:26.423Z",
+    "is_superuser": false,
+    "matricule": "ASE-2024-0104",
+    "identifiant": "babacar.sow",
+    "nom": "SOW",
+    "prenom": "Babacar",
+    "email": "ase-2024-0104@asecna.sn",
+    "dateRecrutement": "2024-06-03",
+    "actif": false,
+    "unite": 1,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:13.023Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 40,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$ryRy7dO1zASk8ETP2WhQFh$N38p9vpvDydu3MUC/73bSmWe6VxaMSaAjthniffwfww=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0105",
+    "identifiant": "rokhaya.thiam",
+    "nom": "THIAM",
+    "prenom": "Rokhaya",
+    "email": "ase-2024-0105@asecna.sn",
+    "dateRecrutement": "2023-11-16",
+    "actif": false,
+    "unite": 2,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:13.598Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 41,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$iglIkavehK0LOK9PLwOyBK$RdhlQKuQ+Rq7LZCsOOsdPJGpK4Z2yaIznp3EPD0GIec=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0106",
+    "identifiant": "malick.sy",
+    "nom": "SY",
+    "prenom": "Malick",
+    "email": "ase-2024-0106@asecna.sn",
+    "dateRecrutement": "2022-10-12",
+    "actif": false,
+    "unite": 3,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:14.067Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 42,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$SXfTgmalPAPK7jgcPp8qjf$oOdtS1RrLeru/aR++5K0DsaEaq7DlUR3qNax65gi5SQ=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0107",
+    "identifiant": "aissatou.barry",
+    "nom": "BARRY",
+    "prenom": "Aissatou",
+    "email": "ase-2024-0107@asecna.sn",
+    "dateRecrutement": "2002-03-31",
+    "actif": false,
+    "unite": 4,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:14.553Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 43,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$NyQ6PYfbuYUvktgdftCsTX$a5yriU1jP30MHVh/MLbaNJrzAu1JUWkjeywb+fhouek=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0110",
+    "identifiant": "oumar.camara",
+    "nom": "CAMARA",
+    "prenom": "Oumar",
+    "email": "ase-2024-0110@asecna.sn",
+    "dateRecrutement": "2026-09-01",
+    "actif": false,
+    "unite": 1,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:15.079Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 44,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$A0CSqBEwvONLb2RXzqubVM$p6TMcmRuEYbX7Bo41zkVIaOhHwHSg3st39drSQUErIU=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0111",
+    "identifiant": "sokhna.lo",
+    "nom": "LO",
+    "prenom": "Sokhna",
+    "email": "ase-2024-0111@asecna.sn",
+    "dateRecrutement": "2026-06-23",
+    "actif": false,
+    "unite": 2,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:15.546Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 45,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$0yuu0YtxP1U8VfMTdo2zsi$hqEnkhRTR2NUfFMzCIMqB2d5oEUnwVMlj5S6GcqQco8=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0112",
+    "identifiant": "alioune.diagne",
+    "nom": "DIAGNE",
+    "prenom": "Alioune",
+    "email": "ase-2024-0112@asecna.sn",
+    "dateRecrutement": "2026-05-04",
+    "actif": false,
+    "unite": 3,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:16.311Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.utilisateur",
+  "pk": 46,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$At3BANYHFoLlxotyV7Gpzg$jh++q0D3xaUVaXhBmXIe+CvXpxF3a+GKKsSAgt/p1KM=",
+    "last_login": null,
+    "is_superuser": false,
+    "matricule": "ASE-2024-0113",
+    "identifiant": "bineta.niang",
+    "nom": "NIANG",
+    "prenom": "Bineta",
+    "email": "ase-2024-0113@asecna.sn",
+    "dateRecrutement": "2026-01-24",
+    "actif": false,
+    "unite": 4,
+    "telephone": "",
+    "photo": "",
+    "is_staff": false,
+    "dateCreation": "2026-11-12T11:39:17.109Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 1,
+  "fields": {
+    "utilisateur": 24,
+    "role": 1,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:03.733Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 2,
+  "fields": {
+    "utilisateur": 25,
+    "role": 6,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:04.393Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 3,
+  "fields": {
+    "utilisateur": 26,
+    "role": 6,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:05.068Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 4,
+  "fields": {
+    "utilisateur": 27,
+    "role": 6,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:05.782Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 5,
+  "fields": {
+    "utilisateur": 28,
+    "role": 6,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:06.426Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 6,
+  "fields": {
+    "utilisateur": 29,
+    "role": 3,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:06.924Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 7,
+  "fields": {
+    "utilisateur": 30,
+    "role": 3,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:07.389Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 8,
+  "fields": {
+    "utilisateur": 31,
+    "role": 4,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:07.996Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 9,
+  "fields": {
+    "utilisateur": 32,
+    "role": 5,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:08.793Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 10,
+  "fields": {
+    "utilisateur": 33,
+    "role": 7,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:09.710Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 11,
+  "fields": {
+    "utilisateur": 34,
+    "role": 4,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:10.590Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 12,
+  "fields": {
+    "utilisateur": 34,
+    "role": 3,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:10.592Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 13,
+  "fields": {
+    "utilisateur": 35,
+    "role": 2,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:11.171Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 14,
+  "fields": {
+    "utilisateur": 36,
+    "role": 2,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:11.722Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 15,
+  "fields": {
+    "utilisateur": 37,
+    "role": 2,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:12.270Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 16,
+  "fields": {
+    "utilisateur": 38,
+    "role": 2,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:13.019Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 17,
+  "fields": {
+    "utilisateur": 39,
+    "role": 2,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:13.594Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 18,
+  "fields": {
+    "utilisateur": 40,
+    "role": 2,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:14.064Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 19,
+  "fields": {
+    "utilisateur": 41,
+    "role": 2,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:14.548Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 20,
+  "fields": {
+    "utilisateur": 42,
+    "role": 2,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:15.077Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 21,
+  "fields": {
+    "utilisateur": 43,
+    "role": 2,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:15.544Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 22,
+  "fields": {
+    "utilisateur": 44,
+    "role": 2,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:16.307Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 23,
+  "fields": {
+    "utilisateur": 45,
+    "role": 2,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:17.106Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 24,
+  "fields": {
+    "utilisateur": 46,
+    "role": 2,
+    "attribuePar": null,
+    "dateAttribution": "2026-11-12T11:39:17.781Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "comptes.attributionrole",
+  "pk": 189,
+  "fields": {
+    "utilisateur": 204,
+    "role": 2,
+    "attribuePar": 188,
+    "dateAttribution": "2026-12-30T21:29:51.723Z",
+    "dateRevocation": null,
+    "active": true
+  }
+},
+{
+  "model": "parcours.periodeessai",
+  "pk": 44,
+  "fields": {
+    "agent": 36,
+    "dateDebut": "2026-10-29",
+    "dateFin": "2027-01-29",
+    "nombreRenouvellements": 0,
+    "concluante": null,
+    "contratRompu": true,
+    "note": null,
+    "dateFinReelle": null,
+    "avisChefUnite": "",
+    "avisMentor": "",
+    "evaluePar": null,
+    "dateCreation": "2026-11-18T16:25:41.851Z",
+    "dateModification": "2026-12-02T10:08:27.307Z"
+  }
+},
+{
+  "model": "parcours.periodeessai",
+  "pk": 43,
+  "fields": {
+    "agent": 43,
+    "dateDebut": "2026-08-30",
+    "dateFin": "2026-11-30",
+    "nombreRenouvellements": 0,
+    "concluante": null,
+    "contratRompu": false,
+    "note": null,
+    "dateFinReelle": null,
+    "avisChefUnite": "",
+    "avisMentor": "",
+    "evaluePar": null,
+    "dateCreation": "2026-11-18T16:25:41.846Z",
+    "dateModification": "2026-11-30T23:01:49.819Z"
+  }
+},
+{
+  "model": "parcours.periodeessai",
+  "pk": 45,
+  "fields": {
+    "agent": 44,
+    "dateDebut": "2026-06-21",
+    "dateFin": "2026-09-21",
+    "nombreRenouvellements": 0,
+    "concluante": true,
+    "contratRompu": false,
+    "note": "85.00",
+    "dateFinReelle": "2026-09-19",
+    "avisChefUnite": "Très bonne intégration, aptitudes confirmées.",
+    "avisMentor": "",
+    "evaluePar": 31,
+    "dateCreation": "2026-11-18T16:25:41.857Z",
+    "dateModification": "2026-11-30T23:01:49.816Z"
+  }
+},
+{
+  "model": "parcours.periodeessai",
+  "pk": 46,
+  "fields": {
+    "agent": 45,
+    "dateDebut": "2026-05-02",
+    "dateFin": "2026-11-02",
+    "nombreRenouvellements": 1,
+    "concluante": null,
+    "contratRompu": false,
+    "note": "55.00",
+    "dateFinReelle": null,
+    "avisChefUnite": "Résultats insuffisants, une seconde tentative est accordée.",
+    "avisMentor": "",
+    "evaluePar": 31,
+    "dateCreation": "2026-11-18T16:25:41.867Z",
+    "dateModification": "2026-11-30T23:01:49.821Z"
+  }
+},
+{
+  "model": "parcours.periodeessai",
+  "pk": 48,
+  "fields": {
+    "agent": 46,
+    "dateDebut": "2026-01-22",
+    "dateFin": "2026-07-22",
+    "nombreRenouvellements": 1,
+    "concluante": false,
+    "contratRompu": false,
+    "note": "61.00",
+    "dateFinReelle": "2026-07-31",
+    "avisChefUnite": "Échec de la 1re tentative.\n---\nÉchec de la 2e et dernière tentative — agent non retenu.",
+    "avisMentor": "",
+    "evaluePar": 31,
+    "dateCreation": "2026-11-18T16:25:41.886Z",
+    "dateModification": "2026-11-30T23:01:49.829Z"
+  }
+},
+{
+  "model": "parcours.mentorat",
+  "pk": 31,
+  "fields": {
+    "mentore": 37,
+    "mentor": 29,
+    "dateDebut": "2026-07-21",
+    "dateFin": null,
+    "objectifs": "Prise en main des équipements CNS.",
+    "note": null,
+    "appreciation": "",
+    "reussi": null,
+    "observations": "",
+    "chefUnite": 27,
+    "dateCreation": "2026-11-18T16:25:41.971Z",
+    "dateModification": "2026-11-18T16:25:41.971Z"
+  }
+},
+{
+  "model": "parcours.mentorat",
+  "pk": 32,
+  "fields": {
+    "mentore": 36,
+    "mentor": 30,
+    "dateDebut": "2026-07-21",
+    "dateFin": null,
+    "objectifs": "Autonomie sur la supervision réseau.",
+    "note": null,
+    "appreciation": "Avis du mentor renseigné.",
+    "reussi": null,
+    "observations": "Progression régulière, bonne implication.",
+    "chefUnite": 26,
+    "dateCreation": "2026-11-18T16:25:41.990Z",
+    "dateModification": "2026-11-18T16:25:41.990Z"
+  }
+},
+{
+  "model": "parcours.mentorat",
+  "pk": 33,
+  "fields": {
+    "mentore": 44,
+    "mentor": 29,
+    "dateDebut": "2026-07-21",
+    "dateFin": "2026-11-08",
+    "objectifs": "Maîtrise des procédures d'exploitation.",
+    "note": null,
+    "appreciation": "Avis du mentor renseigné.",
+    "reussi": null,
+    "observations": "Objectifs atteints.",
+    "chefUnite": 26,
+    "dateCreation": "2026-11-18T16:25:41.999Z",
+    "dateModification": "2026-11-18T16:25:41.999Z"
+  }
+},
+{
+  "model": "parcours.mentorat",
+  "pk": 35,
+  "fields": {
+    "mentore": 39,
+    "mentor": 29,
+    "dateDebut": "2026-07-21",
+    "dateFin": "2026-11-08",
+    "objectifs": "Mentorat de fin de parcours.",
+    "note": null,
+    "appreciation": "Avis du mentor renseigné.",
+    "reussi": null,
+    "observations": "Agent pleinement opérationnel.",
+    "chefUnite": 25,
+    "dateCreation": "2026-11-18T16:25:42.011Z",
+    "dateModification": "2026-11-18T16:25:42.011Z"
+  }
+},
+{
+  "model": "parcours.mentorat",
+  "pk": 34,
+  "fields": {
+    "mentore": 38,
+    "mentor": 30,
+    "dateDebut": "2026-07-21",
+    "dateFin": "2026-11-30",
+    "objectifs": "Habilitation énergie et groupes électrogènes.",
+    "note": null,
+    "appreciation": "Avis du mentor renseigné.",
+    "reussi": null,
+    "observations": "Observations incomplètes.",
+    "chefUnite": 28,
+    "dateCreation": "2026-11-18T16:25:42.005Z",
+    "dateModification": "2026-11-18T16:25:42.005Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 9,
+  "fields": {
+    "agent": 39,
+    "type": "maintien",
+    "intitule": "Maintien de compétences CNS",
+    "dateDebut": "2026-12-13",
+    "dateFin": null,
+    "resultat": null,
+    "lieu": "",
+    "compteRendu": "Contrôle biennal programmé.",
+    "specialite": 3,
+    "dateCreation": "2026-11-30T23:01:51.264Z",
+    "dateModification": "2026-11-30T23:01:51.265Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 13,
+  "fields": {
+    "agent": 29,
+    "type": "maintien",
+    "intitule": "Maintien de compétences CNS",
+    "dateDebut": "2026-11-03",
+    "dateFin": "2026-11-18",
+    "resultat": null,
+    "lieu": "",
+    "compteRendu": "Dispensé : agent en mission longue durée.",
+    "specialite": 3,
+    "dateCreation": "2026-11-30T23:01:51.268Z",
+    "dateModification": "2026-11-30T23:01:51.268Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 15,
+  "fields": {
+    "agent": 40,
+    "type": "maintien",
+    "intitule": "Maintien de compétences CNS",
+    "dateDebut": "2026-10-31",
+    "dateFin": null,
+    "resultat": null,
+    "lieu": "",
+    "compteRendu": "ÉCHÉANCE DÉPASSÉE — contrôle à planifier d'urgence.",
+    "specialite": 3,
+    "dateCreation": "2026-11-30T23:01:51.270Z",
+    "dateModification": "2026-11-30T23:01:51.270Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 3,
+  "fields": {
+    "agent": 37,
+    "type": "stageNonQualifiant",
+    "intitule": "Atelier météorologie aéronautique",
+    "dateDebut": "2026-10-19",
+    "dateFin": "2026-10-22",
+    "resultat": true,
+    "lieu": "ASECNA Dakar",
+    "compteRendu": "Rapport de stage renseigné.",
+    "specialite": 2,
+    "dateCreation": "2026-11-30T23:01:51.249Z",
+    "dateModification": "2026-11-30T23:01:51.249Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 11,
+  "fields": {
+    "agent": 25,
+    "type": "maintien",
+    "intitule": "Maintien de compétences CNS",
+    "dateDebut": "2026-10-09",
+    "dateFin": "2026-11-18",
+    "resultat": true,
+    "lieu": "",
+    "compteRendu": "Maintien validé.",
+    "specialite": 3,
+    "dateCreation": "2026-11-30T23:01:51.267Z",
+    "dateModification": "2026-11-30T23:01:51.267Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 17,
+  "fields": {
+    "agent": 41,
+    "type": "maintien",
+    "intitule": "Maintien de compétences CNS",
+    "dateDebut": "2026-09-21",
+    "dateFin": "2026-11-20",
+    "resultat": false,
+    "lieu": "",
+    "compteRendu": "Échec du maintien — agent suspendu.",
+    "specialite": 3,
+    "dateCreation": "2026-11-30T23:01:51.271Z",
+    "dateModification": "2026-11-30T23:01:51.271Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 1,
+  "fields": {
+    "agent": 38,
+    "type": "stageQualifiant",
+    "intitule": "Qualification initiale RSI (EAMAC)",
+    "dateDebut": "2026-09-19",
+    "dateFin": "2027-01-17",
+    "resultat": null,
+    "lieu": "EAMAC Niamey",
+    "compteRendu": "",
+    "specialite": 5,
+    "dateCreation": "2026-11-30T23:01:51.242Z",
+    "dateModification": "2026-11-30T23:01:51.242Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 20,
+  "fields": {
+    "agent": 40,
+    "type": "stageQualifiant",
+    "intitule": "Qualification EAMAC",
+    "dateDebut": "2024-09-11",
+    "dateFin": "2024-09-11",
+    "resultat": true,
+    "lieu": "",
+    "compteRendu": "Formation reconstituée à partir de la date de qualification enregistrée avant le lot 2.",
+    "specialite": null,
+    "dateCreation": "2026-11-30T23:01:51.297Z",
+    "dateModification": "2026-11-30T23:01:51.297Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 2,
+  "fields": {
+    "agent": 39,
+    "type": "stageQualifiant",
+    "intitule": "Qualification initiale CNS (EAMAC)",
+    "dateDebut": "2024-09-09",
+    "dateFin": "2025-01-07",
+    "resultat": true,
+    "lieu": "EAMAC Niamey",
+    "compteRendu": "Rapport de stage renseigné.",
+    "specialite": 3,
+    "dateCreation": "2026-11-30T23:01:51.248Z",
+    "dateModification": "2026-11-30T23:01:51.248Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 21,
+  "fields": {
+    "agent": 41,
+    "type": "stageQualifiant",
+    "intitule": "Qualification EAMAC",
+    "dateDebut": "2023-08-08",
+    "dateFin": "2023-08-08",
+    "resultat": true,
+    "lieu": "",
+    "compteRendu": "Formation reconstituée à partir de la date de qualification enregistrée avant le lot 2.",
+    "specialite": null,
+    "dateCreation": "2026-11-30T23:01:51.302Z",
+    "dateModification": "2026-11-30T23:01:51.302Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 4,
+  "fields": {
+    "agent": 41,
+    "type": "stageQualifiant",
+    "intitule": "Qualification initiale CNS (EAMAC)",
+    "dateDebut": "2023-04-28",
+    "dateFin": "2023-08-26",
+    "resultat": false,
+    "lieu": "EAMAC Niamey",
+    "compteRendu": "Rapport de stage renseigné.",
+    "specialite": 3,
+    "dateCreation": "2026-11-30T23:01:51.249Z",
+    "dateModification": "2026-11-30T23:01:51.249Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 19,
+  "fields": {
+    "agent": 25,
+    "type": "stageQualifiant",
+    "intitule": "Qualification EAMAC",
+    "dateDebut": "2017-01-11",
+    "dateFin": "2017-01-11",
+    "resultat": true,
+    "lieu": "",
+    "compteRendu": "Formation reconstituée à partir de la date de qualification enregistrée avant le lot 2.",
+    "specialite": null,
+    "dateCreation": "2026-11-30T23:01:51.284Z",
+    "dateModification": "2026-11-30T23:01:51.284Z"
+  }
+},
+{
+  "model": "parcours.formation",
+  "pk": 22,
+  "fields": {
+    "agent": 42,
+    "type": "stageQualifiant",
+    "intitule": "Qualification EAMAC",
+    "dateDebut": "2004-12-25",
+    "dateFin": "2004-12-25",
+    "resultat": true,
+    "lieu": "",
+    "compteRendu": "Formation reconstituée à partir de la date de qualification enregistrée avant le lot 2.",
+    "specialite": null,
+    "dateCreation": "2026-11-30T23:01:51.310Z",
+    "dateModification": "2026-11-30T23:01:51.310Z"
+  }
+},
+{
+  "model": "parcours.qualification",
+  "pk": 5,
+  "fields": {
+    "formation": 22,
+    "dateObtention": "2004-12-25",
+    "dateEcheanceMaintien": "2006-12-25",
+    "dateCreation": "2026-11-30T23:01:51.313Z",
+    "dateModification": "2026-11-30T23:01:51.313Z"
+  }
+},
+{
+  "model": "parcours.qualification",
+  "pk": 4,
+  "fields": {
+    "formation": 21,
+    "dateObtention": "2023-08-08",
+    "dateEcheanceMaintien": "2026-09-21",
+    "dateCreation": "2026-11-30T23:01:51.305Z",
+    "dateModification": "2026-11-30T23:01:51.305Z"
+  }
+},
+{
+  "model": "parcours.qualification",
+  "pk": 1,
+  "fields": {
+    "formation": 19,
+    "dateObtention": "2017-01-11",
+    "dateEcheanceMaintien": "2026-10-11",
+    "dateCreation": "2026-11-30T23:01:51.287Z",
+    "dateModification": "2026-11-30T23:01:51.287Z"
+  }
+},
+{
+  "model": "parcours.qualification",
+  "pk": 3,
+  "fields": {
+    "formation": 20,
+    "dateObtention": "2024-09-11",
+    "dateEcheanceMaintien": "2026-10-31",
+    "dateCreation": "2026-11-30T23:01:51.300Z",
+    "dateModification": "2026-11-30T23:01:51.300Z"
+  }
+},
+{
+  "model": "parcours.qualification",
+  "pk": 2,
+  "fields": {
+    "formation": 2,
+    "dateObtention": "2025-07-08",
+    "dateEcheanceMaintien": "2026-12-15",
+    "dateCreation": "2026-11-30T23:01:51.294Z",
+    "dateModification": "2026-11-30T23:01:51.294Z"
+  }
+},
+{
+  "model": "evaluations.copie",
+  "pk": 42,
+  "fields": {
+    "evaluation": 20,
+    "agent": 41,
+    "dateSoumission": "2026-11-20T23:33:24.749Z",
+    "noteProvisoire": "68.00",
+    "noteFinale": null,
+    "statut": "corrigee",
+    "reussi": null,
+    "correcteur": 31,
+    "dateDebut": "2026-11-18T16:25:42.169Z",
+    "dateCorrection": "2026-11-20T23:33:24.749Z",
+    "dateModification": "2026-11-20T23:33:24.749Z"
+  }
+},
+{
+  "model": "evaluations.copie",
+  "pk": 41,
+  "fields": {
+    "evaluation": 20,
+    "agent": 39,
+    "dateSoumission": "2026-11-20T23:33:24.745Z",
+    "noteProvisoire": "82.50",
+    "noteFinale": "82.50",
+    "statut": "validee",
+    "reussi": true,
+    "correcteur": 31,
+    "dateDebut": "2026-11-18T16:25:42.153Z",
+    "dateCorrection": "2026-11-20T23:33:24.745Z",
+    "dateModification": "2026-11-20T23:33:24.745Z"
+  }
+},
+{
+  "model": "evaluations.copie",
+  "pk": 40,
+  "fields": {
+    "evaluation": 20,
+    "agent": 38,
+    "dateSoumission": "2026-11-20T23:33:24.741Z",
+    "noteProvisoire": "75.00",
+    "noteFinale": null,
+    "statut": "corrigee",
+    "reussi": null,
+    "correcteur": 31,
+    "dateDebut": "2026-11-18T16:25:42.136Z",
+    "dateCorrection": "2026-11-20T23:33:24.741Z",
+    "dateModification": "2026-11-20T23:33:24.741Z"
+  }
+},
+{
+  "model": "evaluations.copie",
+  "pk": 39,
+  "fields": {
+    "evaluation": 20,
+    "agent": 37,
+    "dateSoumission": "2026-11-20T23:33:24.738Z",
+    "noteProvisoire": null,
+    "noteFinale": null,
+    "statut": "soumise",
+    "reussi": null,
+    "correcteur": null,
+    "dateDebut": "2026-11-18T16:25:42.123Z",
+    "dateCorrection": null,
+    "dateModification": "2026-11-20T23:33:24.738Z"
+  }
+},
+{
+  "model": "evaluations.copie",
+  "pk": 38,
+  "fields": {
+    "evaluation": 20,
+    "agent": 36,
+    "dateSoumission": "2026-11-20T23:33:24.736Z",
+    "noteProvisoire": null,
+    "noteFinale": null,
+    "statut": "soumise",
+    "reussi": null,
+    "correcteur": null,
+    "dateDebut": "2026-11-18T16:25:42.111Z",
+    "dateCorrection": null,
+    "dateModification": "2026-11-20T23:33:24.736Z"
+  }
+},
+{
+  "model": "evaluations.copie",
+  "pk": 37,
+  "fields": {
+    "evaluation": 20,
+    "agent": 35,
+    "dateSoumission": "2026-12-02T01:01:03.734Z",
+    "noteProvisoire": "0.00",
+    "noteFinale": null,
+    "statut": "corrigee",
+    "reussi": null,
+    "correcteur": null,
+    "dateDebut": "2026-11-18T16:25:42.108Z",
+    "dateCorrection": "2026-12-02T01:01:03.752Z",
+    "dateModification": "2026-12-02T01:01:03.752Z"
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 121,
+  "fields": {
+    "copie": 38,
+    "question": 37,
+    "reponseArchive": "Réponse partielle.",
+    "dateReponse": "2026-11-18T16:25:42.114Z",
+    "propositions": []
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 122,
+  "fields": {
+    "copie": 38,
+    "question": 38,
+    "reponseArchive": "108 - 117,975 MHz",
+    "dateReponse": "2026-11-18T16:25:42.117Z",
+    "propositions": [
+      5
+    ]
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 123,
+  "fields": {
+    "copie": 38,
+    "question": 39,
+    "reponseArchive": "Vrai",
+    "dateReponse": "2026-11-18T16:25:42.119Z",
+    "propositions": [
+      9
+    ]
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 124,
+  "fields": {
+    "copie": 38,
+    "question": 40,
+    "reponseArchive": "Réponse partielle.",
+    "dateReponse": "2026-11-18T16:25:42.121Z",
+    "propositions": []
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 125,
+  "fields": {
+    "copie": 39,
+    "question": 37,
+    "reponseArchive": "Réponse partielle.",
+    "dateReponse": "2026-11-20T23:33:24.739Z",
+    "propositions": []
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 126,
+  "fields": {
+    "copie": 39,
+    "question": 38,
+    "reponseArchive": "108 - 117,975 MHz",
+    "dateReponse": "2026-11-20T23:33:24.740Z",
+    "propositions": [
+      5
+    ]
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 127,
+  "fields": {
+    "copie": 39,
+    "question": 39,
+    "reponseArchive": "Vrai",
+    "dateReponse": "2026-11-18T16:25:42.132Z",
+    "propositions": [
+      9
+    ]
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 128,
+  "fields": {
+    "copie": 39,
+    "question": 40,
+    "reponseArchive": "Réponse partielle.",
+    "dateReponse": "2026-11-18T16:25:42.133Z",
+    "propositions": []
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 129,
+  "fields": {
+    "copie": 40,
+    "question": 37,
+    "reponseArchive": "Réponse partielle.",
+    "dateReponse": "2026-11-20T23:33:24.743Z",
+    "propositions": []
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 130,
+  "fields": {
+    "copie": 40,
+    "question": 38,
+    "reponseArchive": "108 - 117,975 MHz",
+    "dateReponse": "2026-11-20T23:33:24.744Z",
+    "propositions": [
+      5
+    ]
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 131,
+  "fields": {
+    "copie": 40,
+    "question": 39,
+    "reponseArchive": "Vrai",
+    "dateReponse": "2026-11-20T23:33:24.744Z",
+    "propositions": [
+      9
+    ]
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 132,
+  "fields": {
+    "copie": 40,
+    "question": 40,
+    "reponseArchive": "Réponse partielle.",
+    "dateReponse": "2026-11-18T16:25:42.150Z",
+    "propositions": []
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 133,
+  "fields": {
+    "copie": 41,
+    "question": 37,
+    "reponseArchive": "Réponse partielle.",
+    "dateReponse": "2026-11-20T23:33:24.746Z",
+    "propositions": []
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 134,
+  "fields": {
+    "copie": 41,
+    "question": 38,
+    "reponseArchive": "108 - 117,975 MHz",
+    "dateReponse": "2026-11-20T23:33:24.747Z",
+    "propositions": [
+      5
+    ]
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 135,
+  "fields": {
+    "copie": 41,
+    "question": 39,
+    "reponseArchive": "Vrai",
+    "dateReponse": "2026-11-20T23:33:24.748Z",
+    "propositions": [
+      9
+    ]
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 136,
+  "fields": {
+    "copie": 41,
+    "question": 40,
+    "reponseArchive": "Réponse partielle.",
+    "dateReponse": "2026-11-18T16:25:42.167Z",
+    "propositions": []
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 137,
+  "fields": {
+    "copie": 42,
+    "question": 37,
+    "reponseArchive": "Réponse partielle.",
+    "dateReponse": "2026-11-20T23:33:24.750Z",
+    "propositions": []
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 138,
+  "fields": {
+    "copie": 42,
+    "question": 38,
+    "reponseArchive": "108 - 117,975 MHz",
+    "dateReponse": "2026-11-20T23:33:24.751Z",
+    "propositions": [
+      5
+    ]
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 139,
+  "fields": {
+    "copie": 42,
+    "question": 39,
+    "reponseArchive": "Vrai",
+    "dateReponse": "2026-11-20T23:33:24.751Z",
+    "propositions": [
+      9
+    ]
+  }
+},
+{
+  "model": "evaluations.reponse",
+  "pk": 140,
+  "fields": {
+    "copie": 42,
+    "question": 40,
+    "reponseArchive": "Réponse partielle.",
+    "dateReponse": "2026-11-18T16:25:42.180Z",
+    "propositions": []
+  }
+},
+{
+  "model": "evaluations.aviscorrection",
+  "pk": 1,
+  "fields": {
+    "copie": 42,
+    "approbateur": 25,
+    "commentaire": "Barème non respecté sur la question 3 du QCM : à recorriger.",
+    "date": "2026-12-01T07:50:25.003Z"
+  }
+},
+{
+  "model": "carnet.carnetarcep",
+  "pk": 79,
+  "fields": {
+    "agent": 25,
+    "dateOuverture": "2026-11-18",
+    "valide": false,
+    "dateValidation": null,
+    "chefUnite": null,
+    "actif": true,
+    "archiveSignatures": [
+      {
+        "signeLe": "2026-11-18T16:25:42.068000+00:00",
+        "chefUnite": 25,
+        "finPeriode": "2026-10-19",
+        "commentaire": "Visa périodique du chef d'unité.",
+        "debutPeriode": "2026-09-19"
+      },
+      {
+        "signeLe": "2026-11-20T23:33:24.723000+00:00",
+        "chefUnite": 25,
+        "finPeriode": "2026-10-21",
+        "commentaire": "Visa périodique du chef d'unité.",
+        "debutPeriode": "2026-09-21"
+      }
+    ],
+    "dateModification": "2026-12-02T00:42:17.791Z"
+  }
+},
+{
+  "model": "carnet.carnetarcep",
+  "pk": 80,
+  "fields": {
+    "agent": 26,
+    "dateOuverture": "2026-11-18",
+    "valide": false,
+    "dateValidation": null,
+    "chefUnite": null,
+    "actif": true,
+    "archiveSignatures": null,
+    "dateModification": "2026-12-02T00:42:17.791Z"
+  }
+},
+{
+  "model": "carnet.carnetarcep",
+  "pk": 81,
+  "fields": {
+    "agent": 27,
+    "dateOuverture": "2026-11-18",
+    "valide": false,
+    "dateValidation": null,
+    "chefUnite": null,
+    "actif": true,
+    "archiveSignatures": null,
+    "dateModification": "2026-12-02T00:42:17.791Z"
+  }
+},
+{
+  "model": "carnet.carnetarcep",
+  "pk": 82,
+  "fields": {
+    "agent": 28,
+    "dateOuverture": "2026-11-18",
+    "valide": false,
+    "dateValidation": null,
+    "chefUnite": null,
+    "actif": true,
+    "archiveSignatures": null,
+    "dateModification": "2026-12-02T00:42:17.791Z"
+  }
+},
+{
+  "model": "carnet.carnetarcep",
+  "pk": 83,
+  "fields": {
+    "agent": 29,
+    "dateOuverture": "2026-11-18",
+    "valide": false,
+    "dateValidation": null,
+    "chefUnite": null,
+    "actif": true,
+    "archiveSignatures": null,
+    "dateModification": "2026-12-02T00:42:17.791Z"
+  }
+},
+{
+  "model": "carnet.carnetarcep",
+  "pk": 84,
+  "fields": {
+    "agent": 30,
+    "dateOuverture": "2026-11-18",
+    "valide": false,
+    "dateValidation": null,
+    "chefUnite": null,
+    "actif": true,
+    "archiveSignatures": null,
+    "dateModification": "2026-12-02T00:42:17.791Z"
+  }
+},
+{
+  "model": "carnet.carnetarcep",
+  "pk": 85,
+  "fields": {
+    "agent": 31,
+    "dateOuverture": "2026-11-18",
+    "valide": false,
+    "dateValidation": null,
+    "chefUnite": null,
+    "actif": true,
+    "archiveSignatures": null,
+    "dateModification": "2026-12-02T00:42:17.791Z"
+  }
+},
+{
+  "model": "carnet.carnetarcep",
+  "pk": 86,
+  "fields": {
+    "agent": 34,
+    "dateOuverture": "2026-11-18",
+    "valide": false,
+    "dateValidation": null,
+    "chefUnite": null,
+    "actif": true,
+    "archiveSignatures": null,
+    "dateModification": "2026-12-02T00:42:17.791Z"
+  }
+},
+{
+  "model": "carnet.carnetarcep",
+  "pk": 87,
+  "fields": {
+    "agent": 32,
+    "dateOuverture": "2026-11-18",
+    "valide": false,
+    "dateValidation": null,
+    "chefUnite": null,
+    "actif": true,
+    "archiveSignatures": null,
+    "dateModification": "2026-12-02T00:42:17.791Z"
+  }
+},
+{
+  "model": "carnet.carnetarcep",
+  "pk": 88,
+  "fields": {
+    "agent": 33,
+    "dateOuverture": "2026-11-18",
+    "valide": false,
+    "dateValidation": null,
+    "chefUnite": null,
+    "actif": true,
+    "archiveSignatures": null,
+    "dateModification": "2026-12-02T00:42:17.791Z"
+  }
+},
+{
+  "model": "carnet.carnetarcep",
+  "pk": 89,
+  "fields": {
+    "agent": 39,
+    "dateOuverture": "2026-11-18",
+    "valide": false,
+    "dateValidation": null,
+    "chefUnite": null,
+    "actif": true,
+    "archiveSignatures": [
+      {
+        "signeLe": "2026-11-18T16:25:42.042000+00:00",
+        "chefUnite": 25,
+        "finPeriode": "2026-10-19",
+        "commentaire": "Visa périodique du chef d'unité.",
+        "debutPeriode": "2026-09-19"
+      },
+      {
+        "signeLe": "2026-11-20T23:33:24.716000+00:00",
+        "chefUnite": 25,
+        "finPeriode": "2026-10-21",
+        "commentaire": "Visa périodique du chef d'unité.",
+        "debutPeriode": "2026-09-21"
+      }
+    ],
+    "dateModification": "2026-12-02T00:42:17.791Z"
+  }
+},
+{
+  "model": "carnet.carnetarcep",
+  "pk": 90,
+  "fields": {
+    "agent": 40,
+    "dateOuverture": "2026-11-18",
+    "valide": false,
+    "dateValidation": null,
+    "chefUnite": null,
+    "actif": true,
+    "archiveSignatures": [
+      {
+        "signeLe": "2026-11-18T16:25:42.054000+00:00",
+        "chefUnite": 25,
+        "finPeriode": "2026-10-19",
+        "commentaire": "Visa périodique du chef d'unité.",
+        "debutPeriode": "2026-09-19"
+      },
+      {
+        "signeLe": "2026-11-20T23:33:24.720000+00:00",
+        "chefUnite": 25,
+        "finPeriode": "2026-10-21",
+        "commentaire": "Visa périodique du chef d'unité.",
+        "debutPeriode": "2026-09-21"
+      }
+    ],
+    "dateModification": "2026-12-02T00:42:17.791Z"
+  }
+},
+{
+  "model": "carnet.carnetarcep",
+  "pk": 91,
+  "fields": {
+    "agent": 41,
+    "dateOuverture": "2026-11-18",
+    "valide": false,
+    "dateValidation": null,
+    "chefUnite": null,
+    "actif": true,
+    "archiveSignatures": [
+      {
+        "signeLe": "2026-11-18T16:25:42.081000+00:00",
+        "chefUnite": 25,
+        "finPeriode": "2026-10-19",
+        "commentaire": "Visa périodique du chef d'unité.",
+        "debutPeriode": "2026-09-19"
+      },
+      {
+        "signeLe": "2026-11-20T23:33:24.727000+00:00",
+        "chefUnite": 25,
+        "finPeriode": "2026-10-21",
+        "commentaire": "Visa périodique du chef d'unité.",
+        "debutPeriode": "2026-09-21"
+      }
+    ],
+    "dateModification": "2026-12-02T00:42:17.791Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 160,
+  "fields": {
+    "carnet": 91,
+    "date": "2026-11-18",
+    "nature": "Étalonnage des capteurs météo",
+    "description": "En attente de visa du chef d'unité.",
+    "dureeHeures": "3.0",
+    "dateCreation": "2026-11-20T23:33:24.727Z",
+    "dateModification": "2026-11-20T23:33:24.727Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 155,
+  "fields": {
+    "carnet": 79,
+    "date": "2026-11-18",
+    "nature": "Étalonnage des capteurs météo",
+    "description": "En attente de visa du chef d'unité.",
+    "dureeHeures": "3.0",
+    "dateCreation": "2026-11-20T23:33:24.722Z",
+    "dateModification": "2026-11-20T23:33:24.722Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 150,
+  "fields": {
+    "carnet": 90,
+    "date": "2026-11-18",
+    "nature": "Étalonnage des capteurs météo",
+    "description": "En attente de visa du chef d'unité.",
+    "dureeHeures": "3.0",
+    "dateCreation": "2026-11-20T23:33:24.719Z",
+    "dateModification": "2026-11-20T23:33:24.719Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 145,
+  "fields": {
+    "carnet": 89,
+    "date": "2026-11-18",
+    "nature": "Étalonnage des capteurs météo",
+    "description": "En attente de visa du chef d'unité.",
+    "dureeHeures": "3.0",
+    "dateCreation": "2026-11-20T23:33:24.715Z",
+    "dateModification": "2026-11-20T23:33:24.715Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 140,
+  "fields": {
+    "carnet": 91,
+    "date": "2026-11-16",
+    "nature": "Étalonnage des capteurs météo",
+    "description": "En attente de visa du chef d'unité.",
+    "dureeHeures": "3.0",
+    "dateCreation": "2026-11-18T16:25:42.078Z",
+    "dateModification": "2026-11-18T16:25:42.078Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 135,
+  "fields": {
+    "carnet": 79,
+    "date": "2026-11-16",
+    "nature": "Étalonnage des capteurs météo",
+    "description": "En attente de visa du chef d'unité.",
+    "dureeHeures": "3.0",
+    "dateCreation": "2026-11-18T16:25:42.066Z",
+    "dateModification": "2026-11-18T16:25:42.066Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 130,
+  "fields": {
+    "carnet": 90,
+    "date": "2026-11-16",
+    "nature": "Étalonnage des capteurs météo",
+    "description": "En attente de visa du chef d'unité.",
+    "dureeHeures": "3.0",
+    "dateCreation": "2026-11-18T16:25:42.052Z",
+    "dateModification": "2026-11-18T16:25:42.052Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 125,
+  "fields": {
+    "carnet": 89,
+    "date": "2026-11-16",
+    "nature": "Étalonnage des capteurs météo",
+    "description": "En attente de visa du chef d'unité.",
+    "dureeHeures": "3.0",
+    "dateCreation": "2026-11-18T16:25:42.040Z",
+    "dateModification": "2026-11-18T16:25:42.040Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 159,
+  "fields": {
+    "carnet": 91,
+    "date": "2026-11-15",
+    "nature": "Supervision du réseau AFTN",
+    "description": "En attente de visa du chef d'unité.",
+    "dureeHeures": "3.0",
+    "dateCreation": "2026-11-20T23:33:24.726Z",
+    "dateModification": "2026-11-20T23:33:24.726Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 154,
+  "fields": {
+    "carnet": 79,
+    "date": "2026-11-15",
+    "nature": "Supervision du réseau AFTN",
+    "description": "En attente de visa du chef d'unité.",
+    "dureeHeures": "3.0",
+    "dateCreation": "2026-11-20T23:33:24.722Z",
+    "dateModification": "2026-11-20T23:33:24.722Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 149,
+  "fields": {
+    "carnet": 90,
+    "date": "2026-11-15",
+    "nature": "Supervision du réseau AFTN",
+    "description": "En attente de visa du chef d'unité.",
+    "dureeHeures": "3.0",
+    "dateCreation": "2026-11-20T23:33:24.719Z",
+    "dateModification": "2026-11-20T23:33:24.719Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 144,
+  "fields": {
+    "carnet": 89,
+    "date": "2026-11-15",
+    "nature": "Supervision du réseau AFTN",
+    "description": "En attente de visa du chef d'unité.",
+    "dureeHeures": "3.0",
+    "dateCreation": "2026-11-20T23:33:24.714Z",
+    "dateModification": "2026-11-20T23:33:24.714Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 139,
+  "fields": {
+    "carnet": 91,
+    "date": "2026-11-13",
+    "nature": "Supervision du réseau AFTN",
+    "description": "En attente de visa du chef d'unité.",
+    "dureeHeures": "3.0",
+    "dateCreation": "2026-11-18T16:25:42.076Z",
+    "dateModification": "2026-11-18T16:25:42.076Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 134,
+  "fields": {
+    "carnet": 79,
+    "date": "2026-11-13",
+    "nature": "Supervision du réseau AFTN",
+    "description": "En attente de visa du chef d'unité.",
+    "dureeHeures": "3.0",
+    "dateCreation": "2026-11-18T16:25:42.063Z",
+    "dateModification": "2026-11-18T16:25:42.064Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 129,
+  "fields": {
+    "carnet": 90,
+    "date": "2026-11-13",
+    "nature": "Supervision du réseau AFTN",
+    "description": "En attente de visa du chef d'unité.",
+    "dureeHeures": "3.0",
+    "dateCreation": "2026-11-18T16:25:42.051Z",
+    "dateModification": "2026-11-18T16:25:42.051Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 124,
+  "fields": {
+    "carnet": 89,
+    "date": "2026-11-13",
+    "nature": "Supervision du réseau AFTN",
+    "description": "En attente de visa du chef d'unité.",
+    "dureeHeures": "3.0",
+    "dateCreation": "2026-11-18T16:25:42.039Z",
+    "dateModification": "2026-11-18T16:25:42.039Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 158,
+  "fields": {
+    "carnet": 91,
+    "date": "2026-10-11",
+    "nature": "Contrôle des alimentations sans coupure",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-20T23:33:24.725Z",
+    "dateModification": "2026-11-20T23:33:24.725Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 153,
+  "fields": {
+    "carnet": 79,
+    "date": "2026-10-11",
+    "nature": "Contrôle des alimentations sans coupure",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-20T23:33:24.721Z",
+    "dateModification": "2026-11-20T23:33:24.721Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 148,
+  "fields": {
+    "carnet": 90,
+    "date": "2026-10-11",
+    "nature": "Contrôle des alimentations sans coupure",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-20T23:33:24.718Z",
+    "dateModification": "2026-11-20T23:33:24.718Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 143,
+  "fields": {
+    "carnet": 89,
+    "date": "2026-10-11",
+    "nature": "Contrôle des alimentations sans coupure",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-20T23:33:24.714Z",
+    "dateModification": "2026-11-20T23:33:24.714Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 138,
+  "fields": {
+    "carnet": 91,
+    "date": "2026-10-09",
+    "nature": "Contrôle des alimentations sans coupure",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-18T16:25:42.074Z",
+    "dateModification": "2026-11-18T16:25:42.074Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 133,
+  "fields": {
+    "carnet": 79,
+    "date": "2026-10-09",
+    "nature": "Contrôle des alimentations sans coupure",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-18T16:25:42.060Z",
+    "dateModification": "2026-11-18T16:25:42.060Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 128,
+  "fields": {
+    "carnet": 90,
+    "date": "2026-10-09",
+    "nature": "Contrôle des alimentations sans coupure",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-18T16:25:42.049Z",
+    "dateModification": "2026-11-18T16:25:42.049Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 123,
+  "fields": {
+    "carnet": 89,
+    "date": "2026-10-09",
+    "nature": "Contrôle des alimentations sans coupure",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-18T16:25:42.037Z",
+    "dateModification": "2026-11-18T16:25:42.037Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 157,
+  "fields": {
+    "carnet": 91,
+    "date": "2026-10-06",
+    "nature": "Test de la chaîne radar secondaire",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-20T23:33:24.724Z",
+    "dateModification": "2026-11-20T23:33:24.724Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 152,
+  "fields": {
+    "carnet": 79,
+    "date": "2026-10-06",
+    "nature": "Test de la chaîne radar secondaire",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-20T23:33:24.721Z",
+    "dateModification": "2026-11-20T23:33:24.721Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 147,
+  "fields": {
+    "carnet": 90,
+    "date": "2026-10-06",
+    "nature": "Test de la chaîne radar secondaire",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-20T23:33:24.718Z",
+    "dateModification": "2026-11-20T23:33:24.718Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 142,
+  "fields": {
+    "carnet": 89,
+    "date": "2026-10-06",
+    "nature": "Test de la chaîne radar secondaire",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-20T23:33:24.713Z",
+    "dateModification": "2026-11-20T23:33:24.713Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 137,
+  "fields": {
+    "carnet": 91,
+    "date": "2026-10-04",
+    "nature": "Test de la chaîne radar secondaire",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-18T16:25:42.072Z",
+    "dateModification": "2026-11-18T16:25:42.073Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 132,
+  "fields": {
+    "carnet": 79,
+    "date": "2026-10-04",
+    "nature": "Test de la chaîne radar secondaire",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-18T16:25:42.058Z",
+    "dateModification": "2026-11-18T16:25:42.058Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 127,
+  "fields": {
+    "carnet": 90,
+    "date": "2026-10-04",
+    "nature": "Test de la chaîne radar secondaire",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-18T16:25:42.047Z",
+    "dateModification": "2026-11-18T16:25:42.047Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 122,
+  "fields": {
+    "carnet": 89,
+    "date": "2026-10-04",
+    "nature": "Test de la chaîne radar secondaire",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-18T16:25:42.035Z",
+    "dateModification": "2026-11-18T16:25:42.035Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 156,
+  "fields": {
+    "carnet": 91,
+    "date": "2026-10-01",
+    "nature": "Maintenance préventive VOR/DME",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-20T23:33:24.724Z",
+    "dateModification": "2026-11-20T23:33:24.724Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 151,
+  "fields": {
+    "carnet": 79,
+    "date": "2026-10-01",
+    "nature": "Maintenance préventive VOR/DME",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-20T23:33:24.720Z",
+    "dateModification": "2026-11-20T23:33:24.720Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 146,
+  "fields": {
+    "carnet": 90,
+    "date": "2026-10-01",
+    "nature": "Maintenance préventive VOR/DME",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-20T23:33:24.717Z",
+    "dateModification": "2026-11-20T23:33:24.717Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 141,
+  "fields": {
+    "carnet": 89,
+    "date": "2026-10-01",
+    "nature": "Maintenance préventive VOR/DME",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-20T23:33:24.712Z",
+    "dateModification": "2026-11-20T23:33:24.712Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 136,
+  "fields": {
+    "carnet": 91,
+    "date": "2026-09-29",
+    "nature": "Maintenance préventive VOR/DME",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-18T16:25:42.071Z",
+    "dateModification": "2026-11-18T16:25:42.071Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 131,
+  "fields": {
+    "carnet": 79,
+    "date": "2026-09-29",
+    "nature": "Maintenance préventive VOR/DME",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-18T16:25:42.057Z",
+    "dateModification": "2026-11-18T16:25:42.057Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 126,
+  "fields": {
+    "carnet": 90,
+    "date": "2026-09-29",
+    "nature": "Maintenance préventive VOR/DME",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-18T16:25:42.045Z",
+    "dateModification": "2026-11-18T16:25:42.045Z"
+  }
+},
+{
+  "model": "carnet.elementcarnet",
+  "pk": 121,
+  "fields": {
+    "carnet": 89,
+    "date": "2026-09-29",
+    "nature": "Maintenance préventive VOR/DME",
+    "description": "Intervention conforme aux procédures.",
+    "dureeHeures": "4.5",
+    "dateCreation": "2026-11-18T16:25:42.033Z",
+    "dateModification": "2026-11-18T16:25:42.033Z"
+  }
+},
+{
+  "model": "evaluations.question",
+  "pk": 44,
+  "fields": {
+    "enonce": "Que fournit le radar secondaire (SSR) que le radar primaire ne donne pas ?",
+    "type": "technique",
+    "difficulte": 5,
+    "version": 1,
+    "active": true,
+    "concepteur": 31,
+    "points": 10,
+    "archiveOrigine": {
+      "options": [
+        "L'identification et l'altitude transmises par le transpondeur",
+        "La distance de l'aéronef uniquement",
+        "La vitesse au sol mesurée par effet Doppler",
+        "La météo sur la trajectoire"
+      ],
+      "training_id": 1,
+      "question_kind": "MCQ",
+      "correct_answer": "L'identification et l'altitude transmises par le transpondeur"
+    },
+    "dateCreation": "2026-11-20T23:33:24.731Z"
+  }
+},
+{
+  "model": "evaluations.question",
+  "pk": 43,
+  "fields": {
+    "enonce": "Quel est le premier geste d'une bascule sur l'alimentation de secours ?",
+    "type": "unite",
+    "difficulte": 4,
+    "version": 1,
+    "active": true,
+    "concepteur": 31,
+    "points": 10,
+    "archiveOrigine": {
+      "options": [
+        "Vérifier le groupe électrogène avant la bascule",
+        "Couper les départs puis relancer au hasard",
+        "Basculer l'onduleur sans consignation",
+        "Attendre le retour du réseau sans intervenir"
+      ],
+      "training_id": 1,
+      "question_kind": "MCQ",
+      "correct_answer": "Vérifier le groupe électrogène avant la bascule"
+    },
+    "dateCreation": "2026-11-20T23:33:24.729Z"
+  }
+},
+{
+  "model": "evaluations.question",
+  "pk": 42,
+  "fields": {
+    "enonce": "Expliquez le rôle du radar secondaire (SSR) dans la surveillance.",
+    "type": "technique",
+    "difficulte": 5,
+    "version": 1,
+    "active": false,
+    "concepteur": 31,
+    "points": 10,
+    "archiveOrigine": {
+      "options": [],
+      "training_id": 1,
+      "question_kind": "MCQ",
+      "correct_answer": "Interrogation des transpondeurs, identification et altitude des aéronefs."
+    },
+    "dateCreation": "2026-11-18T16:25:42.094Z"
+  }
+},
+{
+  "model": "evaluations.question",
+  "pk": 41,
+  "fields": {
+    "enonce": "Le carnet ARCEP doit être visé par le chef d'unité.",
+    "type": "generalites",
+    "difficulte": 1,
+    "version": 1,
+    "active": true,
+    "concepteur": 31,
+    "points": 10,
+    "archiveOrigine": {
+      "options": [
+        "Vrai",
+        "Faux"
+      ],
+      "training_id": 1,
+      "question_kind": "MCQ",
+      "correct_answer": "Vrai"
+    },
+    "dateCreation": "2026-11-18T16:25:42.092Z"
+  }
+},
+{
+  "model": "evaluations.question",
+  "pk": 40,
+  "fields": {
+    "enonce": "Décrivez la procédure de bascule sur l'alimentation de secours.",
+    "type": "unite",
+    "difficulte": 4,
+    "version": 1,
+    "active": false,
+    "concepteur": 31,
+    "points": 10,
+    "archiveOrigine": {
+      "options": [],
+      "training_id": 1,
+      "question_kind": "MCQ",
+      "correct_answer": "Vérification du groupe, bascule onduleur, contrôle des départs, consignation."
+    },
+    "dateCreation": "2026-11-18T16:25:42.089Z"
+  }
+},
+{
+  "model": "evaluations.question",
+  "pk": 39,
+  "fields": {
+    "enonce": "Un ILS comprend un localizer et un glide path.",
+    "type": "technique",
+    "difficulte": 2,
+    "version": 1,
+    "active": true,
+    "concepteur": 31,
+    "points": 10,
+    "archiveOrigine": {
+      "options": [
+        "Vrai",
+        "Faux"
+      ],
+      "training_id": 1,
+      "question_kind": "MCQ",
+      "correct_answer": "Vrai"
+    },
+    "dateCreation": "2026-11-18T16:25:42.087Z"
+  }
+},
+{
+  "model": "evaluations.question",
+  "pk": 38,
+  "fields": {
+    "enonce": "Quelle est la bande de fréquence d'un VOR ?",
+    "type": "technique",
+    "difficulte": 3,
+    "version": 1,
+    "active": true,
+    "concepteur": 31,
+    "points": 10,
+    "archiveOrigine": {
+      "options": [
+        "108 - 117,975 MHz",
+        "329 - 335 MHz",
+        "960 - 1215 MHz",
+        "2700 - 2900 MHz"
+      ],
+      "training_id": 1,
+      "question_kind": "MCQ",
+      "correct_answer": "108 - 117,975 MHz"
+    },
+    "dateCreation": "2026-11-18T16:25:42.085Z"
+  }
+},
+{
+  "model": "evaluations.question",
+  "pk": 37,
+  "fields": {
+    "enonce": "Que signifie le sigle ASECNA ?",
+    "type": "generalites",
+    "difficulte": 1,
+    "version": 1,
+    "active": true,
+    "concepteur": 31,
+    "points": 10,
+    "archiveOrigine": {
+      "options": [
+        "Agence pour la Sécurité de la Navigation Aérienne",
+        "Association des Contrôleurs Aériens",
+        "Autorité de Surveillance Aérienne",
+        "Aucune de ces réponses"
+      ],
+      "training_id": 1,
+      "question_kind": "MCQ",
+      "correct_answer": "Agence pour la Sécurité de la Navigation Aérienne"
+    },
+    "dateCreation": "2026-11-18T16:25:42.084Z"
+  }
+},
+{
+  "model": "evaluations.evaluation",
+  "pk": 23,
+  "fields": {
+    "type": "essai",
+    "dateHeureDebut": "2026-11-29T12:22:45.248Z",
+    "dateHeureFin": "2026-11-29T13:22:45.248Z",
+    "nombreQuestions": 0,
+    "concepteur": 31,
+    "intitule": "Examen de fin de de période d'essai",
+    "dureeMinutes": 60,
+    "statutHerite": "DRAFT",
+    "dateCreation": "2026-11-29T12:22:45.248Z",
+    "questions": []
+  }
+},
+{
+  "model": "evaluations.evaluation",
+  "pk": 22,
+  "fields": {
+    "type": "qualification",
+    "dateHeureDebut": "2026-11-18T16:25:42.103Z",
+    "dateHeureFin": "2026-11-18T17:55:42.103Z",
+    "nombreQuestions": 3,
+    "concepteur": 31,
+    "intitule": "Examen CNS — session clôturée",
+    "dureeMinutes": 90,
+    "statutHerite": "CLOSED",
+    "dateCreation": "2026-11-18T16:25:42.103Z",
+    "questions": [
+      39,
+      38,
+      37
+    ]
+  }
+},
+{
+  "model": "evaluations.evaluation",
+  "pk": 21,
+  "fields": {
+    "type": "qualification",
+    "dateHeureDebut": "2026-11-18T16:25:42.100Z",
+    "dateHeureFin": "2026-11-18T17:55:42.100Z",
+    "nombreQuestions": 4,
+    "concepteur": 31,
+    "intitule": "Examen RSI — brouillon",
+    "dureeMinutes": 90,
+    "statutHerite": "DRAFT",
+    "dateCreation": "2026-11-18T16:25:42.100Z",
+    "questions": [
+      41,
+      39,
+      38,
+      37
+    ]
+  }
+},
+{
+  "model": "evaluations.evaluation",
+  "pk": 20,
+  "fields": {
+    "type": "qualification",
+    "dateHeureDebut": "2026-11-18T16:25:42.096Z",
+    "dateHeureFin": "2026-11-18T17:55:42.096Z",
+    "nombreQuestions": 3,
+    "concepteur": 31,
+    "intitule": "Examen de qualification CNS — session en cours",
+    "dureeMinutes": 90,
+    "statutHerite": "PUBLISHED",
+    "dateCreation": "2026-11-18T16:25:42.096Z",
+    "questions": [
+      39,
+      38,
+      37
+    ]
+  }
+},
+{
+  "model": "cours.cours",
+  "pk": 25,
+  "fields": {
+    "titre": "Module 1 — Principes de sécurité",
+    "theme": "E-learning : sécurité aéronautique",
+    "fichier": "",
+    "datePublication": "2026-11-18T16:25:41.826Z",
+    "instructeur": 32,
+    "contenu": "Contenu pédagogique du Module 1 — Principes de sécurité.",
+    "ordre": 1,
+    "publie": true,
+    "dateModification": "2026-11-18T16:25:41.826Z"
+  }
+},
+{
+  "model": "cours.cours",
+  "pk": 26,
+  "fields": {
+    "titre": "Module 2 — Gestion des incidents",
+    "theme": "E-learning : sécurité aéronautique",
+    "fichier": "",
+    "datePublication": "2026-11-18T16:25:41.829Z",
+    "instructeur": 32,
+    "contenu": "Contenu pédagogique du Module 2 — Gestion des incidents.",
+    "ordre": 2,
+    "publie": true,
+    "dateModification": "2026-11-18T16:25:41.829Z"
+  }
+},
+{
+  "model": "cours.cours",
+  "pk": 27,
+  "fields": {
+    "titre": "Module 3 — Facteurs humains",
+    "theme": "E-learning : sécurité aéronautique",
+    "fichier": "",
+    "datePublication": "2026-11-18T16:25:41.830Z",
+    "instructeur": 32,
+    "contenu": "Contenu pédagogique du Module 3 — Facteurs humains.",
+    "ordre": 3,
+    "publie": true,
+    "dateModification": "2026-11-18T16:25:41.830Z"
+  }
+},
+{
+  "model": "cours.cours",
+  "pk": 28,
+  "fields": {
+    "titre": "Module 4 — Brouillon non publié",
+    "theme": "E-learning : sécurité aéronautique",
+    "fichier": "",
+    "datePublication": "2026-11-18T16:25:41.832Z",
+    "instructeur": 32,
+    "contenu": "Contenu pédagogique du Module 4 — Brouillon non publié.",
+    "ordre": 4,
+    "publie": false,
+    "dateModification": "2026-11-18T16:25:41.832Z"
+  }
+}
+]

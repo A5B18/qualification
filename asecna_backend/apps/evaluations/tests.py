@@ -719,3 +719,71 @@ class TestCreneauReglableParLEvaluateur(BaseEvaluations):
         self.assertEqual(reponse.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(Evaluation.objects.count(), 0)
 
+
+# =============================================================================
+# Cantonnement à l'unité (31 décembre 2026)
+# =============================================================================
+
+class TestCopiesCantonneesALUnite(BaseEvaluations):
+    """
+    L'évaluateur corrige les copies **de son unité**.
+
+    L'écran « Corrections » montrait toutes les unités : l'évaluateur de QIP y
+    voyait dix copies là où son unité en comptait quatre. Même cantonnement
+    que « Comptes et dossiers », « Carnets ARCEP » et les écrans de parcours.
+    ENF2 : l'administrateur voit tout. RG15 : l'agent ne voit que les siennes.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.autreUnite = unite_essai('RSI-TEST', 'Unité RSI')
+        cls.agentAilleurs = creer_utilisateur(
+            'AGT-390', roles=['agent'], unite=cls.autreUnite,
+        )
+        cls.evaluateurAilleurs = creer_utilisateur(
+            'EVA-390', roles=['evaluateur'], unite=cls.autreUnite,
+        )
+        cls.administrateur = creer_utilisateur(
+            'ADM-390', roles=['administrateur'], unite=cls.unite,
+        )
+
+    def setUp(self):
+        super().setUp()
+        debut, fin = self.creneau(dans_heures=-3, duree_heures=1)
+        self.evaluation = Evaluation.objects.create(
+            type=TypeEvaluation.QUALIFICATION, concepteur=self.evaluateur,
+            dateHeureDebut=debut, dateHeureFin=fin,
+        )
+        self.copieIci = Copie.objects.create(
+            evaluation=self.evaluation, agent=self.agent,
+        )
+        self.copieAilleurs = Copie.objects.create(
+            evaluation=self.evaluation, agent=self.agentAilleurs,
+        )
+
+    def lister(self):
+        reponse = self.client.get(reverse('copie-list'), {'page_size': 100})
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        donnees = reponse.data
+        lignes = donnees['results'] if 'results' in donnees else donnees
+        return [ligne['id'] for ligne in lignes]
+
+    def test_chaque_evaluateur_ne_voit_que_son_unite(self):
+        self.connecter(self.evaluateur)
+        self.assertEqual(self.lister(), [self.copieIci.pk])
+
+        self.client = APIClient()
+        self.connecter(self.evaluateurAilleurs)
+        self.assertEqual(self.lister(), [self.copieAilleurs.pk])
+
+    def test_enf2_ladministrateur_traverse_les_unites(self):
+        self.connecter(self.administrateur)
+        self.assertEqual(
+            sorted(self.lister()),
+            sorted([self.copieIci.pk, self.copieAilleurs.pk]),
+        )
+
+    def test_rg15_lagent_ne_voit_que_les_siennes(self):
+        self.connecter(self.agent)
+        self.assertEqual(self.lister(), [self.copieIci.pk])

@@ -2230,9 +2230,22 @@ appris, pas la relecture :
   une.
 - La plus ancienne session d'essai de la base est une **coquille vide** reprise
   de l'ancienne base : `questions.count() == 0`. Ma sélection la retenait, et
-  aucune copie ne se créait. Elle retient désormais la plus ancienne session
-  d'essai **close et pourvue de questions** — close, pour ne pas consommer
-  l'accès de RG18 à l'évaluation ouverte.
+  aucune copie ne se créait.
+
+La correction de ce second point en a appelé une troisième, et c'est la suite
+de tests qui l'a trouvée, pas la base réelle. J'avais restreint la sélection
+aux sessions d'essai **closes** — composer y étant impossible, les copies ne
+consomment alors aucun accès au titre de RG18. Mais dans une base fraîche,
+celle des tests, **aucune session n'est encore close** : la sélection ne
+retenait rien et `test_la_seconde_unite_a_de_quoi_corriger_et_viser` est tombé
+sur `aucune correction à valider dans la seconde unité`. La sélection procède
+désormais en deux temps : une session pourvue de questions, close de
+préférence, et à défaut la plus ancienne pourvue — exactement ce que
+`_creer_copies()` fait déjà pour l'unité QIP. Deux des cinq agents y laissent
+leur accès, trois le gardent.
+
+Le défaut ne se voyait pas sur la base réelle, où une session close existe
+depuis le 21 décembre : seule une base vide pouvait le révéler.
 
 #### Mesuré, les deux unités côte à côte
 
@@ -2268,6 +2281,86 @@ la fenêtre d'alerte, a été **renouvelée** au cours d'une démonstration, ce 
 a reporté son échéance au 09/03/2027. Rien n'a été changé pour la rearmer :
 ce serait réécrire la date d'un essai existant. RSI/MTO porte désormais cette
 alerte.
+
+### 10.22 Suppression des comptes de l'ancienne base (31 décembre 2026)
+
+Le point 6 de §10.4 attendait votre décision depuis le lot 1. Vous l'avez prise :
+supprimer tout ce qui n'est pas QIP ni RSI/MTO, les deux unités de
+démonstration. Vingt-quatre comptes, dont les vingt-trois `ASE-2024-xxxx` et
+`125486` (Aude BOUDA), le seul encore actif.
+
+#### Ce que la mesure a imposé avant d'agir
+
+Les relations pointant vers `Utilisateur` ont décidé de la méthode :
+
+| Relation | `on_delete` | Conséquence |
+|---|---|---|
+| `JournalConnexion.utilisateur` | `SET_NULL` | **l'historique survit** (ENF3) : 296 lignes, 48 sans nom |
+| `PeriodeEssai`, `Mentorat.mentore`, `Formation`, `Copie`, `CarnetARCEP`, `PieceDossier` | `CASCADE` | 5 essais, 5 mentorats, 13 formations, 5 qualifications, 6 copies, 13 carnets |
+| `Mentorat.mentor`, `Question.concepteur`, `Evaluation.concepteur`, `Cours.instructeur`, `AvisCorrection.approbateur` | `PROTECT` | **bloquaient** la suppression |
+
+Deux des cinq relations protégées tenaient de la matière de démonstration :
+**quatre cours sur huit** appartenaient à `awa.seck` — la moitié du catalogue —
+et **huit questions** avaient un concepteur de l'ancienne base, dont **cinq
+figurent dans les évaluations du jeu**. Les supprimer aurait ramené
+l'évaluation composable de cent à quatre-vingt-quinze questions. Vous avez
+choisi la **réattribution** : les cours à Seydou KABORÉ, instructeur de
+RSI/MTO, qui n'en avait aucun ; les questions à Clarisse OUÉDRAOGO, son
+évaluatrice. Le catalogue reste à huit cours et la banque à 1 012 questions.
+
+Une sauvegarde rechargeable a été écrite avant toute suppression :
+`sauvegardes/comptes-ancienne-base-20261231.json`, 173 enregistrements.
+
+#### Résultat
+
+209 enregistrements supprimés. La base ne porte plus que **24 comptes, tous
+actifs, tous fictifs** : 14 à QIP, 10 à RSI/MTO. Quatre unités subsistent sans
+aucun agent (CNS, ELB, MIRE-QIP, TWR-DKR) — les supprimer demanderait une
+décision séparée, la clé `Utilisateur.unite` étant en `PROTECT`.
+
+#### Deux effets que je n'avais pas annoncés
+
+**Six documents sont partis en cascade.** `Document` porte des clés vers
+`periodeEssai`, `mentorat` et `formation`, toutes en `CASCADE` : supprimer ces
+parcours a emporté deux documents à chaque fois. Ma sauvegarde ne comprenait
+pas `Document` — ces six-là ne sont donc **pas** rechargeables depuis le
+fichier du jour. Il s'agissait de documents de l'ancienne base ; les quatre
+documents de la démonstration QIP sont intacts.
+
+**UC22 n'avait plus rien à valider.** Les trois documents « en attente » que
+voyait le chef d'unité appartenaient tous à l'ancienne base. Le bordereau
+d'envoi de l'unité QIP, lui, avait été **validé** au cours d'une démonstration
+— même consommation qu'au §10.20 pour le carnet. La garde de
+`_creer_documents()` porte sur l'existence du document, pas sur son statut, et
+remettre « en attente » un document validé effacerait une décision enregistrée
+(ENF3). `_creer_unite_rsi()` produit donc désormais **son propre bordereau en
+attente**, sur le stage qualifiant d'Habibata ZOUNGRANA.
+
+#### L'état final, vérifié compte par compte
+
+Les dix comptes de RSI/MTO ouvrent une session. Le chef : 10 agents,
+**1 évaluation d'essai à lancer**, 1 maintien à prévoir, **1 document à
+valider**, 1 carnet à viser, 3 périodes d'essai, 2 mentorats. L'évaluatrice :
+1 correction à valider, 1 copie validée, 1 stage EAMAC en attente, 1 007
+questions. L'instructeur : 3 supports publiés et 1 brouillon, les siens depuis
+la réattribution. Le mentor : 1 mentorat en cours, 1 à évaluer. Le
+responsable : 1 document, 1 maintien, 1 correction. Les cinq agents : deux
+évaluations à composer chacun.
+
+Cloisonnement, après purge : le chef de QIP voit 14 comptes et 8 périodes
+d'essai, celui de RSI/MTO 10 comptes et 3 périodes, l'administrateur 24 et 11.
+
+#### Une remarque de sécurité, sans rapport avec votre demande
+
+En cherchant où écrire la sauvegarde, j'ai constaté que **les empreintes de
+mots de passe de l'ancienne base sont déjà dans le dépôt public**, dans neuf
+fichiers suivis par git : les cinq vidages `.sql` de `sauvegardes/`, trois
+`donnees_avant_lot*.json`, et `fixtures/transfert-sqlite.json` — ce dernier
+n'est pas ignoré, contrairement à ce que §10.15 laissait entendre. Ce sont des
+empreintes `pbkdf2_sha256`, donc coûteuses à casser, et les comptes
+correspondants n'existent plus dans `asecna_qip`. Le fait est simplement
+signalé : le dépôt reste public jusqu'à la soutenance par votre décision du
+14 décembre, et je ne rouvre pas ce débat.
 
 ### 10.4 Ce qui reste ouvert
 

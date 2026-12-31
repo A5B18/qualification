@@ -182,6 +182,76 @@ class TestJeuDeDemonstration(TestCase):
         self.assertEqual(reponse.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(reponse.data['error']['code'], 'document_non_valide')
 
+    # ── Seconde unité ───────────────────────────────────────────────────────
+
+    def test_la_seconde_unite_est_pourvue_et_connectable(self):
+        """
+        Le cantonnement des écrans à l'unité ne se démontre qu'avec **deux**
+        unités pourvues. Celle de l'ancienne base ne pouvait pas servir : ses
+        comptes sont désactivés et leurs mots de passe inconnus.
+        """
+        from apps.comptes.models import LibelleRole, Utilisateur
+
+        comptes = Utilisateur.objects.filter(matricule__startswith='RSI-DEMO-')
+        self.assertGreaterEqual(comptes.count(), 10)
+        self.assertTrue(
+            all(compte.actif for compte in comptes),
+            'un compte de la seconde unité est désactivé',
+        )
+        self.assertEqual(
+            {compte.unite.code for compte in comptes}, {'MIRE-RSI-MTO'},
+            "RG13 — tous ces comptes appartiennent à la même unité",
+        )
+        for libelle in (LibelleRole.CHEF_UNITE, LibelleRole.EVALUATEUR,
+                        LibelleRole.INSTRUCTEUR, LibelleRole.MENTOR,
+                        LibelleRole.RESPONSABLE, LibelleRole.AGENT):
+            self.assertTrue(
+                any(compte.aRole(libelle) for compte in comptes),
+                f"la seconde unité n'a personne pour tenir « {libelle} »",
+            )
+        # Et l'on peut s'y connecter, ce qui était tout l'objet de l'ajout.
+        self.connecter('abdoulaye.sawadogo')
+
+    def test_la_seconde_unite_porte_lalerte_de_rg3(self):
+        """
+        RG3 — aucune période d'essai de l'unité QIP ne tombe dans la fenêtre
+        d'alerte : la tuile « Évaluations d'essai à lancer » y reste à zéro.
+        La seconde unité porte cette alerte, sans quoi elle ne se verrait
+        nulle part.
+        """
+        from apps.comptes.models import Utilisateur
+        from apps.parcours import services
+
+        chef = Utilisateur.objects.get(matricule='RSI-DEMO-0001')
+        self.assertGreaterEqual(
+            services.essais_a_evaluer(chef.unite).count(), 1,
+            "aucune évaluation d'essai due : l'alerte de RG3 est indémontrable",
+        )
+
+    def test_la_seconde_unite_a_de_quoi_corriger_et_viser(self):
+        """UC16 et UC24 doivent être démontrables depuis RSI/MTO."""
+        from apps.carnet.models import CarnetARCEP
+        from apps.evaluations.models import Copie, StatutCopie
+
+        self.assertTrue(
+            Copie.objects.filter(
+                agent__matricule__startswith='RSI-DEMO-',
+                statut=StatutCopie.CORRIGEE,
+            ).exists(),
+            'aucune correction à valider dans la seconde unité (UC16)',
+        )
+        carnets = CarnetARCEP.objects.filter(
+            agent__matricule__startswith='RSI-DEMO-',
+        )
+        self.assertTrue(
+            carnets.filter(valide=True).exists(),
+            'aucun carnet visé dans la seconde unité (UC24)',
+        )
+        self.assertTrue(
+            carnets.filter(valide=False).exclude(elements=None).exists(),
+            'aucun carnet à viser dans la seconde unité (RG10)',
+        )
+
     # ── UC24 — carnet ARCEP ─────────────────────────────────────────────────
 
     def test_uc24_un_carnet_valide_et_un_carnet_a_viser(self):

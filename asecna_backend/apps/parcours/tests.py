@@ -885,10 +885,12 @@ class TestCantonnementUnite(BaseParcours):
         Mentorat.objects.create(
             mentore=self.agent, mentor=self.mentor, chefUnite=self.chefUnite,
             dateDebut=datetime.date(2026, 7, 1),
+            objectifs="Prise en main des procédures de l'unité.",
         )
         Mentorat.objects.create(
             mentore=self.agentAilleurs, mentor=self.mentorAilleurs,
             chefUnite=self.chefAilleurs, dateDebut=datetime.date(2026, 7, 1),
+            objectifs="Prise en main des procédures de l'autre unité.",
         )
 
         # L'évaluateur est un rôle d'encadrement sans privilège de mentor :

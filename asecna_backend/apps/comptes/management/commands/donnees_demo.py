@@ -410,6 +410,34 @@ class Command(BaseCommand):
                 f'  {deposees} pièce(s) du dossier, avec un PDF ouvrable (UC26)'
             )
 
+        # ── UC22 — un bordereau d'envoi en attente de décision ──────────────
+        #
+        # Celui de l'unité QIP a été **validé** au cours d'une démonstration :
+        # la garde de `_creer_documents()` porte sur l'existence du document,
+        # pas sur son statut, et rien ne le rearme — remettre « en attente » un
+        # document validé reviendrait à effacer une décision enregistrée
+        # (ENF3). La seconde unité porte donc le sien, sur le stage qualifiant
+        # d'Habibata ZOUNGRANA, produit par son instructeur.
+        from apps.documents.models import Document, TypeDocument
+
+        stage = Formation.objects.filter(
+            agent=qualifiee, type=TypeFormation.STAGE_QUALIFIANT,
+        ).order_by('-dateDebut').first()
+        instructeur = compte('0003')
+        if (
+            stage is not None and instructeur is not None
+            and not Document.objects.filter(
+                type=TypeDocument.BORDEREAU_ENVOI, formation=stage,
+            ).exists()
+        ):
+            self._produire(
+                TypeDocument.BORDEREAU_ENVOI, instructeur, formation=stage,
+            )
+            lignes.append(
+                "  bordereau d'envoi en attente : à valider ou à rejeter "
+                "(UC22) — son téléchargement est refusé (RG17)"
+            )
+
         # ── UC23, UC24 — un carnet visé et un carnet à viser ────────────────
         activites = [
             (11, 'Relève des paramètres de la station MTO', 3.0,
@@ -459,22 +487,30 @@ class Command(BaseCommand):
 
         # ── UC16, UC18 — de quoi corriger et de quoi valider ────────────────
         #
-        # L'évaluation retenue est une session d'essai **déjà close et
-        # pourvue de questions**. Close, parce que composer y est alors
-        # impossible : ces copies ne consomment donc pas l'accès de RG18 à
-        # l'évaluation ouverte. Pourvue, parce que la plus ancienne session
-        # d'essai de la base est une coquille vide reprise de l'ancienne base,
-        # sur laquelle `enregistrerReponses()` n'aurait rien à écrire.
+        # Le choix de la session se fait en deux temps.
+        #
+        # Elle doit d'abord être **pourvue de questions** : la plus ancienne
+        # session d'essai de la base est une coquille vide reprise de
+        # l'ancienne base, sur laquelle `enregistrerReponses()` n'aurait rien
+        # à écrire — c'est le défaut qu'avait ma première version.
+        #
+        # Elle est ensuite **close de préférence** : composer y étant
+        # impossible, ces copies ne consomment aucun accès au titre de RG18.
+        # Mais au tout premier semis, aucune session n'est encore close ; on
+        # prend alors la plus ancienne pourvue, exactement comme
+        # `_creer_copies()` le fait pour l'unité QIP. Deux des cinq agents de
+        # l'unité y laissent leur accès, trois le gardent.
+        sessions = [
+            candidate
+            for candidate in Evaluation.objects.filter(
+                type=TypeEvaluation.ESSAI,
+            ).order_by('pk')
+            if candidate.questions.exists()
+        ]
+        maintenant = timezone.now()
         evaluation = next(
-            (
-                candidate
-                for candidate in Evaluation.objects.filter(
-                    type=TypeEvaluation.ESSAI,
-                    dateHeureFin__lt=timezone.now(),
-                ).order_by('pk')
-                if candidate.questions.exists()
-            ),
-            None,
+            (session for session in sessions if session.dateHeureFin < maintenant),
+            sessions[0] if sessions else None,
         )
         if evaluation is not None:
             if not Copie.objects.filter(
