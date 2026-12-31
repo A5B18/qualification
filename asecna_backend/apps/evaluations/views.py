@@ -494,7 +494,14 @@ class VueCopie(viewsets.ReadOnlyModelViewSet):
         ).prefetch_related('avis')
 
         if self._voit_toutes_les_copies(utilisateur):
-            qs = base.all()
+            # L'évaluateur corrige les copies **de son unité** : même
+            # cantonnement que les écrans « Comptes et dossiers », « Carnets
+            # ARCEP » et, depuis le 31 décembre 2026, « Périodes d'essai »,
+            # « Mentorats » et « Formations ». L'administrateur voit tout
+            # (ENF2).
+            qs = base.all() if utilisateur.estAdministrateur else base.filter(
+                agent__unite=utilisateur.unite,
+            )
             agent = self.request.query_params.get('agent')
             if agent:
                 qs = qs.filter(agent_id=agent)

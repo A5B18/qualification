@@ -177,6 +177,7 @@ class Command(BaseCommand):
         self._creer_cours()
         self._creer_documents()
         self._reparer_documents_valides()
+        self._creer_unite_rsi()
 
         self.stdout.write('')
         if crees:
@@ -189,6 +190,326 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f"Mot de passe commun : {MOT_DE_PASSE_DEMO}"
         ))
+
+    # =========================================================================
+    # Une seconde unité, autonome (31 décembre 2026)
+    # =========================================================================
+
+    #: Préfixe des matricules de la seconde unité de démonstration.
+    PREFIXE_RSI = 'RSI-DEMO-'
+
+    #: Le même casting que dans l'unité QIP, mais ailleurs. C'est ce qui rend
+    #: le cantonnement visible : le chef de QIP ne voit rien de ceci, et
+    #: réciproquement. Noms fictifs, comme tout le jeu de démonstration.
+    COMPTES_RSI = [
+        # (suffixe, nom, prénom, [rôles])
+        ('0001', 'SAWADOGO', 'Abdoulaye', ['chefUnite']),
+        ('0002', 'OUÉDRAOGO', 'Clarisse', ['evaluateur']),
+        ('0003', 'KABORÉ', 'Seydou', ['instructeur']),
+        ('0004', 'TAPSOBA', 'Céline', ['mentor']),
+        ('0005', 'ILBOUDO', 'Moussa', ['responsable']),
+        ('0006', 'YAMEOGO', 'Léonie', ['agent']),       # essai à évaluer (RG3)
+        ('0007', 'NANA', 'Boubacar', ['agent']),        # en mentorat
+        ('0008', 'ZOUNGRANA', 'Habibata', ['agent']),   # qualifiée, maintien proche
+        ('0009', 'SORÉ', 'Idrissa', ['agent']),         # recruté, aucun parcours
+        # RG22 — cumul de rôles, comme Aminata SANKARA côté QIP.
+        ('0010', 'KIÉMDÉ', 'Fatimata', ['agent', 'mentor']),
+    ]
+
+    def _creer_unite_rsi(self):
+        """
+        Une **seconde unité** pourvue, pour deux raisons.
+
+        D'abord le cantonnement : « Périodes d'essai », « Mentorats »,
+        « Formations », « Pièces du dossier » et « Corrections » ne montrent
+        plus que les agents de l'unité de celui qui regarde. Sans une seconde
+        unité pourvue, la règle ne se voit pas — elle se devine.
+
+        Ensuite la démonstration elle-même. L'unité RSI/MTO existait déjà,
+        reprise de l'ancienne base, mais ses six comptes sont **désactivés** et
+        leurs mots de passe inconnus : on ne pouvait pas s'y connecter. Les
+        comptes créés ici sont fictifs, portent le préfixe `RSI-DEMO-` et le
+        mot de passe commun du jeu ; ceux de l'ancienne base ne sont pas
+        touchés.
+        """
+        import datetime
+        from decimal import Decimal
+
+        from django.utils import timezone
+
+        from apps.carnet.models import CarnetARCEP
+        from apps.comptes.models import Unite, Utilisateur
+        from apps.evaluations.models import Copie, Evaluation, TypeEvaluation
+        from apps.parcours.models import (
+            Formation, Mentorat, PeriodeEssai, PieceDossier, Qualification,
+            TypeFormation,
+        )
+        from core.validators import ajouter_annees, ajouter_mois
+
+        unite, _ = Unite.objects.get_or_create(
+            code='MIRE-RSI-MTO',
+            defaults={
+                'libelle': "RSI/MTO (Réseaux et Systèmes d'Information "
+                           "/ Météorologie)",
+                'localisation': 'Ouagadougou',
+                'pays': 'Burkina Faso',
+                'description': "Réseaux, systèmes d'information et "
+                               "météorologie aéronautique.",
+            },
+        )
+
+        aujourdhui = datetime.date.today()
+        crees = 0
+        for index, (suffixe, nom, prenom, roles) in enumerate(self.COMPTES_RSI):
+            matricule = f'{self.PREFIXE_RSI}{suffixe}'
+            if Utilisateur.objects.filter(matricule=matricule).exists():
+                continue
+            identifiant = construire_identifiant(prenom, nom)
+            utilisateur = Utilisateur.objects.create_user(
+                identifiant=identifiant,
+                email=f'{identifiant}@demo.qip.local',
+                password=MOT_DE_PASSE_DEMO,
+                matricule=matricule,
+                nom=nom,
+                prenom=prenom,
+                unite=unite,
+                dateRecrutement=aujourdhui - datetime.timedelta(
+                    days=150 + index * 80,
+                ),
+            )
+            utilisateur.attribuerRoles(roles)
+            crees += 1
+
+        def compte(suffixe):
+            return Utilisateur.objects.filter(
+                matricule=f'{self.PREFIXE_RSI}{suffixe}',
+            ).first()
+
+        chef = compte('0001')
+        evaluateur = compte('0002')
+        mentor = compte('0004')
+        enEssai = compte('0006')
+        enMentorat = compte('0007')
+        qualifiee = compte('0008')
+        cumul = compte('0010')
+        if not all([chef, evaluateur, mentor, enEssai, enMentorat,
+                    qualifiee, cumul]):
+            return
+
+        self.stdout.write('')
+        self.stdout.write(f'Seconde unité de démonstration — {unite.code} :')
+        lignes = []
+        if crees:
+            lignes.append(
+                f'  {crees} compte(s) fictif(s) créé(s), mot de passe '
+                f'« {MOT_DE_PASSE_DEMO} »'
+            )
+
+        # ── RG3 — une évaluation d'essai réellement due, à J-5 ──────────────
+        # Aucune période de l'unité QIP ne tombe dans la fenêtre d'alerte :
+        # la tuile « Évaluations d'essai à lancer » y affiche zéro. Celle-ci
+        # la remplit, et rend l'alerte de RG3 visible à l'écran.
+        if not PeriodeEssai.objects.filter(agent=enEssai).exists():
+            PeriodeEssai.objects.create(
+                agent=enEssai,
+                dateDebut=ajouter_mois(
+                    aujourdhui + datetime.timedelta(days=5), -3,
+                ),
+            )
+            lignes.append(
+                "  période d'essai dont l'évaluation est due dans 5 jours (RG3)"
+            )
+
+        # ── RG8, RG19 — essai concluant, puis mentorat en cours ─────────────
+        if not PeriodeEssai.objects.filter(agent=enMentorat).exists():
+            periode = PeriodeEssai.objects.create(
+                agent=enMentorat, dateDebut=ajouter_mois(aujourdhui, -7),
+            )
+            periode.enregistrerResultat(note=80, evaluateur=evaluateur)
+            Mentorat.objects.create(
+                mentore=enMentorat, mentor=mentor, chefUnite=chef,
+                dateDebut=ajouter_mois(aujourdhui, -2),
+                objectifs="Prise en main des chaînes de transmission RSI/MTO.",
+            )
+            lignes.append('  essai concluant puis mentorat en cours (RG8, RG19)')
+
+        # ── UC9 — un mentorat clos qui attend encore sa note ────────────────
+        #
+        # RG8 impose un essai concluant avant toute affectation de mentor :
+        # il est posé ici, sans quoi `Mentorat.save()` refuse la ligne.
+        if not Mentorat.objects.filter(mentore=cumul).exists():
+            if not PeriodeEssai.objects.filter(agent=cumul).exists():
+                periode = PeriodeEssai.objects.create(
+                    agent=cumul, dateDebut=ajouter_mois(aujourdhui, -13),
+                )
+                periode.enregistrerResultat(
+                    note=76, evaluateur=evaluateur,
+                    avisChefUnite="Agent rigoureux, confirmé dans ses fonctions.",
+                )
+            Mentorat.objects.create(
+                mentore=cumul, mentor=mentor, chefUnite=chef,
+                dateDebut=ajouter_mois(aujourdhui, -9),
+                dateFin=ajouter_mois(aujourdhui, -1),
+                objectifs="Autonomie sur la station météorologique automatique.",
+            )
+            lignes.append('  mentorat terminé, note à enregistrer (UC9)')
+
+        # ── RG20 — une qualification dont le maintien approche ──────────────
+        if not Formation.objects.filter(agent=qualifiee).exists():
+            obtention = ajouter_annees(ajouter_mois(aujourdhui, 1), -2)
+            qualifiante = Formation.objects.create(
+                agent=qualifiee, type=TypeFormation.STAGE_QUALIFIANT,
+                intitule='Qualification initiale MTO (EAMAC)',
+                dateDebut=ajouter_mois(obtention, -3),
+                dateFin=obtention,
+                resultat=True,
+            )
+            Qualification.objects.create(
+                formation=qualifiante, dateObtention=obtention,
+            )
+            lignes.append(
+                "  qualification dont le maintien échoit dans 1 mois (RG20)"
+            )
+
+        # ── UC11 — un stage qualifiant en attente de résultat ───────────────
+        if not Formation.objects.filter(
+            agent=cumul, type=TypeFormation.STAGE_QUALIFIANT,
+        ).exists():
+            Formation.objects.create(
+                agent=cumul, type=TypeFormation.STAGE_QUALIFIANT,
+                intitule='Qualification initiale RSI (EAMAC)',
+                dateDebut=ajouter_mois(aujourdhui, -4),
+                dateFin=aujourdhui - datetime.timedelta(days=3),
+            )
+            lignes.append('  stage qualifiant en attente de résultat (UC11)')
+
+        # ── UC26 — des pièces réellement ouvrables ──────────────────────────
+        pieces = [
+            (enEssai, 'acteNaissance', "Acte de naissance",
+             ["Extrait du registre des actes de naissance.",
+              "Pièce de démonstration : aucune donnée réelle n'y figure."]),
+            (enMentorat, 'diplome', "Diplôme",
+             ["Diplôme d'ingénieur des travaux de la météorologie.",
+              "Établissement fictif, pour la démonstration."]),
+        ]
+        deposees = 0
+        for agent, typePiece, titre, paragraphes in pieces:
+            if PieceDossier.objects.filter(
+                agent=agent, typePiece=typePiece,
+            ).exists():
+                continue
+            piece = PieceDossier(agent=agent, typePiece=typePiece)
+            piece.fichier.save(
+                f'{typePiece}-{agent.identifiant}.pdf',
+                self._fichier_pdf(titre, paragraphes),
+                save=True,
+            )
+            deposees += 1
+        if deposees:
+            lignes.append(
+                f'  {deposees} pièce(s) du dossier, avec un PDF ouvrable (UC26)'
+            )
+
+        # ── UC23, UC24 — un carnet visé et un carnet à viser ────────────────
+        activites = [
+            (11, 'Relève des paramètres de la station MTO', 3.0,
+             'Relevés horaires consignés, aucun écart constaté.'),
+            (6, 'Maintenance du serveur de messagerie AFTN', 4.0,
+             'Mise à jour appliquée, bascule vérifiée.'),
+        ]
+
+        def remplir(carnet, nombre):
+            for jours, nature, heures, description in activites[:nombre]:
+                element = carnet.ajouterElement(
+                    date=aujourdhui - datetime.timedelta(days=jours),
+                    nature=nature, description=description,
+                )
+                element.dureeHeures = heures
+                element.save(update_fields=['dureeHeures'])
+            carnet.refresh_from_db()
+
+        carnet = CarnetARCEP.pourAgent(qualifiee)
+        if carnet.nombreElements == 0:
+            remplir(carnet, 2)
+            carnet.valider(chefUnite=chef)
+            lignes.append('  carnet visé par le chef, téléchargeable (UC24)')
+
+        carnet = CarnetARCEP.pourAgent(enMentorat)
+        if carnet.nombreElements == 0:
+            remplir(carnet, 1)
+            carnet.valider(chefUnite=chef)
+            carnet.ajouterElement(
+                date=aujourdhui,
+                nature='Supervision de la liaison satellitaire',
+                description="Consigné après le visa : la validation est à refaire.",
+            )
+            carnet.refresh_from_db()
+            lignes.append('  carnet à viser de nouveau après un ajout (RG10)')
+        elif carnet.valide:
+            # Même consommation que côté QIP : viser épuise la démonstration.
+            element = carnet.ajouterElement(
+                date=aujourdhui,
+                nature='Contrôle de la chaîne de collecte MTO',
+                description="Consigné après le visa : la validation est à refaire.",
+            )
+            element.dureeHeures = 2.5
+            element.save(update_fields=['dureeHeures'])
+            carnet.refresh_from_db()
+            lignes.append('  carnet déjà visé — un ajout relance le visa (RG10)')
+
+        # ── UC16, UC18 — de quoi corriger et de quoi valider ────────────────
+        #
+        # L'évaluation retenue est une session d'essai **déjà close et
+        # pourvue de questions**. Close, parce que composer y est alors
+        # impossible : ces copies ne consomment donc pas l'accès de RG18 à
+        # l'évaluation ouverte. Pourvue, parce que la plus ancienne session
+        # d'essai de la base est une coquille vide reprise de l'ancienne base,
+        # sur laquelle `enregistrerReponses()` n'aurait rien à écrire.
+        evaluation = next(
+            (
+                candidate
+                for candidate in Evaluation.objects.filter(
+                    type=TypeEvaluation.ESSAI,
+                    dateHeureFin__lt=timezone.now(),
+                ).order_by('pk')
+                if candidate.questions.exists()
+            ),
+            None,
+        )
+        if evaluation is not None:
+            if not Copie.objects.filter(
+                evaluation=evaluation, agent=qualifiee,
+            ).exists():
+                copie = Copie.objects.create(
+                    evaluation=evaluation, agent=qualifiee,
+                )
+                copie.enregistrerReponses(self._reponses(
+                    evaluation, justes=round(evaluation.nombreQuestions * 0.88),
+                ))
+                copie.soumettre()
+                copie.valider(note=Decimal('88'), evaluateur=evaluateur)
+                lignes.append(
+                    '  copie validée 88/100, corrigé téléchargeable (UC18, RG16)'
+                )
+            if not Copie.objects.filter(
+                evaluation=evaluation, agent=enMentorat,
+            ).exists():
+                copie = Copie.objects.create(
+                    evaluation=evaluation, agent=enMentorat,
+                )
+                copie.enregistrerReponses(self._reponses(
+                    evaluation, justes=round(evaluation.nombreQuestions * 0.71),
+                ))
+                copie.soumettre()
+                copie.refresh_from_db()
+                lignes.append(
+                    f'  copie « {copie.get_statut_display()} » '
+                    f'{copie.noteProvisoire.normalize():f}/100, en attente de '
+                    f'validation (UC16)'
+                )
+
+        for ligne in lignes:
+            self.stdout.write(ligne)
 
     # =========================================================================
     # Remise à zéro
@@ -209,7 +530,12 @@ class Command(BaseCommand):
         from apps.evaluations.models import AvisCorrection, Copie, Evaluation, Question
         from apps.parcours.models import Formation, Mentorat, PeriodeEssai, PieceDossier
 
-        comptes = Utilisateur.objects.filter(matricule__startswith=PREFIXE_DEMO)
+        # Les deux unités de démonstration, sans quoi `--reinitialiser`
+        # laisserait la seconde derrière lui.
+        comptes = Utilisateur.objects.filter(
+            Q(matricule__startswith=PREFIXE_DEMO)
+            | Q(matricule__startswith=self.PREFIXE_RSI)
+        )
         total = 0
 
         for ensemble in (

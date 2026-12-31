@@ -797,3 +797,134 @@ class TestAccesParcours(BaseParcours):
                     self.client.get(reverse(nom)).status_code,
                     (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN),
                 )
+
+
+# =============================================================================
+# Cantonnement à l'unité (31 décembre 2026)
+# =============================================================================
+
+class TestCantonnementUnite(BaseParcours):
+    """
+    Section 3 — « le chef d'unité suit les agents de son unité ».
+
+    Les écrans de parcours montraient **toutes** les unités : le chef de
+    l'unité QIP voyait douze périodes d'essai là où son unité en comptait
+    sept, et pouvait agir sur des agents qui ne sont pas les siens. RG15 reste
+    prioritaire pour l'agent, et ENF2 laisse passer l'administrateur.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.autreUnite = unite_essai('RSI-TEST', 'Unité RSI')
+        cls.agentAilleurs = creer_utilisateur(
+            'AGT-900', roles=['agent'], unite=cls.autreUnite,
+        )
+        cls.mentorAilleurs = creer_utilisateur(
+            'MEN-900', roles=['mentor'], unite=cls.autreUnite,
+        )
+        cls.chefAilleurs = creer_utilisateur(
+            'CHF-900', roles=['chefUnite'], unite=cls.autreUnite,
+        )
+        cls.administrateur = creer_utilisateur(
+            'ADM-900', roles=['administrateur'], unite=cls.unite,
+        )
+
+    def lister(self, nom):
+        reponse = self.client.get(reverse(nom), {'page_size': 100})
+        self.assertEqual(reponse.status_code, status.HTTP_200_OK)
+        donnees = reponse.data
+        return donnees['results'] if 'results' in donnees else donnees
+
+    def connecter_a_neuf(self, utilisateur):
+        """Chaque rôle part d'une session vierge."""
+        self.client = APIClient()
+        self.connecter(utilisateur)
+
+    def test_les_periodes_dessai_suivent_lunite(self):
+        self.creer_periode(self.agent)
+        self.creer_periode(self.agentAilleurs)
+
+        self.connecter(self.chefUnite)
+        self.assertEqual(
+            [ligne['agent'] for ligne in self.lister('periode-essai-list')],
+            [self.agent.pk],
+            "le chef voit une période qui n'est pas de son unité",
+        )
+
+        self.connecter_a_neuf(self.chefAilleurs)
+        self.assertEqual(
+            [ligne['agent'] for ligne in self.lister('periode-essai-list')],
+            [self.agentAilleurs.pk],
+        )
+
+        # ENF2 — l'administrateur, lui, traverse les unités.
+        self.connecter_a_neuf(self.administrateur)
+        self.assertEqual(len(self.lister('periode-essai-list')), 2)
+
+    def test_les_formations_suivent_lunite(self):
+        for agent in (self.agent, self.agentAilleurs):
+            Formation.objects.create(
+                agent=agent, type=TypeFormation.PREQUALIFICATION,
+                intitule='Pré-qualification CNS',
+                dateDebut=datetime.date(2026, 1, 5),
+            )
+
+        self.connecter(self.chefUnite)
+        self.assertEqual(
+            [ligne['agent'] for ligne in self.lister('formation-list')],
+            [self.agent.pk],
+        )
+
+        self.connecter_a_neuf(self.administrateur)
+        self.assertEqual(len(self.lister('formation-list')), 2)
+
+    def test_les_mentorats_suivent_lunite(self):
+        self.rendre_essai_concluant(self.agent)
+        self.rendre_essai_concluant(self.agentAilleurs)
+        Mentorat.objects.create(
+            mentore=self.agent, mentor=self.mentor, chefUnite=self.chefUnite,
+            dateDebut=datetime.date(2026, 7, 1),
+        )
+        Mentorat.objects.create(
+            mentore=self.agentAilleurs, mentor=self.mentorAilleurs,
+            chefUnite=self.chefAilleurs, dateDebut=datetime.date(2026, 7, 1),
+        )
+
+        # L'évaluateur est un rôle d'encadrement sans privilège de mentor :
+        # c'est lui qui montre le cantonnement sans la règle propre au mentor.
+        self.connecter(self.evaluateur)
+        self.assertEqual(
+            [ligne['mentore'] for ligne in self.lister('mentorat-list')],
+            [self.agent.pk],
+        )
+
+        self.connecter_a_neuf(self.administrateur)
+        self.assertEqual(len(self.lister('mentorat-list')), 2)
+
+    def test_les_pieces_du_dossier_suivent_lunite(self):
+        for agent in (self.agent, self.agentAilleurs):
+            PieceDossier.objects.create(
+                agent=agent, typePiece=TypePieceDossier.CV,
+                fichier=SimpleUploadedFile(
+                    f'cv-{agent.pk}.pdf', b'%PDF-1.4 piece de test',
+                    content_type='application/pdf',
+                ),
+            )
+
+        self.connecter(self.chefUnite)
+        self.assertEqual(
+            [ligne['agent'] for ligne in self.lister('piece-dossier-list')],
+            [self.agent.pk],
+        )
+
+    def test_rg15_reste_prioritaire_sur_lunite(self):
+        """Un agent ne voit pas son unité : il ne voit que lui-même."""
+        self.creer_periode(self.agent)
+        self.creer_periode(self.autreAgent)  # même unité que self.agent
+
+        self.connecter(self.agent)
+        self.assertEqual(
+            [ligne['agent'] for ligne in self.lister('periode-essai-list')],
+            [self.agent.pk],
+        )

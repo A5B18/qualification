@@ -185,6 +185,7 @@ RG17 ne se voit pas.
 | Mon parcours · Périodes d'essai | essai à J-14, essai renouvelé puis concluant, mentorat en cours, mentorat terminé et noté, qualification dont le maintien est dans deux mois, stage en attente de résultat | RG2, RG3, RG5, RG8, RG19, RG20, UC11 |
 | Banque de questions · Générer | plus de mille questions sur les trois parties, une évaluation d'essai ouverte de cent questions | RG4, RG11, RG23 |
 | Mes évaluations · Composer | l'évaluation de qualification ouverte par le semis, que **Bintou ZERBO (0011)**, **Adama SOMÉ (0010)** et **Karim OUATTARA (0012)** n'ont pas rendue | UC15 et RG18 : composer consomme l'accès, d'où trois agents vierges plutôt qu'un |
+| Les cinq écrans cantonnés | une **seconde unité** pourvue, `MIRE-RSI-MTO`, avec son chef, son évaluateur, son instructeur, son mentor, son responsable et cinq agents | le chef de QIP y voit 7 périodes d'essai, celui de RSI/MTO en voit 5, aucune en commun, et l'administrateur les 15 (ENF2) |
 
 Les PDF du jeu (pièces, supports) sont **réellement engendrés** par
 `core/pdf.py`, le même module que les rapports et le carnet : le dépôt ne
@@ -238,6 +239,13 @@ suffisent à la reprise. Verrouillé par `core/tests_pdf.py`.
 Le menu n'affiche que les entrées correspondant aux rôles détenus. Ce
 filtrage n'est qu'un confort : le contrôle d'accès réel est appliqué par le
 serveur (`role_requis()`, ENF2), et vérifié par les tests.
+
+Le rôle dit *ce que* l'on voit ; l'unité dit *de qui*. Un rôle d'encadrement
+ne porte que sur **les agents de sa propre unité** — Comptes et dossiers,
+Carnets ARCEP, Périodes d'essai, Mentorats, Formations, Pièces du dossier et
+Corrections sont tous cantonnés ainsi. RG15 reste prioritaire : un agent
+simple ne voit que lui-même. Seul l'administrateur traverse les unités
+(ENF2).
 
 Deux précisions sur ce tableau :
 
@@ -514,6 +522,17 @@ Ce second cas **se consomme** : viser le carnet épuise la seule matière de
 UC24, et la tuile « Carnets à viser » retombe à zéro. Relancer la commande le
 rearme — elle consigne une activité de plus, et RG10 fait repasser le carnet
 « à viser ». Le carnet déjà validé, lui, n'est pas touché.
+
+Depuis le 31 décembre 2026, il pourvoit enfin une **seconde unité**,
+`MIRE-RSI-MTO` : dix comptes fictifs de préfixe `RSI-DEMO-`, un par rôle plus
+cinq agents, et la même matière que côté QIP — un essai dans la fenêtre
+d'alerte de RG3, un mentorat en cours et un mentorat à noter, une
+qualification dont le maintien approche, un stage EAMAC sans résultat, deux
+copies, deux carnets et deux pièces. Sans elle, le cantonnement des cinq
+écrans ne se verrait pas : il faut deux unités pourvues pour montrer que
+chacune ignore l'autre. L'unité RSI/MTO existait déjà, reprise de l'ancienne
+base, mais ses six comptes sont désactivés et leurs mots de passe inconnus ;
+ils ne sont pas touchés.
 
 ---
 

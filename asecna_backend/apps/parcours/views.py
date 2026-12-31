@@ -83,6 +83,28 @@ def restreindre_a_l_agent(queryset, utilisateur, champ='agent'):
     return queryset.filter(**{champ: utilisateur})
 
 
+def restreindre_a_l_unite(queryset, utilisateur, champ='agent'):
+    """
+    Section 3 — « le chef d'unité suit les agents de son unité ». Les autres
+    rôles d'encadrement ont besoin de la même liste pour désigner un agent
+    (UC6, UC8, UC10, UC11) : ils restent cantonnés à leur propre unité, comme
+    sur les écrans « Comptes et dossiers » et « Carnets ARCEP », qui le font
+    depuis la décision E5.
+
+    Sans ce cantonnement, le chef de l'unité QIP voyait douze périodes d'essai
+    là où son unité en compte sept, et agissait sur des agents qui ne sont pas
+    les siens.
+
+    RG15 reste prioritaire : un agent simple ne voit que ses propres données.
+    ENF2 : l'administrateur voit tout.
+    """
+    if utilisateur.estAdministrateur:
+        return queryset
+    if peut_tout_voir(utilisateur):
+        return queryset.filter(**{f'{champ}__unite': utilisateur.unite})
+    return queryset.filter(**{champ: utilisateur})
+
+
 # =============================================================================
 # UC6 / UC7 — Période d'essai (DS02)
 # =============================================================================
@@ -98,7 +120,7 @@ class VuePeriodeEssai(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = PeriodeEssai.objects.select_related('agent', 'agent__unite', 'evaluePar')
-        qs = restreindre_a_l_agent(qs, self.request.user)
+        qs = restreindre_a_l_unite(qs, self.request.user)
         agent = self.request.query_params.get('agent')
         if agent:
             qs = qs.filter(agent_id=agent)
@@ -210,6 +232,10 @@ class VueMentorat(viewsets.ModelViewSet):
         ):
             # Un mentor voit ses mentorés, et ses propres mentorats.
             qs = qs.filter(Q(mentor=utilisateur) | Q(mentore=utilisateur))
+        elif not utilisateur.estAdministrateur:
+            # Les autres rôles d'encadrement suivent leur unité, comme sur les
+            # écrans « Comptes et dossiers » et « Carnets ARCEP ».
+            qs = qs.filter(mentore__unite=utilisateur.unite)
         agent = self.request.query_params.get('agent')
         if agent:
             qs = qs.filter(mentore_id=agent)
@@ -327,7 +353,7 @@ class VueFormation(viewsets.ModelViewSet):
         qs = Formation.objects.select_related(
             'agent', 'agent__unite', 'specialite',
         ).prefetch_related('qualification')
-        qs = restreindre_a_l_agent(qs, self.request.user)
+        qs = restreindre_a_l_unite(qs, self.request.user)
         agent = self.request.query_params.get('agent')
         if agent:
             qs = qs.filter(agent_id=agent)
@@ -462,7 +488,7 @@ class VuePieceDossier(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = PieceDossier.objects.select_related('agent', 'agent__unite')
-        qs = restreindre_a_l_agent(qs, self.request.user)
+        qs = restreindre_a_l_unite(qs, self.request.user)
         agent = self.request.query_params.get('agent')
         if agent:
             qs = qs.filter(agent_id=agent)

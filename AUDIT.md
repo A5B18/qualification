@@ -2175,6 +2175,100 @@ vôtres. **Rien n'a été changé** : cela modifierait ce que voient des rôles
 existants, ce qui relève de votre décision, et se rattache au point 6 de
 §10.4.
 
+### 10.21 Le cantonnement à l'unité, et une seconde unité pour le montrer (31 décembre 2026)
+
+§10.20 relevait, sans y toucher, que trois écrans du module « parcours »
+n'étaient pas cantonnés à l'unité : le chef de QIP voyait douze périodes
+d'essai là où son unité en compte sept. Mis devant les trois voies possibles,
+vous avez choisi la troisième — cantonner **et** pourvoir une seconde unité —
+en précisant « chaque unité avec ses agents », et une préférence pour RSI/MTO
+comme unité de démonstration.
+
+#### Ce qui est cantonné, et pourquoi cinq écrans et non trois
+
+`apps/parcours/views.py` gagne `restreindre_a_l_unite()`, qui double
+`restreindre_a_l_agent()` : RG15 d'abord — un agent simple ne voit que
+lui-même —, puis l'unité pour les rôles d'encadrement, et tout pour
+l'administrateur (ENF2).
+
+| Écran | Avant | Après |
+|---|---|---|
+| Périodes d'essai | toutes unités | l'unité de celui qui regarde |
+| Mentorats | toutes unités | idem |
+| Formations et stages | toutes unités | idem |
+| **Pièces du dossier** | toutes unités | idem |
+| **Corrections** (copies) | toutes unités | idem |
+
+Les deux derniers n'étaient pas dans la proposition. Je les ai ajoutés parce
+que semer une seconde unité les aurait fait fuir à leur tour : la mesure ne
+les distinguait pas jusque-là, toutes les pièces appartenant à QIP. Les
+laisser aurait créé le défaut que le lot venait de corriger ailleurs.
+
+#### Une seconde unité, parce qu'une règle sans contre-exemple ne se voit pas
+
+L'unité `MIRE-RSI-MTO` existait, reprise de l'ancienne base, mais ses six
+comptes sont désactivés et leurs mots de passe inconnus : impossible de s'y
+connecter, donc impossible de montrer qu'un chef y est enfermé. Vous avez
+tranché pour des comptes **fictifs** plutôt que pour la réactivation des
+anciens — les captures du mémoire ne montrent ainsi que des données
+inventées, contrainte posée dès le lot 0.
+
+`_creer_unite_rsi()` sème dix comptes de préfixe `RSI-DEMO-` — chef,
+évaluateur, instructeur, mentor, responsable, quatre agents et un cumul
+(RG22) — puis la même matière que côté QIP : un essai dans la fenêtre
+d'alerte de RG3, un mentorat en cours et un mentorat clos sans note, une
+qualification dont le maintien échoit dans un mois, un stage EAMAC sans
+résultat, deux copies, deux carnets et deux pièces. `--reinitialiser` a été
+étendu au nouveau préfixe, sans quoi il aurait laissé la seconde unité
+derrière lui.
+
+Deux règles ont corrigé ma première version, et c'est la commande qui me l'a
+appris, pas la relecture :
+
+- **RG8** a refusé le mentorat de Fatimata KIÉMDÉ — « un mentor ne peut être
+  affecté qu'après une période d'essai concluante ». Il a fallu lui en poser
+  une.
+- La plus ancienne session d'essai de la base est une **coquille vide** reprise
+  de l'ancienne base : `questions.count() == 0`. Ma sélection la retenait, et
+  aucune copie ne se créait. Elle retient désormais la plus ancienne session
+  d'essai **close et pourvue de questions** — close, pour ne pas consommer
+  l'accès de RG18 à l'évaluation ouverte.
+
+#### Mesuré, les deux unités côte à côte
+
+| Écran | Chef de QIP | Chef de RSI/MTO | Administrateur |
+|---|---|---|---|
+| Périodes d'essai | 7 | 5 | 15 |
+| Mentorats | 2 | 4 | 9 |
+| Formations | 5 | 4 | 20 |
+| Pièces du dossier | 4 | 2 | 6 |
+| Copies | 4 | 3 | 12 |
+
+Aucune ligne commune entre les deux chefs. Les tuiles du chef de RSI/MTO :
+10 agents, **1 évaluation d'essai à lancer**, 2 maintiens à prévoir,
+2 carnets à viser. Son évaluateur : 1 copie à corriger, 1 correction à
+valider, 1 stage EAMAC en attente. Son mentor : 1 mentorat en cours,
+1 à évaluer. Ses cinq agents couvrent cinq étapes de RG14 — recruté, essai,
+mentorat, formation, qualifié — et chacun a deux évaluations à composer.
+
+#### Ce que le cantonnement retire à QIP
+
+C'est une soustraction, et il faut la dire. La matière qui nourrissait les
+écrans de QIP venait en grande partie de l'ancienne base : il reste
+**1 correction à valider** (au lieu de 4), **1 stage EAMAC en attente** (au
+lieu de 3) et **aucune copie à corriger**. Ce dernier point n'est d'ailleurs
+pas un appauvrissement réel : `soumettre()` enchaîne la correction
+automatique, de sorte qu'une copie « soumise » est un état transitoire que
+l'application normale ne produit pas — les deux qui existaient venaient de
+l'ancienne base.
+
+La tuile « Évaluations d'essai à lancer » reste à **0** chez le chef de QIP.
+Même cause qu'au §10.20 : la période d'essai de Fatoumata KABORÉ, semée dans
+la fenêtre d'alerte, a été **renouvelée** au cours d'une démonstration, ce qui
+a reporté son échéance au 09/03/2027. Rien n'a été changé pour la rearmer :
+ce serait réécrire la date d'un essai existant. RSI/MTO porte désormais cette
+alerte.
+
 ### 10.4 Ce qui reste ouvert
 
 1. **Les canevas PDF** (point 10 du §9) — le seul écart qui demande une
